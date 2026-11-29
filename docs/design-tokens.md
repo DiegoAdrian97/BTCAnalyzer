@@ -1,27 +1,28 @@
 # Design tokens (relevados del código, nov 2026)
 
 Página única: `dashboard/index.html` (~2.200 líneas de CSS al principio; el resto es JS). Sin tarjetas, el verde/rojo del mercado como único acento. Conteos de uso aproximados.
-Capas, de base a final: tokens del host (`--cds-*`, `--color-*`; local los pone `analisis_btc.py` `LOCAL_SHELL`, en JS `generar_pagina.py`) → `:root` de `dashboard/index.html` (líneas 7-24) → alias de `.ab` (34-37) → capa `--t2-*` (1715-1724), que vuelve a pisar fondo, panel, texto y líneas.
+Capas, de base a final: tokens del host (`--cds-*`, `--color-*`; local los pone `analisis_btc.py` `LOCAL_SHELL`, en JS `generar_pagina.py`) → `:root` de `dashboard/index.html` (líneas 7-24) → alias de `.ab` (34-37) → capa `--t2-*` (tema "cabina", al final), que vuelve a pisar fondo, panel, texto y líneas.
 
 ## Color (valores finales en pantalla; claro / oscuro)
 | Token | Claro | Oscuro |
 |---|---|---|
-| `--color-bg` (`--paper`) = `--t2-bg` | `#eef1f0` | `#070a09` |
-| `--color-panel` (`--panel`) = `--t2-panel` | `#ffffff` | `#0f1413` |
-| `--color-fg` (`--ink`) = `--t2-ink` | `#0e1613` | `#e8eeec` |
-| `--color-fg-muted` (`--mute`) = `--t2-mute` | `#5e6b66` | `#8b9894` |
-| `--color-border-line` (`--line`) = `--t2-line` | `#e1e6e4` | `#1b2321` |
-| `--t2-line2` | `#d2d9d6` | `#26302d` |
-| `--t2-sunk` (hundido) | `rgba(14,22,19,.035)` | `rgba(255,255,255,.035)` |
+| `--color-bg` (`--paper`) = `--t2-bg` | `#e9ecea` | `#060707` |
+| `--color-panel` (`--panel`) = `--t2-panel` | `#ffffff` | `#0d1010` |
+| `--color-fg` (`--ink`) = `--t2-ink` | `#101412` | `#e6ebe9` |
+| `--color-fg-muted` (`--mute`) = `--t2-mute` | `#59635f` | `#8d9894` |
+| `--color-border-line` (`--line`) = `--t2-line` | `#dfe3e1` | `#1a2120` |
+| `--t2-line2` | `#cfd5d2` | `#252e2c` |
+| `--t2-sunk` (hundido) | `rgba(16,20,18,.04)` | `rgba(255,255,255,.04)` |
 | `--senal` (acento) | `--color-ok` si BTC sube en 24 h, `--color-bad` si baja (`data-mkt`); sin dato `#111111` | ídem; sin dato `#f5f5f7` |
 | `--cds-border` | `#dcdce0` | `#2c2c31` |
 | `--cds-chart-grid` | `#f2f2f4` | `#141417` |
-| `--cds-surface-popover` | `#ffffff` | `#141a19` |
+| `--cds-surface-popover` | `#ffffff` | `#141918` |
 | `--color-ok` (`--up`) | `#089981` | `#22ab94` |
 | `--color-bad` (`--down`) | `#f23645` | `#f7525f` |
 | `--color-warn` | `#c97a12` | `#f0b90b` |
 | `--soft` / `--soft2` | fg 5 % / 9 % (`color-mix`) | ídem |
-| `--vidrio` + `--vidrio-fx` | panel 50 % + `blur(12px) saturate(140%)` | `#16161a` 46 % |
+| `--vidrio` / `--vidrio-borde` / `--vidrio-fx` | panel / línea / `none` | ídem |
+Cabina: sin vidrio ni manchas de fondo (`--vidrio-fx: none`, `.ab-amb` oculto), paneles planos con línea fina. Barra superior sticky de 64 px a todo el ancho (escritorio) con una línea de 2 px en `--senal` que barre cada 4 s (en celular, en el borde de la hoja; apagada con reduced-motion). Rótulos de sección en mayúscula, mono (`--cab-mono`: `ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace`, 10.5px) y numerados con contador CSS; cifras condensadas (`font-stretch` 75-80 %, precio 78 %). Contraste del mute: 5,2:1 sobre bg y 6,2:1 sobre panel (claro); 6,8:1 y 6,4:1 (oscuro).
 Verde y rojo validados para daltonismo (deuteranopia). Valores pisados de las líneas 7-24 (ya no se ven): fg `#111111`/`#f5f5f7`, muted `#6b6b70`/`#9a9aa2`, bg y panel `#ffffff`/`#000000`, line `#ececee`/`#1f1f23`.
 Sombras: `--cds-shadow-popover` claro `0 1px 2px rgba(0,0,0,.06), 0 18px 44px -14px rgba(0,0,0,.25)`, oscuro `0 18px 44px -12px rgba(0,0,0,.9)`.
 
@@ -39,5 +40,6 @@ Sombras: `--cds-shadow-popover` claro `0 1px 2px rgba(0,0,0,.06), 0 18px 44px -1
 - padding literal: 10px (48), 6px (39), 12px (36), 8px (34), 14px (29), 4px (26), 3px (21), 16px (19).
 
 ## Radios
+- Cabina: `--cab-r 12px` (panel), `--cab-rc 8px` (control, botón de ícono, botón principal); chips y pastillas 6px; círculos y punto en vivo siguen redondos.
 - `--cds-radius: 14px` (en el dashboard; la base local dice 8px).
 - Pill `999px` (29) · círculo `50%` (24) · 14px (20) · 3px (15) · 10px (14) · 12px (12) · 2px (11) · 6px / 4px (10).
