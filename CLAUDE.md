@@ -1,30 +1,21 @@
-# Preferencias de Diego (para Claude)
+# BTCAnalyzer — analista de mercado de BTC (Python + dashboard web + versión JS para iPhone/Vercel)
 
-- Responder siempre en español (rioplatense), salvo que pida inglés.
-- Respuestas resumidas: sin texto innecesario, para ahorrar tokens. Ir al punto.
+Responder en español rioplatense, corto. Forma de trabajo: `.claude/rules/forma-de-trabajo.md`.
 
-# Al crear, mejorar u optimizar una app o página (este u otro proyecto)
+## Comandos (Python 3.12, como Render y CI; única dependencia: ccxt)
+- Setup: `python -m venv .venv` y `.venv\Scripts\pip install -r requirements.txt`.
+- Dev: `.venv\Scripts\python analisis_btc.py --vivo` → http://127.0.0.1:8765. Flags: `--vivo N` (seg), `--servidor` (0.0.0.0 + `PORT` + `VIVO_CLAVE`, como Render), `--nota archivo`, `--abrir`.
+- Build: no hay. Después de tocar `dashboard/index.html` corré `python JavascriptVersion/generar_pagina.py`.
+- Tests: no hay pytest ni linter. Son scripts en `pruebas/` que corre `.github/workflows/paridad.yml`: `python pruebas/{paridad,sesgo,triples,calendario,tasas_fed}.py` y `node pruebas/{widget_api,abanico,vercel_json}.js`.
+- Windows: `python` a secas no existe (alias de la Store): usá `.venv\Scripts\python`. Sin UTF-8 las pruebas dan falsos "Python y JS difieren" (cp1252); `.claude/settings.json` ya pone `PYTHONUTF8=1`.
+- Velocidad: `node pruebas/celular_lento.js [3g|4g|lejos]` (ver README, "Optimizaciones de velocidad").
 
-Revisar esta lista y aplicar lo que corresponda (medir antes y después; decir cuáles no aplican y por qué):
-skeletons de carga · evitar llamadas duplicadas a la API · paginar resultados de la API · mandar lo lento a una cola de
-trabajos · arreglar consultas N+1 · compresión brotli/gzip · cachear lo más consultado (Redis o equivalente) · quitar
-dependencias sin usar · actualizar la interfaz sin esperar al servidor (optimista) · lazy loading · peticiones
-independientes en paralelo · índices para las consultas más comunes · rastrear peticiones lentas (OpenTelemetry o
-equivalente) · renderizar en el servidor o en el build · virtualizar listas largas · pool de conexiones · evitar
-re-renders innecesarios · cachear estáticos en el navegador · repartir tráfico entre instancias · alojar las fuentes
-y limitar los grosores · monitorear la velocidad de usuarios reales · probar en celulares y redes lentas.
-En este proyecto: `node pruebas/celular_lento.js [3g|4g|lejos]` (ver README, "Optimizaciones de velocidad").
+## Trampas
+- `JavascriptVersion/index.html` y `p-<huella>.css/.js` son generados: nunca editarlos a mano.
+- Los tokens base `--cds-*` y `--color-*` se definen dos veces, con diferencias, en `analisis_btc.py` (`LOCAL_SHELL`) y `JavascriptVersion/generar_pagina.py`: revisá los dos. En claude.ai los pone el host. `dashboard/index.html` pisa colores, fuente y radio en su propio `:root`.
+- Paridad Python = JS: la lógica de análisis existe en `.py` y en `JavascriptVersion/*.js`. Un cambio va en los dos lados (lo verifica `pruebas/`).
+- Bots de GitHub Actions commitean a `main` cada pocas horas (track.json, modelos, resultados): siempre `git pull --rebase` antes de pushear. Las ramas `archivo` y `medicion-monedas` son de los bots.
+- Repo público. El plan de compras (`plan_compras.json`) vive en el privado `DiegoAdrian97/BTCAnalyzer-plan`: editarlo ahí, nunca copiarlo acá ni a la página.
+- Al crear u optimizar páginas: aplicar la checklist de la skill personal `optimizar-web` (sincronizada desde claude.ai, no está en el repo). Medir antes y después.
 
-# Plan de compras (privado)
-
-El plan (`plan_compras.json`) vive en el repositorio privado DiegoAdrian97/BTCAnalyzer-plan, nunca en este (es público):
-para cambiarlo, adjuntar ese repo a la sesión, editarlo ahí y subirlo. No copiarlo acá ni meterlo en la página.
-
-# Equipo de modelos (Opus líder)
-
-Sos el líder del proyecto: cuidás la calidad, las buenas prácticas y la seguridad.
-- Leer y explorar varios archivos → subagente `Explore` (Haiku). Si ya sabés qué archivo mirar, leelo directo.
-- Escribir código → subagente `implementer` (Sonnet), con un plan concreto: archivos, cambios y cómo probar.
-- Metete solo si `implementer` se traba o la revisión encuentra problemas. Lo trivial, hacelo directo.
-- Al final revisá el diff (calidad y seguridad) y corré tests y lint.
-- Commits a nombre de Diego, sin firma y sin `Co-Authored-By`.
+@docs/design-tokens.md

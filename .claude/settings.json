@@ -1,11 +1,38 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "PYTHONUTF8": "1"
+  },
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
   },
   "permissions": {
+    "allow": [
+      "Bash(python pruebas/paridad.py)",
+      "Bash(python pruebas/sesgo.py)",
+      "Bash(python pruebas/triples.py)",
+      "Bash(python pruebas/calendario.py)",
+      "Bash(python pruebas/tasas_fed.py)",
+      "Bash(python JavascriptVersion/generar_pagina.py)",
+      "Bash(.venv/Scripts/python pruebas/paridad.py)",
+      "Bash(.venv/Scripts/python pruebas/sesgo.py)",
+      "Bash(.venv/Scripts/python pruebas/triples.py)",
+      "Bash(.venv/Scripts/python pruebas/calendario.py)",
+      "Bash(.venv/Scripts/python pruebas/tasas_fed.py)",
+      "Bash(.venv/Scripts/python JavascriptVersion/generar_pagina.py)",
+      "Bash(node pruebas/widget_api.js)",
+      "Bash(node pruebas/abanico.js)",
+      "Bash(node pruebas/vercel_json.js)",
+      "Bash(node pruebas/celular_lento.js *)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(.venv/Scripts/pip install -r requirements.txt)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
     "deny": [
       "Read(./**/.env)",
       "Read(./**/.env.local)",
@@ -17,7 +44,9 @@
       "Read(./**/.venv/**)",
       "Read(./**/__pycache__/**)",
       "Read(./**/package-lock.json)",
-      "Read(./**/*.min.js)"
+      "Read(./**/*.min.js)",
+      "Bash(git diff *--output*)",
+      "Bash(git log *--output*)"
     ]
   }
 }
