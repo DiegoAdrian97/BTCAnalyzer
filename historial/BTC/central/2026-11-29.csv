@@ -1,0 +1,8 @@
+t,plazo,precio,direccion,puntos,a_favor,en_contra,fuerza,senales,t_real
+1795910400000,1 día,59343.1,neutral,1,1,0,baja,liquidaciones:1,1795910414870
+1795910400000,1 hora,59343.1,neutral,2,2,0,baja,indicadores:1;liquidaciones:1,1795910414870
+1795910400000,1 mes,59343.1,neutral,1,1,0,baja,estado_ciclo:1,1795910414870
+1795910400000,1 semana,59343.1,neutral,1.5,1.5,0,baja,estado_ciclo:0.5;rsi:1,1795910414870
+1795910400000,15 min,59343.1,neutral,0,0,0,baja,,1795910414870
+1795910400000,4 horas,59343.1,neutral,2,2,0,baja,indicadores:1;liquidaciones:1,1795910414870
+1795910400000,5 min,59343.1,neutral,0,0,0,baja,,1795910414870
