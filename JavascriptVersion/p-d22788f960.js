@@ -1326,7 +1326,7 @@
         if (m) document.documentElement.dataset.mkt = m; else delete document.documentElement.dataset.mkt;
         try { if (G.ln && S.rows) drawChart(S.rows, S.sum); } catch (e) { /* el grafico todavia no existe: lo toma al dibujarse */ }
         const tc = document.querySelector('meta[name="theme-color"]');
-        if (tc) tc.content = getComputedStyle(document.body).backgroundColor;
+        if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim() || tc.content;
       }
     };
     new MutationObserver(mira).observe(c, { childList: true, characterData: true, subtree: true }); mira();

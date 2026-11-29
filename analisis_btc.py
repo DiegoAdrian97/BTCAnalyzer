@@ -2450,19 +2450,19 @@ LOCAL_SHELL = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Analista BTC (local)</title>
 <style>
-:root { --color-fg: #101412; --color-fg-muted: #59635f; --color-bg: #f2f3f2; --color-panel: #ffffff;
+:root { --color-fg: #101412; --color-fg-muted: #59635f; --color-bg: #f2f3f5; --color-panel: #ffffff;
   --color-border-line: #e3e6e4; --color-ok: #138a5b; --color-warn: #b7791f; --color-bad: #c8423a;
-  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --cds-font-size-caption: .78rem; --cds-font-size-body: .95rem; --cds-font-size-heading: 1.08rem; --cds-font-size-title: 1.6rem;
   --cds-font-weight-medium: 600; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 22px; --cds-gap-xl: 32px;
   --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 28px; --cds-radius: 8px;
   --cds-chart-grid: #eceef2; --cds-surface-popover: #ffffff; --cds-border: #dde1e7; --cds-shadow-popover: 0 6px 24px rgba(20,24,32,.12);
   --cds-text-secondary: #6a7180; --cds-ease-out: cubic-bezier(.2,.8,.2,1); --cds-dur-slow: .4s; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #090b0b; --color-panel: #101413;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #000000; --color-panel: #111413;
   --color-border-line: #1c2321; --color-ok: #3cc58a; --color-warn: #e0a64a; --color-bad: #f0645a; --cds-chart-grid: #252a31;
   --cds-surface-popover: #22262d; --cds-border: #343a43; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.45); --cds-text-secondary: #949bab; color-scheme: dark; } }
-:root[data-theme="dark"] { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #090b0b; --color-panel: #101413;
+:root[data-theme="dark"] { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #000000; --color-panel: #111413;
   --color-border-line: #1c2321; --color-ok: #3cc58a; --color-warn: #e0a64a; --color-bad: #f0645a; --cds-chart-grid: #252a31;
   --cds-surface-popover: #22262d; --cds-border: #343a43; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.45); --cds-text-secondary: #949bab; color-scheme: dark; }
 html { touch-action: manipulation; }   /* sin zoom por doble toque en el telefono */
@@ -2521,7 +2521,7 @@ def write_waiting_page(path, message, error=""):
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="5">
 <meta name="color-scheme" content="light dark">
 <title>Analista BTC</title><style>
-body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f2f3f2; color: #101412;
+body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f2f3f5; color: #101412;
   font: 16px system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; box-sizing: border-box; }}
 main {{ max-width: 34rem; display: grid; gap: 12px; }}
 h1 {{ font: 650 2rem system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -.01em; margin: 0; }}
@@ -2530,7 +2530,7 @@ p {{ margin: 0; color: #59635f; line-height: 1.5; }} .err {{ white-space: pre-wr
 .dot {{ width: 10px; height: 10px; border-radius: 50%; background: #089981; animation: p 1.2s infinite alternate; }}
 @keyframes p {{ to {{ opacity: .2; }} }}
 @media (prefers-color-scheme: dark) {{
-  body {{ background: #090b0b; color: #e6ebe9; }} p {{ color: #8d9894; }}
+  body {{ background: #000000; color: #e6ebe9; }} p {{ color: #8d9894; }}
   .err {{ background: #2a1517; color: #f7525f; }} .dot {{ background: #22ab94; }}
 }}
 @media (prefers-reduced-motion: reduce) {{ .dot {{ animation: none; }} }}

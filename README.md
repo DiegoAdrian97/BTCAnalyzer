@@ -244,8 +244,8 @@ primera apertura con latencia alta (300 ms): de 10,6 s a 8,3 s; hilo principal ~
   huella `?v=`); `termometro.json` y `modelo_fuerte.json` se piden con `no-cache` (si no cambiaron, responde 304; antes
   se bajaban enteros en cada apertura). Vercel ya comprime con brotli; el servidor de Render ahora comprime con gzip.
 - **Librerías propias** (`JavascriptVersion/lib/`: d3 7.9.0 y Lightweight Charts 5.1.0, sin tocar): sin dos conexiones
-  nuevas a CDN al abrir. Una sola fuente, Instrument Sans (variable en peso y ancho, 57 KB, licencia OFL,
-  alojada en `lib/`): el texto a ancho normal y las cifras angostas con la misma fuente, en vez de dos archivos.
+  nuevas a CDN al abrir. Sin fuentes web: se usa la del sistema (SF Pro en iPhone, Segoe UI en Windows), así no se baja ningún archivo
+  de letra y el texto aparece sin parpadeo.
 - **Reproducir** (el botón ⏪ del gráfico): elegís el lapso (hoy, 6 h, 12 h, 24 h, 3 días, 7 días, 30 días o desde/hasta
   a mano, y ahí también la temporalidad de las velas) y pasa las velas en cámara rápida (de Binance, hasta 1.000) con lo
   que decía la app en cada momento. La ficha de cada predicción (la última, o la que elegís tocando el gráfico o con

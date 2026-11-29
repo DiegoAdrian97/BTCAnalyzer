@@ -25,24 +25,23 @@ SHELL = """<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Analista BTC">
-<link rel="preload" href="lib/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
 <style>
-:root { --color-fg: #101412; --color-fg-muted: #59635f; --color-bg: #f2f3f2; --color-panel: #ffffff;
+:root { --color-fg: #101412; --color-fg-muted: #59635f; --color-bg: #f2f3f5; --color-panel: #ffffff;
   --color-border-line: #e3e6e4; --color-ok: #138a5b; --color-warn: #b7791f; --color-bad: #c8423a;
-  --font-anthropic-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --cds-font-size-caption: .78rem; --cds-font-size-body: .95rem; --cds-font-size-heading: 1.08rem; --cds-font-size-title: 1.6rem;
   --cds-font-weight-medium: 600; --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 22px; --cds-gap-xl: 32px;
   --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 28px; --cds-radius: 8px;
   --cds-chart-grid: #eceef2; --cds-surface-popover: #ffffff; --cds-border: #dde1e7; --cds-shadow-popover: 0 6px 24px rgba(20,24,32,.12);
   --cds-text-secondary: #6a7180; --cds-ease-out: cubic-bezier(.2,.8,.2,1); --cds-dur-slow: .4s; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #090b0b; --color-panel: #101413;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #000000; --color-panel: #111413;
   --color-border-line: #1c2321; --color-ok: #3cc58a; --color-warn: #e0a64a; --color-bad: #f0645a; --cds-chart-grid: #252a31;
   --cds-surface-popover: #22262d; --cds-border: #343a43; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.45); --cds-text-secondary: #949bab; color-scheme: dark; } }
-:root[data-theme="dark"] { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #090b0b; --color-panel: #101413;
+:root[data-theme="dark"] { --color-fg: #e6ebe9; --color-fg-muted: #8d9894; --color-bg: #000000; --color-panel: #111413;
   --color-border-line: #1c2321; --color-ok: #3cc58a; --color-warn: #e0a64a; --color-bad: #f0645a; --cds-chart-grid: #252a31;
   --cds-surface-popover: #22262d; --cds-border: #343a43; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.45); --cds-text-secondary: #949bab; color-scheme: dark; }
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }   /* sin zoom por doble toque */
