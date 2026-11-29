@@ -27,12 +27,12 @@ sintaxis_cambiados() {
 declare -A COMANDOS=(
   ["preparar dependencias"]="preparar"
   ["sintaxis cambiados"]="sintaxis_cambiados"
-  ["pruebas/paridad.py"]="\$PY pruebas/paridad.py"
-  ["pruebas/sesgo.py"]="\$PY pruebas/sesgo.py"
+  ["pruebas/paridad.py"]="\"\$PY\" pruebas/paridad.py"
+  ["pruebas/sesgo.py"]="\"\$PY\" pruebas/sesgo.py"
   ["pruebas/widget_api.js"]="node pruebas/widget_api.js"
-  ["pruebas/triples.py"]="\$PY pruebas/triples.py"
-  ["pruebas/calendario.py"]="\$PY pruebas/calendario.py"
-  ["pruebas/tasas_fed.py"]="\$PY pruebas/tasas_fed.py"
+  ["pruebas/triples.py"]="\"\$PY\" pruebas/triples.py"
+  ["pruebas/calendario.py"]="\"\$PY\" pruebas/calendario.py"
+  ["pruebas/tasas_fed.py"]="\"\$PY\" pruebas/tasas_fed.py"
   ["pruebas/abanico.js"]="node pruebas/abanico.js"
   ["pruebas/vercel_json.js"]="node pruebas/vercel_json.js"
 )

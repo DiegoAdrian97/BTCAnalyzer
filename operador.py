@@ -106,8 +106,11 @@ def recuperar(sym):
         cid = str(o.get("clientOrderId") or (o.get("info") or {}).get("clientOrderID") or (o.get("info") or {}).get("clientOrderId") or "")
         if not cid.startswith(pre) or not cid[len(pre) + 1:].isdigit():
             continue
-        t0 = int(cid[len(pre) + 1:])
         px = o.get("stopLossPrice") or o.get("takeProfitPrice") or o.get("triggerPrice") or (o.get("info") or {}).get("stopPrice")
+        if px is None:                       # sin precio no se puede reconstruir: no se retoma (como antes, sin excepcion)
+            print(f"(orden {cid} sin precio al recuperar {sym}: no se retoma)", flush=True)
+            return None
+        t0 = int(cid[len(pre) + 1:])
         if cid[len(pre)] == "s":
             sl = float(px)
         else:
@@ -141,8 +144,8 @@ def cerrar(sym):
         ex.close_position(sym)
     try:
         ex.cancel_all_orders(sym)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"(no pude cancelar órdenes de {sym}: {type(e).__name__}: {e})", flush=True)
     return habia
 
 

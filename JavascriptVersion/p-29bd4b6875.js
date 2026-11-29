@@ -468,7 +468,7 @@
     const tg = e.target || {};
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || '') || tg.isContentEditable) return;
     const ts = G.chart.timeScale(), r = ts.getVisibleLogicalRange();
-    const tfs = ['5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'], k = e.key.toLowerCase();
+    const tfs = ['5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'], k = (e.key || '').toLowerCase();
     if ((k === 'arrowleft' || k === 'arrowright') && r) {
       const step = Math.max(1, (r.to - r.from) * 0.15) * (k === 'arrowleft' ? -1 : 1);
       ts.setVisibleLogicalRange({ from: r.from + step, to: r.to + step });
@@ -502,7 +502,7 @@
     }
     sock.onmessage = (ev) => {
       if (ev.data === 'pong') return;
-      const m = JSON.parse(ev.data);
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       let k = m.k;
       if (bitget) { const d = m.data && m.data[m.data.length - 1]; if (!d) return; k = { t: +d[0], o: d[1], h: d[2], l: d[3], c: d[4], v: d[5] }; }
       if (!k || sock !== ws || wsMon !== MON()) return;   // del activo anterior (mensaje tardio, o todavia no llego el analisis del nuevo)
@@ -1348,7 +1348,7 @@
     const ok = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
     const NOM = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', ZEC: 'Zcash', DOGE: 'Doge', BNB: 'BNB' };
     // numeros como se dicen: sin puntos de miles (la voz los lee mejor) y con coma decimal
-    const num = (x) => (x >= 100 ? String(Math.round(x)) : String(Number(x.toFixed(x >= 1 ? 2 : 4))).replace('.', ','));
+    const num = (x) => (!isFinite(x) ? '' : x >= 100 ?String(Math.round(x)) : String(Number(x.toFixed(x >= 1 ? 2 : 4))).replace('.', ','));
     const dec = (x) => String(Math.abs(x).toFixed(1)).replace('.', ',');
     function elegirVoz() {
       const vs = speechSynthesis.getVoices().filter((v) => /^es/i.test(v.lang));
@@ -1362,7 +1362,7 @@
       const ch = r ? Number(r.cambio_24h) : NaN;
       if (isFinite(ch)) t += Math.abs(ch) < 0.05 ? ' Igual que hace 24 horas.' : ` ${ch > 0 ? 'Sube' : 'Baja'} ${dec(ch)} por ciento en 24 horas.`;
       if (c.direccion) t += ` Para ${plazoTxt(String(c.plazo || S.plazo))}, ${c.direccion === 'sube' ? 'más probable que suba' : c.direccion === 'baja' ? 'más probable que baje' : 'sin dirección clara'}.`;
-      const lv = [[c.soporte, 'Soporte'], [c.resistencia, 'Resistencia']].filter(([p]) => p).map(([p, n]) => [Number(p), n]).sort((a, b) => Math.abs(a[0] - precio) - Math.abs(b[0] - precio));
+      const lv = [[c.soporte, 'Soporte'], [c.resistencia, 'Resistencia']].filter(([p]) => p).map(([p, n]) => [Number(p), n]).filter(([p]) => isFinite(p)).sort((a, b) => Math.abs(a[0] - precio) - Math.abs(b[0] - precio));
       if (lv.length) t += ` ${lv[0][1]} más cerca en ${num(lv[0][0])}.`;
       return t;
     }
@@ -1377,7 +1377,7 @@
         const u = new SpeechSynthesisUtterance(t); u.lang = R.voz ? R.voz.lang : 'es-AR'; if (R.voz) u.voice = R.voz; u.rate = 1.03; u.volume = 1;
         u.onstart = () => { R.empezo = Date.now(); estado(); };
         u.onend = () => { R.empezo = 0; estado(); };
-        u.onerror = (e) => { R.empezo = 0; R.error = e.error || 'error'; estado(); };
+        u.onerror = (e) => { R.empezo = 0; if (e.error !== 'interrupted' && e.error !== 'canceled') R.error = e.error || 'error'; estado(); };
         R.error = null; ss.resume(); ss.speak(u); R.ult = Date.now(); estado();
       };
       if (ss.speaking || ss.pending) ss.cancel();
@@ -1800,8 +1800,8 @@
     try {
       const r = await fetch(BX_API, { headers: { 'x-clave': clave }, cache: 'no-store' });
       if (r.status !== 401 && r.status !== 503) BX.autorizado = true;     // la contraseña paso (aunque BingX falle un rato)
-      const j = await r.json();
-      if (j.plan && typeof j.plan === 'object' && Array.isArray(j.plan.compras)) PLAN_COMPRAS = j.plan;   // el plan privado
+      const j = await r.json().catch(() => ({}));
+      if (j.plan &&typeof j.plan === 'object' && Array.isArray(j.plan.compras)) PLAN_COMPRAS = j.plan;   // el plan privado
       BX.planError = j.plan_error || null;
       if (j.ok) {
         Object.assign(BX, { ok: true, posiciones: j.posiciones || {}, ordenes: j.ordenes, hora: new Date(j.hora), error: null, capital: j.capital || null,
@@ -4169,7 +4169,7 @@
       dibPint(); e.stopImmediatePropagation(); e.preventDefault();
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && DIB.sel) {
       DIB.todos[MON()] = dibLista().filter((x) => x.id !== DIB.sel); DIB.sel = null; dibGuardar(); dibPint(); e.preventDefault(); e.stopImmediatePropagation();
-    } else if (e.key.toLowerCase() === 'd' && (G.hoverBox || S.fs)) { setDib(!DIB.modo); e.preventDefault(); e.stopImmediatePropagation(); }
+    } else if ((e.key || '').toLowerCase() === 'd' && (G.hoverBox || S.fs)) { setDib(!DIB.modo); e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   function dibInput(box) {
     dibArmarBarras(); DIB.box = box;

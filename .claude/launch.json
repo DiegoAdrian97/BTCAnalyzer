@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dashboard",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["analisis_btc.py", "--vivo"],
+      "port": 8765,
+      "env": { "PYTHONUTF8": "1" }
+    }
+  ]
+}

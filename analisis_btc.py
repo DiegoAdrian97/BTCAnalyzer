@@ -1232,6 +1232,9 @@ def order_books():
         except Exception as e:
             print(f"(libro de {eid} no disponible: {type(e).__name__})")
             continue
+        if not book["bids"] or not book["asks"]:
+            print(f"(libro de {eid} vacio)")
+            continue
         bids = [(x[0], x[1] * size) for x in book["bids"]]
         asks = [(x[0], x[1] * size) for x in book["asks"]]
         mid = (bids[0][0] + asks[0][0]) / 2
@@ -2516,14 +2519,21 @@ def write_waiting_page(path, message, error=""):
     extra = '<p class="err">Hubo un error al analizar. Se vuelve a intentar solo; el detalle está en el registro del servidor.</p>' if error else ""
     page = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="5">
+<meta name="color-scheme" content="light dark">
 <title>Analista BTC</title><style>
-body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #121418; color: #e8eaee;
-  font: 16px system-ui, sans-serif; padding: 24px; box-sizing: border-box; }}
-main {{ max-width: 34rem; display: grid; gap: 12px; }} h1 {{ font: 400 2rem Georgia, serif; margin: 0; }}
-p {{ margin: 0; color: #949bab; line-height: 1.5; }} .err {{ white-space: pre-wrap; background: #2a1517; color: #f0645a;
+body {{ margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eef1f0; color: #0e1613;
+  font: 16px system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; box-sizing: border-box; }}
+main {{ max-width: 34rem; display: grid; gap: 12px; }}
+h1 {{ font: 650 2rem system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -.01em; margin: 0; }}
+p {{ margin: 0; color: #5e6b66; line-height: 1.5; }} .err {{ white-space: pre-wrap; background: #fdecee; color: #c0222f;
   padding: 12px; border-radius: 8px; font: 13px monospace; margin: 0; }}
-.dot {{ width: 10px; height: 10px; border-radius: 50%; background: #3cc58a; animation: p 1.2s infinite alternate; }}
+.dot {{ width: 10px; height: 10px; border-radius: 50%; background: #089981; animation: p 1.2s infinite alternate; }}
 @keyframes p {{ to {{ opacity: .2; }} }}
+@media (prefers-color-scheme: dark) {{
+  body {{ background: #070a09; color: #e8eeec; }} p {{ color: #8b9894; }}
+  .err {{ background: #2a1517; color: #f7525f; }} .dot {{ background: #22ab94; }}
+}}
+@media (prefers-reduced-motion: reduce) {{ .dot {{ animation: none; }} }}
 </style></head><body><main><div class="dot"></div><h1>Analista BTC</h1><p>{html.escape(message)}</p>{extra}
 <p>Esta página se actualiza sola.</p></main></body></html>"""
     with open(path + ".tmp", "w", encoding="utf-8") as f:
@@ -2564,6 +2574,7 @@ def run_live(every, public=False):
     """
     import functools
     import http.server
+    import urllib.parse
     import importlib
     import threading
     import time
@@ -2586,6 +2597,16 @@ def run_live(every, public=False):
 
         def log_message(self, *args):
             pass
+
+        def translate_path(self, path):          # lo que vive en JavascriptVersion/ (fuente, track, iconos) tambien se sirve
+            p = super().translate_path(path)
+            if not os.path.exists(p):
+                rel = urllib.parse.unquote(path.split("?", 1)[0].split("#", 1)[0]).lstrip("/")
+                if rel == "favicon.ico":         # la version JS ya declara icono-192.png; aca se responde igual al pedido por defecto
+                    rel = "icono-192.png"
+                if re.fullmatch(r"(lib/[A-Za-z0-9_.-]+|track\.json|termometro\.json|mediciones\.json|manifest\.json|icono-\d+\.png)", rel) and ".." not in rel.split("/"):
+                    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "JavascriptVersion", *rel.split("/"))
+            return p
 
         def end_headers(self):                   # cabeceras de seguridad en todas las respuestas
             self.send_header("X-Content-Type-Options", "nosniff")

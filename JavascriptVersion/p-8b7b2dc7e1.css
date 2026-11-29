@@ -31,7 +31,7 @@
      seguian a la vista en las acciones aunque estuvieran marcadas como ocultas) */
   #dash-root [hidden] { display: none !important; }
   .ab { --up: var(--color-ok); --down: var(--color-bad); --mute: var(--color-fg-muted); --line: var(--color-border-line);
-    --panel: var(--color-panel); --ink: var(--color-fg); --paper: var(--color-bg);
+    --panel: var(--color-panel); --ink: var(--color-fg);
     --serif: var(--font-cifras); --sans: var(--font-anthropic-sans);
     --soft: color-mix(in srgb, var(--color-fg) 5%, transparent); --soft2: color-mix(in srgb, var(--color-fg) 9%, transparent);
     font-family: var(--sans); color: var(--ink); max-width: 84rem; margin-inline: auto; display: grid; gap: var(--cds-gap-lg);
@@ -458,9 +458,9 @@
   .ab-ce-f { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
   .ab-ce-f li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; line-height: 1.4; }
   .ab-ce-f li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mute); transform: translateY(-1px); }
-  .ab-ce-f li.sube::before { background: var(--up); } .ab-ce-f li.baja::before { background: var(--down); } .ab-ce-f li.fuerte::before { background: var(--color-warn, #e5a823); }
+  .ab-ce-f li.sube::before { background: var(--up); } .ab-ce-f li.baja::before { background: var(--down); } .ab-ce-f li.fuerte::before { background: var(--color-warn, #c97a12); }
   .ab-ce-f li i { font-style: normal; color: var(--mute); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .ab-ce-riesgo { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--color-warn, #e5a823) 12%, transparent); font-size: 13.5px; line-height: 1.45; }
+  .ab-ce-riesgo { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--color-warn, #c97a12) 12%, transparent); font-size: 13.5px; line-height: 1.45; }
   .ab-ce-riesgo[hidden] { display: none; }
   html.ab-simple :is(#conclusion, #movimiento, #prediccion, #plazos) { display: none !important; }
   /* ---------- vista simple: lo necesario. Lo demas (explicaciones, el por que, el aprendizaje, el detalle) se abre con
@@ -830,7 +830,6 @@
     .ab-top .ab-spark { flex: 1 1 auto; width: auto; min-width: 48px; height: 44px; } }
   /* senal: el acento de la app (seleccion y foco), aparte del verde y rojo que dicen sube o baja */
   .ab-seg button[aria-pressed="true"] { color: var(--senal); }
-  .ab-seg-thumb { background: color-mix(in srgb, var(--senal) 16%, var(--panel)) !important; }
   .ab button:focus-visible, .ab :is(a, summary, [tabindex="0"], select, input):focus-visible, .ab-plegable:focus-visible,
   .ab-ex-link:focus-visible, .ab-more summary:focus-visible { outline-color: var(--senal); }
   #mini-p { font-family: var(--font-cifras); font-weight: 800; font-size: 1.25rem; letter-spacing: .01em; }
@@ -1092,7 +1091,7 @@
   .ab-vista-btn { border-radius: 16px; }
   /* seleccion: tinta invertida (se lee sin depender del color) */
   .ab-seg button[aria-pressed="true"] { color: var(--senal) !important; font-weight: 700; }
-  .ab-seg-thumb { background: var(--sel) !important; box-shadow: none; }
+  .ab-seg-thumb { box-shadow: none; }
   .ab-chipbtn[aria-pressed="true"] { color: var(--senal); background: var(--sel); }
   /* la tira de respuestas: sin rejilla de lineas, con aire */
   /* 2x2: con cifras de ancho normal las 4 columnas cortaban los valores */

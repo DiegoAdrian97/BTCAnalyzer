@@ -580,9 +580,10 @@ module.exports = async (req, res) => {
   // solo el calendario, casi al instante (la pagina lo pide cada minuto alrededor de un dato): cache de 20 s
   if (req.query && req.query.solo === 'calendario') {
     let filas = [];
+    LIMITE = Date.now() + 8000;            // sin esto hereda el LIMITE vencido de una invocacion anterior (instancia caliente)
     try { filas = await calendario(Date.now()); } catch (e) { /* sin calendario */ }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=40');
+    res.setHeader('Cache-Control', filas.length ? 'public, s-maxage=20, stale-while-revalidate=40' : 'public, s-maxage=5');
     res.status(200).send(JSON.stringify({ rows: filas, hora: Date.now() }));
     return;
   }
@@ -590,7 +591,7 @@ module.exports = async (req, res) => {
   const moneda = /^[A-Z]{2,6}$/.test(String((req.query && req.query.moneda) || '')) ? req.query.moneda : 'BTC';
   try { rows = await externo(Date.now(), Date.now() + 8000, moneda); } catch (e) { /* sin datos de afuera: la pagina igual funciona */ }
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
+  res.setHeader('Cache-Control', rows.length ? 'public, s-maxage=600, stale-while-revalidate=1800' : 'public, s-maxage=60, stale-while-revalidate=120');   // caida de fuentes: no se cachea 40 min
   res.status(200).send(JSON.stringify({ rows, hora: Date.now() }));
 };
 module.exports.externo = externo;

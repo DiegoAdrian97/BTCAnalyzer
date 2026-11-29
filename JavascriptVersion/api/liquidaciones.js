@@ -45,6 +45,7 @@ async function velas(sym, tf, n) {
     }
     if (out.length) return { fuente: 'Binance', velas: out.slice(-n) };
   } catch (e) { /* Bybit */ }
+  out.length = 0;                       // si Binance fallo a mitad, sus velas no se mezclan con las de Bybit
   let fin = Date.now();
   while (out.length < n) {
     const j = await pedir(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${BYBIT_K[tf]}&limit=1000&end=${fin}`);

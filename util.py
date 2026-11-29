@@ -52,7 +52,10 @@ def leer_plan():
             return _plan_cache[1]
     if os.path.exists(PLAN_LOCAL):
         import json
-        with open(PLAN_LOCAL, encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(PLAN_LOCAL, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"(plan local: {type(e).__name__})", flush=True)
     return None
 

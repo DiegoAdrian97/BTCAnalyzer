@@ -156,7 +156,7 @@
   async function nuevaVersion() {
     if (!window.AB_PAGINA) return;
     try {
-      const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' })).text()).trim();
+      const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store', signal: (AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined) })).text()).trim();
       if (/^[0-9a-f]{10}$/.test(v) && v !== window.AB_PAGINA) location.reload();
     } catch (e) { /* sin conexion: se prueba la proxima vez */ }
   }
