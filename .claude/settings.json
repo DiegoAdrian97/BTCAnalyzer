@@ -9,6 +9,9 @@
     "pr": "",
     "sessionUrl": false
   },
+  "enabledMcpjsonServers": [
+    "playwright"
+  ],
   "permissions": {
     "allow": [
       "Bash(python pruebas/paridad.py)",
