@@ -3,8 +3,6 @@
 set -u
 RELEVANTE='(\.py$|^JavascriptVersion/|^pruebas/|^dashboard/)'
 export PYTHONUTF8=1
-PY=python3
-command -v python3 >/dev/null 2>&1 || PY=python
 preparar() {
   if ! "$PY" -c "import ccxt" 2>/dev/null; then
     "$PY" -m pip install -q -r requirements.txt \
@@ -93,6 +91,17 @@ case "$CONT" in ''|*[!0-9]*) CONT=0 ;; esac
 if [ "$ACTIVO" = "true" ] && [ "$CONT" -ge 3 ]; then
   echo 0 > "$DIR/bloqueos"
   exit 0
+fi
+
+# Python: venv de Windows/Linux primero; el alias de la Store en Windows falla la prueba
+PY=""
+for c in .venv/Scripts/python.exe .venv/Scripts/python .venv/bin/python python3 python; do
+  if "$c" -c "import sys" >/dev/null 2>&1; then PY="$c"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "No encontré un Python que funcione. Creá el entorno: python -m venv .venv y .venv\\Scripts\\pip install -r requirements.txt" >&2
+  echo $((CONT + 1)) > "$DIR/bloqueos"
+  exit 2
 fi
 
 SALIDA=$(mktemp "${TMPDIR:-/tmp}/verificar.XXXXXX")
