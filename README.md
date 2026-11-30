@@ -309,8 +309,8 @@ primera apertura con latencia alta (300 ms): de 10,6 s a 8,3 s; hilo principal ~
   ciclo (medida: a un año sí; a 7, 30 y 90 días no anticipa de forma significativa, z entre −1 y +1, así que no suma a
   la dirección de la semana ni del mes).
 - **Figuras del gráfico**: hombro-cabeza-hombro (y el invertido), triple techo y triple piso (tres extremos en la misma
-  zona, hasta ~1 %, con dos valles o picos parecidos entre ellos; objetivo: la altura proyectada desde el cuello), doble
-  techo y doble piso, triángulos, cuñas, canales y rangos. Igual en Python y JS (`python pruebas/triples.py`).
+  zona, hasta ~1 %, con dos valles o picos parecidos entre ellos; objetivo: el movimiento medido en porcentaje, la altura de la figura proyectada desde el cuello en escala logarítmica, así nunca da un precio negativo), doble
+  techo y doble piso, triángulos, cuñas, canales y rangos. Igual en Python y JS (`python pruebas/triples.py`, `python pruebas/figuras_objetivos.py`).
 - **Varios gráficos** (1 / 2 / 4: botón de la barra en la compu, o "Gráficos" en Capas; queda guardado): la misma moneda
   en otras temporalidades (5m a 1D, cada uno elige la suya), con las velas que ya trae el análisis, el precio en vivo,
   las EMA, tus dibujos y la mira sincronizada en todos. En la compu: 2 lado a lado o 4 en 2 × 2, a todo el ancho, y el

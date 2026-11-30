@@ -20,6 +20,7 @@ jobs:
       - run: python pruebas/sesgo.py
       - run: node pruebas/widget_api.js   # /api/widget y el capital, con BingX simulado
       - run: python pruebas/triples.py    # triple techo / triple piso (Python = JS)
+      - run: python pruebas/figuras_objetivos.py    # objetivos de las figuras en porcentaje, nunca negativos (Python = JS)
       - run: python pruebas/calendario.py    # calendario economico con el efecto de cada dato (Python = JS)
       - run: python pruebas/tasas_fed.py    # lo que espera el mercado de la Fed, como FedWatch (Python = JS)
       - run: node pruebas/vercel_json.js  # vercel.json valido (un patron mal hecho frena todos los deploys)

@@ -16,6 +16,27 @@ def _ap(x):
     return _ar(x, 0 if abs(x) >= 1000 else 2 if abs(x) >= 10 else 4)
 
 
+def _obj_ok(x):
+    """Objetivo valido: numero finito y positivo (un precio nunca es <= 0)."""
+    return x is not None and math.isfinite(x) and x > 0
+
+
+def _obj_txt(target, pre):
+    """pre + precio solo si el objetivo es valido; si no, texto vacio (como objTxt en indicadores.js)."""
+    return pre + _ap(target) if _obj_ok(target) else ""
+
+
+def _medido(base, num, den, lado=0):
+    """Movimiento medido en escala logaritmica (porcentaje): base * (num / den). None si no da un precio valido o si
+    queda del lado equivocado de base (lado=-1: debe ser < base; lado=1: debe ser > base)."""
+    if not (base > 0 and num > 0 and den > 0):
+        return None
+    v = base * (num / den)
+    if (lado < 0 and not v < base) or (lado > 0 and not v > base):
+        return None
+    return v if _obj_ok(v) else None
+
+
 def _ar(x, d=0):
     """Numero con formato argentino: 80.757,25"""
     return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -615,6 +636,8 @@ def elliott(pivots, bars):
             target, what = P["B"] + (P["A"] - base), "onda C en curso: la última de la corrección, suele medir como la A"
         elif cur == "1":
             what = "la corrección terminó: puede empezar un impulso nuevo"
+        if target is not None and not _obj_ok(target):
+            target = None                                  # un objetivo <= 0 no es un precio
         if target is not None:
             # si la onda en curso ya paso su objetivo, no queda objetivo: antes seguia figurando (una onda A bajista con
             # el objetivo ya arriba del precio se leia como señal alcista)
@@ -810,7 +833,7 @@ def patron_grafico(bars, pivots, atr_last):
 
     def result(name, bias, lines, points, target, desc, broke):
         return {"nombre": name, "sesgo": bias, "estado": "confirmado" if broke else "en formación",
-                "objetivo": None if target is None else round(target, 1), "descripcion": desc,
+                "objetivo": round(target, 1) if _obj_ok(target) else None, "descripcion": desc,
                 "lineas": lines, "puntos": points}
 
     def still_valid(last_point, bias, extreme, neck_at):
@@ -837,19 +860,19 @@ def patron_grafico(bars, pivots, atr_last):
                 and _hch_bien(bars, q, True) and still_valid(q[4], "bajista", k[2], neck_at)):
             neck = line(q[1], q[3], "Cuello")
             n_now = at_now(neck)
-            target, broke = n_now - (k[2] - (k[1] + k[3]) / 2), px < n_now
-            desc = (f"Tres máximos, el del medio más alto. BTC perdió el cuello en {_ap(n_now)}: objetivo {_ap(target)}." if broke
+            target, broke = _medido(n_now, neck_at(q[2][1]), k[2], -1), px < n_now
+            desc = (f"Tres máximos, el del medio más alto. BTC perdió el cuello en {_ap(n_now)}{_obj_txt(target, ': objetivo ')}." if broke
                     else f"Tres máximos, el del medio más alto. Si BTC cierra debajo del cuello ({_ap(n_now)}), "
-                         f"se confirma y el objetivo es {_ap(target)}.")
+                         f"se confirma{_obj_txt(target, ' y el objetivo es ')}.")
             return result("Hombro-cabeza-hombro", "bajista", [neck], shoulders, target, desc, broke)
         if (q[0][0] == "bajo" and k[2] < k[0] - tol and k[2] < k[4] - tol and abs(k[0] - k[4]) < 1.5 * tol
                 and _hch_bien(bars, q, False) and still_valid(q[4], "alcista", k[2], neck_at)):
             neck = line(q[1], q[3], "Cuello")
             n_now = at_now(neck)
-            target, broke = n_now + ((k[1] + k[3]) / 2 - k[2]), px > n_now
-            desc = (f"Tres mínimos, el del medio más bajo. BTC superó el cuello en {_ap(n_now)}: objetivo {_ap(target)}." if broke
+            target, broke = _medido(n_now, neck_at(q[2][1]), k[2], 1), px > n_now
+            desc = (f"Tres mínimos, el del medio más bajo. BTC superó el cuello en {_ap(n_now)}{_obj_txt(target, ': objetivo ')}." if broke
                     else f"Tres mínimos, el del medio más bajo. Si BTC cierra arriba del cuello ({_ap(n_now)}), "
-                         f"se confirma y el objetivo es {_ap(target)}.")
+                         f"se confirma{_obj_txt(target, ' y el objetivo es ')}.")
             return result("Hombro-cabeza-hombro invertido", "alcista", [neck], shoulders, target, desc, broke)
     # triangulos, cunas, canales y rangos: piden mas toques que un doble techo o piso, asi que van primero
     # triple techo / triple piso: tres extremos en la misma zona (como el doble, hasta ~1%), con un valle (o pico)
@@ -891,12 +914,12 @@ def patron_grafico(bars, pivots, atr_last):
         a, b, nk = found
         if still_valid(b, "bajista", max(a[2], b[2]), lambda j: nk[2]):
             neck, top = nk[2], (a[2] + b[2]) / 2
-            target, broke = neck - (top - neck), px < neck
-            done = any(bars[j][3] <= target for j in range(b[1] + 1, len(bars)))   # ya llego al objetivo: terminada
-            desc = None if done else (f"Dos máximos que rechazaron la misma zona ({_ap(a[2])} y {_ap(b[2])}). BTC perdió el cuello en {_ap(neck)}: "
-                    f"objetivo {_ap(target)}." if broke
+            target, broke = _medido(neck, neck, top, -1), px < neck
+            done = target is not None and any(bars[j][3] <= target for j in range(b[1] + 1, len(bars)))   # ya llego al objetivo: terminada
+            desc = None if done else (f"Dos máximos que rechazaron la misma zona ({_ap(a[2])} y {_ap(b[2])}). BTC perdió el cuello en {_ap(neck)}"
+                    f"{_obj_txt(target, ': objetivo ')}." if broke
                     else f"Dos máximos que rechazaron la misma zona ({_ap(a[2])} y {_ap(b[2])}). Si BTC cierra debajo del cuello "
-                         f"({_ap(neck)}), se confirma y el objetivo es {_ap(target)}.")
+                         f"({_ap(neck)}), se confirma{_obj_txt(target, ' y el objetivo es ')}.")
             if desc:
                 return result("Doble techo", "bajista", [flat_line(nk, "Cuello")],
                               [point(a, "Techo 1"), point(b, "Techo 2")], target, desc, broke)
@@ -905,12 +928,12 @@ def patron_grafico(bars, pivots, atr_last):
         a, b, nk = found
         if still_valid(b, "alcista", min(a[2], b[2]), lambda j: nk[2]):
             neck, bot = nk[2], (a[2] + b[2]) / 2
-            target, broke = neck + (neck - bot), px > neck
-            done = any(bars[j][2] >= target for j in range(b[1] + 1, len(bars)))
-            desc = None if done else (f"Dos mínimos que defendieron la misma zona ({_ap(a[2])} y {_ap(b[2])}). BTC superó el cuello en {_ap(neck)}: "
-                    f"objetivo {_ap(target)}." if broke
+            target, broke = _medido(neck, neck, bot, 1), px > neck
+            done = target is not None and any(bars[j][2] >= target for j in range(b[1] + 1, len(bars)))
+            desc = None if done else (f"Dos mínimos que defendieron la misma zona ({_ap(a[2])} y {_ap(b[2])}). BTC superó el cuello en {_ap(neck)}"
+                    f"{_obj_txt(target, ': objetivo ')}." if broke
                     else f"Dos mínimos que defendieron la misma zona ({_ap(a[2])} y {_ap(b[2])}). Si BTC cierra arriba del cuello "
-                         f"({_ap(neck)}), se confirma y el objetivo es {_ap(target)}.")
+                         f"({_ap(neck)}), se confirma{_obj_txt(target, ' y el objetivo es ')}.")
             if desc:
                 return result("Doble piso", "alcista", [flat_line(nk, "Cuello")],
                               [point(a, "Piso 1"), point(b, "Piso 2")], target, desc, broke)
@@ -958,12 +981,12 @@ def _triple(bars, highs, lows, i_last, tol, tol2, still_valid, result, flat_line
         a, b, c, nk = found
         if still_valid(c, "bajista", max(a[2], b[2], c[2]), lambda j: nk[2]):
             neck, top = nk[2], (a[2] + b[2] + c[2]) / 3
-            target, broke = neck - (top - neck), px < neck
-            if not any(bars[j][3] <= target for j in range(c[1] + 1, len(bars))):
+            target, broke = _medido(neck, neck, top, -1), px < neck
+            if target is None or not any(bars[j][3] <= target for j in range(c[1] + 1, len(bars))):
                 zona = f"{_ap(a[2])}, {_ap(b[2])} y {_ap(c[2])}"
-                desc = (f"Tres máximos que rechazaron la misma zona ({zona}). BTC perdió el cuello en {_ap(neck)}: objetivo {_ap(target)}."
+                desc = (f"Tres máximos que rechazaron la misma zona ({zona}). BTC perdió el cuello en {_ap(neck)}{_obj_txt(target, ': objetivo ')}."
                         if broke else f"Tres máximos que rechazaron la misma zona ({zona}). Si BTC cierra debajo del cuello ({_ap(neck)}), "
-                                      f"se confirma y el objetivo es {_ap(target)}.")
+                                      f"se confirma{_obj_txt(target, ' y el objetivo es ')}.")
                 return result("Triple techo", "bajista", [flat_line(nk, "Cuello")],
                               [point(a, "Techo 1"), point(b, "Techo 2"), point(c, "Techo 3")], target, desc, broke)
     found = find(lows, highs, False)
@@ -971,12 +994,12 @@ def _triple(bars, highs, lows, i_last, tol, tol2, still_valid, result, flat_line
         a, b, c, nk = found
         if still_valid(c, "alcista", min(a[2], b[2], c[2]), lambda j: nk[2]):
             neck, bot = nk[2], (a[2] + b[2] + c[2]) / 3
-            target, broke = neck + (neck - bot), px > neck
-            if not any(bars[j][2] >= target for j in range(c[1] + 1, len(bars))):
+            target, broke = _medido(neck, neck, bot, 1), px > neck
+            if target is None or not any(bars[j][2] >= target for j in range(c[1] + 1, len(bars))):
                 zona = f"{_ap(a[2])}, {_ap(b[2])} y {_ap(c[2])}"
-                desc = (f"Tres mínimos que defendieron la misma zona ({zona}). BTC superó el cuello en {_ap(neck)}: objetivo {_ap(target)}."
+                desc = (f"Tres mínimos que defendieron la misma zona ({zona}). BTC superó el cuello en {_ap(neck)}{_obj_txt(target, ': objetivo ')}."
                         if broke else f"Tres mínimos que defendieron la misma zona ({zona}). Si BTC cierra arriba del cuello ({_ap(neck)}), "
-                                      f"se confirma y el objetivo es {_ap(target)}.")
+                                      f"se confirma{_obj_txt(target, ' y el objetivo es ')}.")
                 return result("Triple piso", "alcista", [flat_line(nk, "Cuello")],
                               [point(a, "Piso 1"), point(b, "Piso 2"), point(c, "Piso 3")], target, desc, broke)
     return None
@@ -1052,7 +1075,10 @@ def figura_lineas(bars, P, atr_last):
         up_l, lo_l = eu[0] + ("Techo",), el[0] + ("Piso",)
         if any(bars[k][4] > val(up_l, k) + tol or bars[k][4] < val(lo_l, k) - tol for k in range(s0, s1 + 1)):
             continue                        # el precio no respeto las lineas: no es una figura
-        w0, w1 = val(up_l, s0) - val(lo_l, s0), val(up_l, i_last) - val(lo_l, i_last)
+        up0, lo0, up_now, lo_now = val(up_l, s0), val(lo_l, s0), val(up_l, i_last), val(lo_l, i_last)
+        if not (up0 > 0 and lo0 > 0 and up_now > 0 and lo_now > 0):
+            continue                        # una linea que llega a precio <= 0 no es una figura
+        w0, w1 = up0 - lo0, up_now - lo_now
         if w0 <= 2 * tol or w1 <= tol:
             continue                        # muy angosta, o las lineas ya se cruzaron
         span = t(i_last) - t(s0)
@@ -1079,29 +1105,34 @@ def figura_lineas(bars, P, atr_last):
         else:
             continue                        # lineas que no forman ninguna figura clasica
         u_now, l_now = val(up_l, i_last), val(lo_l, i_last)
-        height = max(w0, w1) if name.startswith("Canal") or name == "Rango lateral" else w0
+        # movimiento medido en porcentaje (escala logaritmica): el cociente techo/piso al inicio (o el mayor, en canales y rangos)
+        q0, q_now = up0 / lo0, up_now / lo_now
+        ratio = max(q0, q_now) if name.startswith("Canal") or name == "Rango lateral" else q0
+        t_up, t_dn = _medido(u_now, ratio, 1, 1), _medido(l_now, 1, ratio, -1)
         art = "una" if name.startswith("Cuña") else "un"
         touches = f" ({eu[1]} toques arriba y {el[1]} abajo)"
         recent = range(max(s1, i_last - 20), i_last)
         if px > u_now + tol:
             if not any(bars[k][4] <= val(up_l, k) for k in recent):
                 return None                 # la ruptura fue hace mucho: la figura ya no esta vigente
-            target = u_now + height
+            target = t_up
             return _figura(f"Ruptura alcista de {name.lower()}", "alcista", [up_l, lo_l], [], target,
-                           f"BTC rompió hacia arriba el techo de {art} {name.lower()}{touches} en {_ap(u_now)}: "
-                           f"el objetivo de la ruptura es {_ap(target)}.", True)
+                           f"BTC rompió hacia arriba el techo de {art} {name.lower()}{touches} en {_ap(u_now)}"
+                           f"{_obj_txt(target, ': el objetivo de la ruptura es ')}.", True)
         if px < l_now - tol:
             if not any(bars[k][4] >= val(lo_l, k) for k in recent):
                 return None
-            target = l_now - height
+            target = t_dn
             return _figura(f"Ruptura bajista de {name.lower()}", "bajista", [up_l, lo_l], [], target,
-                           f"BTC rompió hacia abajo el piso de {art} {name.lower()}{touches} en {_ap(l_now)}: "
-                           f"el objetivo de la ruptura es {_ap(target)}.", True)
-        target = u_now + height if bias == "alcista" else l_now - height if bias == "bajista" else None
+                           f"BTC rompió hacia abajo el piso de {art} {name.lower()}{touches} en {_ap(l_now)}"
+                           f"{_obj_txt(target, ': el objetivo de la ruptura es ')}.", True)
+        target = t_up if bias == "alcista" else t_dn if bias == "bajista" else None
         if bias == "alcista":
-            side = f"suele romper hacia arriba; si supera {_ap(u_now)}, el objetivo es {_ap(target)}"
+            side = (f"suele romper hacia arriba; si supera {_ap(u_now)}{_obj_txt(target, ', el objetivo es ')}" if _obj_ok(target)
+                    else "suele romper hacia arriba")
         elif bias == "bajista":
-            side = f"suele romper hacia abajo; si pierde {_ap(l_now)}, el objetivo es {_ap(target)}"
+            side = (f"suele romper hacia abajo; si pierde {_ap(l_now)}{_obj_txt(target, ', el objetivo es ')}" if _obj_ok(target)
+                    else "suele romper hacia abajo")
         else:
             side = "puede romper para cualquier lado: la dirección la da la ruptura"
         return _figura(name, bias, [up_l, lo_l], [], target,
@@ -1111,7 +1142,7 @@ def figura_lineas(bars, P, atr_last):
 
 def _figura(name, bias, lines, points, target, desc, broke):
     return {"nombre": name, "sesgo": bias, "estado": "confirmado" if broke else "en formación",
-            "objetivo": None if target is None else round(target, 1), "descripcion": desc,
+            "objetivo": round(target, 1) if _obj_ok(target) else None, "descripcion": desc,
             "lineas": lines, "puntos": points}
 
 
@@ -1174,8 +1205,8 @@ def wyckoff(bars, pivots, atr_last):
         if sign * (edge - px) > 0.35 * height + tol:
             return None                          # perdio el spring (o el UTAD): el esquema fallo
         sos = brk
-        target = other + sign * height
-        if sos is not None and any(sign * ((bars[k][2] if acc else bars[k][3]) - target) >= 0 for k in range(sos, n_bars)):
+        target = _medido(other, hi if acc else lo, lo if acc else hi, 1 if acc else -1)   # movimiento medido en porcentaje
+        if sos is not None and target is not None and any(sign * ((bars[k][2] if acc else bars[k][3]) - target) >= 0 for k in range(sos, n_bars)):
             return None                          # ya llego al objetivo: el esquema termino
         nm = ("SC", "AR", "ST", "Spring", "SOS") if acc else ("BC", "AR", "ST", "UTAD", "SOW")
         points = [(t(sc[1]), sc[2], nm[0]), (t(ar_[1]), ar_[2], nm[1])]
@@ -1188,11 +1219,11 @@ def wyckoff(bars, pivots, atr_last):
             points.append((t(sos), bars[sos][4], nm[4]))
             desc = (f"Rango después de una {'caída' if acc else 'suba'} con clímax de {'venta' if acc else 'compra'}, "
                     f"prueba y {nm[3].lower() if acc else nm[3]}; BTC ya {'superó el techo' if acc else 'perdió el piso'} "
-                    f"({_ap(other)}): fase de {'suba' if acc else 'baja'}, objetivo {_ap(target)}.")
+                    f"({_ap(other)}): fase de {'suba' if acc else 'baja'}{_obj_txt(target, ', objetivo ')}.")
             return _figura(name, "alcista" if acc else "bajista", lines, points, target, desc, True)
         desc = (f"Rango entre {_ap(lo)} y {_ap(hi)} después de una {'caída' if acc else 'suba'} con clímax de "
                 f"{'venta' if acc else 'compra'}. Ya hubo prueba y {nm[3].lower() if acc else nm[3]}: "
-                f"{'si cierra arriba de ' if acc else 'si cierra debajo de '}{_ap(other)}, se confirma y el objetivo es {_ap(target)}.")
+                f"{'si cierra arriba de ' if acc else 'si cierra debajo de '}{_ap(other)}, se confirma{_obj_txt(target, ' y el objetivo es ')}.")
         return _figura(name, "alcista" if acc else "bajista", lines, points, target, desc, False)
     return None
 

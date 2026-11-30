@@ -32,6 +32,18 @@
   /** Numero con formato argentino: 80.757,25 */
   /** Precio: sin decimales desde 1.000 (BTC), dos desde 10 (ZEC, SOL) y cuatro debajo (XRP). */
   const ap = (x) => ar(x, Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 10 ? 2 : 4);
+  /** Objetivo valido: numero finito y positivo (un precio nunca es <= 0). */
+  const objOk = (x) => x !== null && x !== undefined && Number.isFinite(x) && x > 0;
+  /** " objetivo X" solo si el objetivo es valido; si no, texto vacio (como _obj_txt en indicadores.py). */
+  const objTxt = (target, pre) => (objOk(target) ? pre + ap(target) : '');
+  /** Movimiento medido en escala logaritmica (porcentaje): base * (num / den). null si no da un precio valido o si queda del lado
+   * equivocado de base (lado -1: debe ser < base; lado 1: debe ser > base). */
+  const medido = (base, num, den, lado = 0) => {
+    if (!(base > 0 && num > 0 && den > 0)) return null;
+    const v = base * (num / den);
+    if ((lado < 0 && !(v < base)) || (lado > 0 && !(v > base))) return null;
+    return objOk(v) ? v : null;
+  };
   function ar(x, d = 0) {
     const s = fixedLikePython(Math.abs(x), d);
     const [int, dec] = s.split('.');
@@ -632,6 +644,7 @@
       else if (cur === 'B') { target = P.A - 0.5 * (P.A - base); what = 'onda B en curso: rebote dentro de la corrección'; }
       else if (cur === 'C') { target = P.B + (P.A - base); what = 'onda C en curso: la última de la corrección, suele medir como la A'; }
       else if (cur === '1') what = 'la corrección terminó: puede empezar un impulso nuevo';
+      if (target !== null && !objOk(target)) target = null;     // un objetivo <= 0 no es un precio
       if (target !== null) {
         // si la onda en curso ya paso su objetivo, no queda objetivo (como en indicadores.py)
         const ini = started ? p[p.length - 1] : p[p.length - 2], d = target > ini ? 1 : -1;
@@ -781,7 +794,7 @@
 
     const result = (name, bias, lines, points, target, desc, broke) => ({
       nombre: name, sesgo: bias, estado: broke ? 'confirmado' : 'en formación',
-      objetivo: target === null ? null : rnd(target, 1), descripcion: desc, lineas: lines, puntos: points,
+      objetivo: objOk(target) ? rnd(target, 1) : null, descripcion: desc, lineas: lines, puntos: points,
     });
 
     /** Una figura se anula si despues el precio paso su extremo (en contra) o si ya confirmo y volvio. */
@@ -807,17 +820,17 @@
       if (q[0][0] === 'alto' && k[2] > k[0] + tol && k[2] > k[4] + tol && Math.abs(k[0] - k[4]) < 1.5 * tol
           && hchBien(bars, q, true) && stillValid(q[4], 'bajista', k[2], neckAt)) {
         const neck = line(q[1], q[3], 'Cuello'), nNow = atNow(neck);
-        const target = nNow - (k[2] - (k[1] + k[3]) / 2), broke = px < nNow;
-        const desc = broke ? `Tres máximos, el del medio más alto. BTC perdió el cuello en ${ap(nNow)}: objetivo ${ap(target)}.`
-          : `Tres máximos, el del medio más alto. Si BTC cierra debajo del cuello (${ap(nNow)}), se confirma y el objetivo es ${ap(target)}.`;
+        const target = medido(nNow, neckAt(q[2][1]), k[2], -1), broke = px < nNow;
+        const desc = broke ? `Tres máximos, el del medio más alto. BTC perdió el cuello en ${ap(nNow)}${objTxt(target, ': objetivo ')}.`
+          : `Tres máximos, el del medio más alto. Si BTC cierra debajo del cuello (${ap(nNow)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
         return result('Hombro-cabeza-hombro', 'bajista', [neck], shoulders, target, desc, broke);
       }
       if (q[0][0] === 'bajo' && k[2] < k[0] - tol && k[2] < k[4] - tol && Math.abs(k[0] - k[4]) < 1.5 * tol
           && hchBien(bars, q, false) && stillValid(q[4], 'alcista', k[2], neckAt)) {
         const neck = line(q[1], q[3], 'Cuello'), nNow = atNow(neck);
-        const target = nNow + ((k[1] + k[3]) / 2 - k[2]), broke = px > nNow;
-        const desc = broke ? `Tres mínimos, el del medio más bajo. BTC superó el cuello en ${ap(nNow)}: objetivo ${ap(target)}.`
-          : `Tres mínimos, el del medio más bajo. Si BTC cierra arriba del cuello (${ap(nNow)}), se confirma y el objetivo es ${ap(target)}.`;
+        const target = medido(nNow, neckAt(q[2][1]), k[2], 1), broke = px > nNow;
+        const desc = broke ? `Tres mínimos, el del medio más bajo. BTC superó el cuello en ${ap(nNow)}${objTxt(target, ': objetivo ')}.`
+          : `Tres mínimos, el del medio más bajo. Si BTC cierra arriba del cuello (${ap(nNow)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
         return result('Hombro-cabeza-hombro invertido', 'alcista', [neck], shoulders, target, desc, broke);
       }
     }
@@ -854,11 +867,11 @@
     if (found) {
       const [a, b, nk] = found;
       if (stillValid(b, 'bajista', Math.max(a[2], b[2]), () => nk[2])) {
-        const neck = nk[2], top = (a[2] + b[2]) / 2, target = neck - (top - neck), broke = px < neck;
-        const done = range(b[1] + 1, bars.length).some((j) => bars[j][3] <= target);   // ya llego al objetivo: terminada
+        const neck = nk[2], top = (a[2] + b[2]) / 2, target = medido(neck, neck, top, -1), broke = px < neck;
+        const done = target !== null && range(b[1] + 1, bars.length).some((j) => bars[j][3] <= target);   // ya llego al objetivo: terminada
         if (!done) {
-          const desc = broke ? `Dos máximos que rechazaron la misma zona (${ap(a[2])} y ${ap(b[2])}). BTC perdió el cuello en ${ap(neck)}: objetivo ${ap(target)}.`
-            : `Dos máximos que rechazaron la misma zona (${ap(a[2])} y ${ap(b[2])}). Si BTC cierra debajo del cuello (${ap(neck)}), se confirma y el objetivo es ${ap(target)}.`;
+          const desc = broke ? `Dos máximos que rechazaron la misma zona (${ap(a[2])} y ${ap(b[2])}). BTC perdió el cuello en ${ap(neck)}${objTxt(target, ': objetivo ')}.`
+            : `Dos máximos que rechazaron la misma zona (${ap(a[2])} y ${ap(b[2])}). Si BTC cierra debajo del cuello (${ap(neck)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
           return result('Doble techo', 'bajista', [flatLine(nk, 'Cuello')], [point(a, 'Techo 1'), point(b, 'Techo 2')], target, desc, broke);
         }
       }
@@ -867,11 +880,11 @@
     if (found) {
       const [a, b, nk] = found;
       if (stillValid(b, 'alcista', Math.min(a[2], b[2]), () => nk[2])) {
-        const neck = nk[2], bot = (a[2] + b[2]) / 2, target = neck + (neck - bot), broke = px > neck;
-        const done = range(b[1] + 1, bars.length).some((j) => bars[j][2] >= target);
+        const neck = nk[2], bot = (a[2] + b[2]) / 2, target = medido(neck, neck, bot, 1), broke = px > neck;
+        const done = target !== null && range(b[1] + 1, bars.length).some((j) => bars[j][2] >= target);
         if (!done) {
-          const desc = broke ? `Dos mínimos que defendieron la misma zona (${ap(a[2])} y ${ap(b[2])}). BTC superó el cuello en ${ap(neck)}: objetivo ${ap(target)}.`
-            : `Dos mínimos que defendieron la misma zona (${ap(a[2])} y ${ap(b[2])}). Si BTC cierra arriba del cuello (${ap(neck)}), se confirma y el objetivo es ${ap(target)}.`;
+          const desc = broke ? `Dos mínimos que defendieron la misma zona (${ap(a[2])} y ${ap(b[2])}). BTC superó el cuello en ${ap(neck)}${objTxt(target, ': objetivo ')}.`
+            : `Dos mínimos que defendieron la misma zona (${ap(a[2])} y ${ap(b[2])}). Si BTC cierra arriba del cuello (${ap(neck)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
           return result('Doble piso', 'alcista', [flatLine(nk, 'Cuello')], [point(a, 'Piso 1'), point(b, 'Piso 2')], target, desc, broke);
         }
       }
@@ -917,11 +930,11 @@
     if (found) {
       const [a, b, c, nk] = found;
       if (stillValid(c, 'bajista', Math.max(a[2], b[2], c[2]), () => nk[2])) {
-        const neck = nk[2], top = (a[2] + b[2] + c[2]) / 3, target = neck - (top - neck), broke = px < neck;
-        if (!range(c[1] + 1, bars.length).some((j) => bars[j][3] <= target)) {
+        const neck = nk[2], top = (a[2] + b[2] + c[2]) / 3, target = medido(neck, neck, top, -1), broke = px < neck;
+        if (target === null || !range(c[1] + 1, bars.length).some((j) => bars[j][3] <= target)) {
           const zona = `${ap(a[2])}, ${ap(b[2])} y ${ap(c[2])}`;
-          const desc = broke ? `Tres máximos que rechazaron la misma zona (${zona}). BTC perdió el cuello en ${ap(neck)}: objetivo ${ap(target)}.`
-            : `Tres máximos que rechazaron la misma zona (${zona}). Si BTC cierra debajo del cuello (${ap(neck)}), se confirma y el objetivo es ${ap(target)}.`;
+          const desc = broke ? `Tres máximos que rechazaron la misma zona (${zona}). BTC perdió el cuello en ${ap(neck)}${objTxt(target, ': objetivo ')}.`
+            : `Tres máximos que rechazaron la misma zona (${zona}). Si BTC cierra debajo del cuello (${ap(neck)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
           return result('Triple techo', 'bajista', [flatLine(nk, 'Cuello')], [point(a, 'Techo 1'), point(b, 'Techo 2'), point(c, 'Techo 3')], target, desc, broke);
         }
       }
@@ -930,11 +943,11 @@
     if (found) {
       const [a, b, c, nk] = found;
       if (stillValid(c, 'alcista', Math.min(a[2], b[2], c[2]), () => nk[2])) {
-        const neck = nk[2], bot = (a[2] + b[2] + c[2]) / 3, target = neck + (neck - bot), broke = px > neck;
-        if (!range(c[1] + 1, bars.length).some((j) => bars[j][2] >= target)) {
+        const neck = nk[2], bot = (a[2] + b[2] + c[2]) / 3, target = medido(neck, neck, bot, 1), broke = px > neck;
+        if (target === null || !range(c[1] + 1, bars.length).some((j) => bars[j][2] >= target)) {
           const zona = `${ap(a[2])}, ${ap(b[2])} y ${ap(c[2])}`;
-          const desc = broke ? `Tres mínimos que defendieron la misma zona (${zona}). BTC superó el cuello en ${ap(neck)}: objetivo ${ap(target)}.`
-            : `Tres mínimos que defendieron la misma zona (${zona}). Si BTC cierra arriba del cuello (${ap(neck)}), se confirma y el objetivo es ${ap(target)}.`;
+          const desc = broke ? `Tres mínimos que defendieron la misma zona (${zona}). BTC superó el cuello en ${ap(neck)}${objTxt(target, ': objetivo ')}.`
+            : `Tres mínimos que defendieron la misma zona (${zona}). Si BTC cierra arriba del cuello (${ap(neck)}), se confirma${objTxt(target, ' y el objetivo es ')}.`;
           return result('Triple piso', 'alcista', [flatLine(nk, 'Cuello')], [point(a, 'Piso 1'), point(b, 'Piso 2'), point(c, 'Piso 3')], target, desc, broke);
         }
       }
@@ -977,7 +990,7 @@
 
   const figura = (name, bias, lines, points, target, desc, broke) => ({
     nombre: name, sesgo: bias, estado: broke ? 'confirmado' : 'en formación',
-    objetivo: target === null ? null : rnd(target, 1), descripcion: desc, lineas: lines, puntos: points,
+    objetivo: objOk(target) ? rnd(target, 1) : null, descripcion: desc, lineas: lines, puntos: points,
   });
 
   /** Triangulos, cunas, canales y rangos (como figura_lineas de Python): solo si el precio respeto las dos lineas. */
@@ -1000,7 +1013,9 @@
       let out = false;
       for (let k = s0; k <= s1; k++) if (bars[k][4] > val(upL, k) + tol || bars[k][4] < val(loL, k) - tol) { out = true; break; }
       if (out) continue;                              // el precio no respeto las lineas: no es una figura
-      const w0 = val(upL, s0) - val(loL, s0), w1 = val(upL, iLast) - val(loL, iLast);
+      const up0 = val(upL, s0), lo0 = val(loL, s0), upNow = val(upL, iLast), loNow = val(loL, iLast);
+      if (!(up0 > 0 && lo0 > 0 && upNow > 0 && loNow > 0)) continue;   // una linea que llega a precio <= 0 no es una figura
+      const w0 = up0 - lo0, w1 = upNow - loNow;
       if (w0 <= 2 * tol || w1 <= tol) continue;
       const span = t(iLast) - t(s0);
       const ru = upL[2] * span, rl = loL[2] * span;
@@ -1018,26 +1033,29 @@
       else if (!fu && !fl && ru < 0 && rl < 0 && par) [name, bias] = ['Canal bajista', 'bajista'];
       else continue;                                  // lineas que no forman ninguna figura clasica
       const uNow = val(upL, iLast), lNow = val(loL, iLast);
-      const height = name.startsWith('Canal') || name === 'Rango lateral' ? Math.max(w0, w1) : w0;
+      // movimiento medido en porcentaje (escala logaritmica): el cociente techo/piso al inicio (o el mayor, en canales y rangos)
+      const q0 = up0 / lo0, qNow = upNow / loNow;
+      const ratio = name.startsWith('Canal') || name === 'Rango lateral' ? Math.max(q0, qNow) : q0;
+      const tUp = medido(uNow, ratio, 1, 1), tDn = medido(lNow, 1, ratio, -1);
       const art = name.startsWith('Cuña') ? 'una' : 'un';
       const touches = ` (${eu[1]} toques arriba y ${el[1]} abajo)`;
       const recent = [];
       for (let k = Math.max(s1, iLast - 20); k < iLast; k++) recent.push(k);
       if (px > uNow + tol) {
         if (!recent.some((k) => bars[k][4] <= val(upL, k))) return null;   // la ruptura fue hace mucho
-        const target = uNow + height;
+        const target = tUp;
         return figura(`Ruptura alcista de ${name.toLowerCase()}`, 'alcista', [upL, loL], [], target,
-          `BTC rompió hacia arriba el techo de ${art} ${name.toLowerCase()}${touches} en ${ap(uNow)}: el objetivo de la ruptura es ${ap(target)}.`, true);
+          `BTC rompió hacia arriba el techo de ${art} ${name.toLowerCase()}${touches} en ${ap(uNow)}${objTxt(target, ': el objetivo de la ruptura es ')}.`, true);
       }
       if (px < lNow - tol) {
         if (!recent.some((k) => bars[k][4] >= val(loL, k))) return null;
-        const target = lNow - height;
+        const target = tDn;
         return figura(`Ruptura bajista de ${name.toLowerCase()}`, 'bajista', [upL, loL], [], target,
-          `BTC rompió hacia abajo el piso de ${art} ${name.toLowerCase()}${touches} en ${ap(lNow)}: el objetivo de la ruptura es ${ap(target)}.`, true);
+          `BTC rompió hacia abajo el piso de ${art} ${name.toLowerCase()}${touches} en ${ap(lNow)}${objTxt(target, ': el objetivo de la ruptura es ')}.`, true);
       }
-      const target = bias === 'alcista' ? uNow + height : bias === 'bajista' ? lNow - height : null;
-      const side = bias === 'alcista' ? `suele romper hacia arriba; si supera ${ap(uNow)}, el objetivo es ${ap(target)}`
-        : bias === 'bajista' ? `suele romper hacia abajo; si pierde ${ap(lNow)}, el objetivo es ${ap(target)}`
+      const target = bias === 'alcista' ? tUp : bias === 'bajista' ? tDn : null;
+      const side = bias === 'alcista' ? (objOk(target) ? `suele romper hacia arriba; si supera ${ap(uNow)}${objTxt(target, ', el objetivo es ')}` : 'suele romper hacia arriba')
+        : bias === 'bajista' ? (objOk(target) ? `suele romper hacia abajo; si pierde ${ap(lNow)}${objTxt(target, ', el objetivo es ')}` : 'suele romper hacia abajo')
           : 'puede romper para cualquier lado: la dirección la da la ruptura';
       return figura(name, bias, [upL, loL], [], target, `BTC se mueve entre un piso en ${ap(lNow)} y un techo en ${ap(uNow)}${touches}; ${side}.`, false);
     }
@@ -1080,8 +1098,8 @@
       });
       if (st === null || spring === null || (spring === st && same.length < 2)) continue;
       if (sign * (edge - px) > 0.35 * height + tol) return null;     // perdio el spring (o el UTAD)
-      const sos = brk, target = other + sign * height;
-      if (sos !== null) {
+      const sos = brk, target = medido(other, acc ? hi : lo, acc ? lo : hi, acc ? 1 : -1);   // movimiento medido en porcentaje
+      if (sos !== null && target !== null) {
         for (let k = sos; k < nBars; k++) if (sign * ((acc ? bars[k][2] : bars[k][3]) - target) >= 0) return null;   // ya llego
       }
       const nm = acc ? ['SC', 'AR', 'ST', 'Spring', 'SOS'] : ['BC', 'AR', 'ST', 'UTAD', 'SOW'];
@@ -1094,10 +1112,10 @@
       if (sos !== null) {
         points.push([t(sos), bars[sos][4], nm[4]]);
         return figura(name, acc ? 'alcista' : 'bajista', lines, points, target,
-          `Rango después de una ${acc ? 'caída' : 'suba'} con clímax de ${acc ? 'venta' : 'compra'}, prueba y ${ev}; BTC ya ${acc ? 'superó el techo' : 'perdió el piso'} (${ap(other)}): fase de ${acc ? 'suba' : 'baja'}, objetivo ${ap(target)}.`, true);
+          `Rango después de una ${acc ? 'caída' : 'suba'} con clímax de ${acc ? 'venta' : 'compra'}, prueba y ${ev}; BTC ya ${acc ? 'superó el techo' : 'perdió el piso'} (${ap(other)}): fase de ${acc ? 'suba' : 'baja'}${objTxt(target, ', objetivo ')}.`, true);
       }
       return figura(name, acc ? 'alcista' : 'bajista', lines, points, target,
-        `Rango entre ${ap(lo)} y ${ap(hi)} después de una ${acc ? 'caída' : 'suba'} con clímax de ${acc ? 'venta' : 'compra'}. Ya hubo prueba y ${ev}: ${acc ? 'si cierra arriba de ' : 'si cierra debajo de '}${ap(other)}, se confirma y el objetivo es ${ap(target)}.`, false);
+        `Rango entre ${ap(lo)} y ${ap(hi)} después de una ${acc ? 'caída' : 'suba'} con clímax de ${acc ? 'venta' : 'compra'}. Ya hubo prueba y ${ev}: ${acc ? 'si cierra arriba de ' : 'si cierra debajo de '}${ap(other)}, se confirma${objTxt(target, ' y el objetivo es ')}.`, false);
     }
     return null;
   }

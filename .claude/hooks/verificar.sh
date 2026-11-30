@@ -31,11 +31,12 @@ declare -A COMANDOS=(
   ["pruebas/sesgo.py"]="\"\$PY\" pruebas/sesgo.py"
   ["pruebas/widget_api.js"]="node pruebas/widget_api.js"
   ["pruebas/triples.py"]="\"\$PY\" pruebas/triples.py"
+  ["pruebas/figuras_objetivos.py"]="\"\$PY\" pruebas/figuras_objetivos.py"
   ["pruebas/calendario.py"]="\"\$PY\" pruebas/calendario.py"
   ["pruebas/tasas_fed.py"]="\"\$PY\" pruebas/tasas_fed.py"
   ["pruebas/vercel_json.js"]="node pruebas/vercel_json.js"
 )
-NOMBRES=("preparar dependencias" "sintaxis cambiados" "pruebas/paridad.py" "pruebas/sesgo.py" "pruebas/widget_api.js" "pruebas/triples.py" "pruebas/calendario.py" "pruebas/tasas_fed.py" "pruebas/vercel_json.js")
+NOMBRES=("preparar dependencias" "sintaxis cambiados" "pruebas/paridad.py" "pruebas/sesgo.py" "pruebas/widget_api.js" "pruebas/triples.py" "pruebas/figuras_objetivos.py" "pruebas/calendario.py" "pruebas/tasas_fed.py" "pruebas/vercel_json.js")
 
 ENTRADA=$(cat)
 campo() {
