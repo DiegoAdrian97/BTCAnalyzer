@@ -48,3 +48,26 @@ Sombras: `--cds-shadow-popover` claro `0 1px 2px rgba(0,0,0,.06), 0 18px 44px -1
 - `--cab-r`: 16px (escritorio) / 20px (celular) en paneles; `--cab-rc 12px`; botón principal 14px; plazos, chip de activo, botones de ícono (círculos de 36px) y chips: 999px.
 - `--cds-radius: 14px` (en el dashboard; la base local dice 8px).
 - Pill `999px` (29) · círculo `50%` (24) · 14px (20) · 3px (15) · 10px (14) · 12px (12) · 2px (11) · 6px / 4px (10).
+
+## Clima (nov 2026): la última capa de `dashboard/index.html` (reemplaza "Cabina mobile" y "Liquid Glass")
+Estilo de la app Clima de Apple. Lo de arriba sigue valiendo para escritorio salvo lo que se pisa acá: `--t2-mute` oscuro pasa a `#b8c2be`, y desaparecen la Cabina plana y las manchas `--amb-a/b`.
+
+### Fondo por estado del mercado
+- `.ab-amb` (fijo, `z-index: -1`) tiene 3 capas hijas (`<i>`, `<i>`, `<b>`) que se funden con `opacity` (.9 s, sin animar el fondo): 1 = sube, 2 = baja, 3 = sin dato. La visible la elige `html[data-mkt]` (lo pone el observador de `#c24`). Oculto en vigilia.
+- Cada capa: 3 manchas radiales (`120% 70% at 15% 0%`, `90% 60% at 100% 20%`, `100% 60% at 50% 55%`) más una base lineal. Tokens `--clima-{up|dn|nd}-{1,2,3,base}`.
+- Oscuro: sube `#1a7b60` / `#0e5e7a` / `#0b3b33`, base `#0a2a26 → #020707`; baja `#8a2a3a` / `#5a1f6e` / `#3b0f17`, base `#1a0a0d → #070203`; sin dato `#2f4a66` / `#213a57` / `#16263a`, base `#0d1620 → #030507`. Claro: pasteles (menta/celeste, rosa/lavanda, gris azulado) sobre base clara.
+- `meta theme-color` toma el primer color de la base según estado y tema (`abClimaBg`).
+- Texto: `--hero-fg` (`#fff` oscuro, tinta en claro), `--hero-up`/`--hero-dn` para cifras sobre el fondo (oscuro `#3ddc97`/`#ff8f99`; claro `#05705d`/`#a8101f`). `--cds-chart-grid`: `rgba(255,255,255,.06)` oscuro, `rgba(16,20,18,.07)` claro.
+
+### Receta del vidrio (tokens `--vidrio-*`)
+- Radio 24 px; relleno `--vidrio-p/-c/-h` (oscuro: negro .22, para que el texto claro contraste; claro: blanco .55); borde especular de 1 px = `::before` con máscara y degradé `--vidrio-g` (claro arriba a la izquierda, tenue abajo); brillo `::after` `linear-gradient(115deg, --vidrio-glow, transparent 35%)`; sombra `inset 0 1px 0 --vidrio-in, --vidrio-sh`. Controles chicos (chip, círculos de 38 px, plazos): `--vidrio-v` + borde `--vidrio-bd`, activo `--vidrio-t`; sin degradé de borde (teñía el interior).
+- Blur (`blur(28px) saturate(180%)`, `--vidrio-fx/-fx-p`): celular, solo en lo que flota (barra de pestañas, `#mini`, panel de activos); escritorio, además la barra, `#grafico` y la hoja. Las tarjetas del celular no llevan blur (rendimiento en iPhone). Los popovers (`#nt-pop`) son sólidos: un blur anidado no desenfoca lo de atrás.
+- Fallback: `@supports not (backdrop-filter)` y `prefers-reduced-transparency` ponen superficies sólidas (`--vidrio-*` = `--t2-panel`/`--t2-bg`, fx `none`); el fondo Clima se mantiene.
+
+### Estructura del celular (<1000 px, sin vigilia)
+- `.ab` es una columna flex; `.ab-escena` y `.ab-hoja` pasan a `display: contents` (no hay escena sticky ni hoja que se arrastra; `#asa` oculto, `--asoma` sin efecto). Orden con `order`: barra y héroe (0), `#respuesta` (2), `#grafico` (3), `.ab-vista-btn` (4), resto de la hoja (5).
+- Barra: sin placa; chip `#act-btn`, logo y botones de 38 px de vidrio. `#act-borde` y `#arriba-btn` ocultos.
+- Héroe (`#precio`): rótulo `#hero-k` ("Bitcoin · BTC/USDT", 15 px/600/75 %), precio `clamp(56px, 19.5vw, 76px)` peso 300, `letter-spacing: -.01em`, tabular; veredicto `#hero-verd` (24 px/600; el JS lo copia de `#rs-dir` con su clase sube/baja); línea "+x % hoy · −y % en 7 días" con `#c24` y `#c7`. Los dígitos del precio ya no tienen ancho fijo en em (se pisaban).
+- Tarjeta de probabilidad: números Sube/Baja grandes (`.ab-pbar-n`, lo agrega `rsBarra`) y barra de 8 px con marcador blanco. `#rs-dir` queda solo para lectores de pantalla.
+- Gráfico: `#chart` de alto fijo `clamp(260px, 52svh, 380px)`; plazos en una fila flex; herramientas en círculos de 36 px.
+- Barra de pestañas `#tabbar` (fija, 64 px, `bottom: safe-area + 10px`, `z-index: 65`): Resumen (arriba), Gráfico (`#grafico`), Análisis (abre la vista completa y baja a `#esencial`), Alertas (abre `#nt-pop`, fijo y sólido). La activa sale de un IntersectionObserver. `#estado-app` y `.ab-toast` suben 84 px para no quedar debajo.

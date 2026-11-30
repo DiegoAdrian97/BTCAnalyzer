@@ -70,7 +70,6 @@
     if (!dir || QUIETO.matches || viejo.length !== txt.length) { w.replaceChildren(...[...txt].map((ch) => cifra(ch))); return; }
     const hijos = w.children;
     for (let i = 0; i < txt.length; i++) if (txt[i] !== viejo[i]) hijos[i].replaceWith(cifra(txt[i], dir > 0 ? 'r-up' : 'r-dn'));
-    if (pe.closest('.ab-top')) try { ambPulso(dir); } catch (e) { /* el fondo todavia no esta listo */ }   // en el mismo cuadro que ruedan las cifras
   }
   const later = (fn) => (reduce ? fn() : requestAnimationFrame(() => requestAnimationFrame(fn)));
   // un solo selector de temporalidad: el del grafico (Diego, nov. 2026). Cada temporalidad muestra SU analisis, el de la
@@ -341,7 +340,7 @@
     temaBtn.title = on ? 'Modo claro' : 'Modo oscuro';
     document.getElementById('tema-ico').setAttribute('d', on ? SOL : LUNA);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim() || (on ? '#000000' : '#ffffff'));
+    if (meta) meta.setAttribute('content', abClimaBg(on ? '#000000' : '#ffffff'));
   }
   temaBtn.addEventListener('click', () => {
     const t = oscuro() ? 'light' : 'dark';
@@ -354,6 +353,12 @@
   try { const t = localStorage.getItem('ab-tema'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) { /* idem */ }
   pintarTema();
 
+  // color de la barra del navegador: el primero de la base del fondo Clima (segun el estado del mercado y el tema)
+  function abClimaBg(fb) {
+    const st = { up: 'up', down: 'dn' }[document.documentElement.dataset.mkt] || 'nd';
+    const m = /#[0-9a-f]{3,8}/i.exec(getComputedStyle(document.documentElement).getPropertyValue(`--clima-${st}-base`));
+    return m ? m[0] : fb;
+  }
   const card = document.getElementById('grafico'), fsBtn = document.getElementById('fs-btn');
   const exBox = document.getElementById('ex-box'), exFsBtn = document.getElementById('ex-fs-btn');
   let exAbierto = exBox.open;                     // como estaba "Que estas viendo" antes de la pantalla completa
@@ -925,10 +930,14 @@
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', `Sube ${u0}%, baja ${100 - u0}%${base !== null ? `. Lo normal: ${pc(base)}` : ''}`);
     const t = el('div', 'ab-pbar-t'), a = el('span', 'u', u >= 14 ? `▲ ${u0}%` : ''), b = el('span', 'd', d >= 14 ? `▼ ${100 - u0}%` : '');
-    a.style.flexGrow = u; b.style.flexGrow = d; t.append(a, b); box.append(t);
+    a.style.flexGrow = u; b.style.flexGrow = d; t.append(a, b);
+    const wrap = el('div', 'ab-pbar-w'); wrap.append(t);
+    // celular: los dos numeros grandes arriba de la barra fina (en la compu quedan ocultos y los numeros van dentro de la barra)
+    const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
+    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu, wrap);
     if (base !== null) {
       const m = Math.max(0, Math.min(100, base)), l = el('span', `ab-pbar-l${m < 14 ? ' ini' : m > 86 ? ' fin' : ''}`, 'normal');
-      const k = el('i', 'ab-pbar-m'); k.style.left = l.style.left = `${m}%`; box.append(k, l);
+      const k = el('i', 'ab-pbar-m'); k.style.left = l.style.left = `${m}%`; wrap.append(k, l);
     }
   }
   // mini eje de precios: banda del rango, precio de ahora, soporte y resistencia; los rotulos se reparten en carriles para no pisarse
@@ -1011,8 +1020,16 @@
     const ve = veredicto(vz.dir || 'neutral', fo && fo.f, CE_PLAZO[c.tf] || S.plazo, { up: hay ? num(vz.up) : null, a1: fo && fo.a1 });
     return { vz, fo, ve, conCiclo: !!fo && fo.f !== 'neutral' };
   }
+  // heroe del celular: rotulo ("Bitcoin · BTC/USDT") y el mismo veredicto que #rs-dir, con su clase (sube/baja); en la compu esta oculto
+  function heroPintar(ve) {
+    const k = document.getElementById('hero-k'), v = document.getElementById('hero-verd'); if (!k || !v) return;
+    const t = (document.getElementById('act-chip-t') || {}).textContent || '', i = t.indexOf('·'), nom = i >= 0 ? t.slice(i + 1).trim() : '';
+    k.textContent = `${nom ? `${nom} · ` : ''}${MON()}/USDT`;
+    if (ve !== undefined) { v.className = `ab-hero-verd ${ve ? ve.cls : ''}`.trim(); v.textContent = ve ? ve.label : ''; }
+  }
+  { const ct = document.getElementById('act-chip-t'); if (ct && 'MutationObserver' in window) new MutationObserver(() => heroPintar()).observe(ct, { childList: true, characterData: true, subtree: true }); }
   function drawRespuesta(rows, sum, c) {
-    const sec = document.getElementById('respuesta'); sec.hidden = !c; if (!c) return;
+    const sec = document.getElementById('respuesta'); sec.hidden = !c; if (!c) { heroPintar(null); return; }
     const plazo = CE_PLAZO[c.tf];
     document.documentElement.classList.toggle('ab-plazo-largo', /^1 (semana|mes)$/.test(S.plazo));   // el ciclo, en la vista simple, solo a 1 semana o 1 mes
     document.getElementById('rs-t').textContent = plazo ? `En ${plazoTxt(plazo)}` : `Velas de ${TF_TXT[c.tf] || c.tf}`;
@@ -1022,6 +1039,7 @@
     const { vz, fo, ve, conCiclo } = resultadoFinal(rows, c);
     const dw = document.getElementById('rs-dir'); dw.className = `ab-rs-dir ${ve.cls}`.trim();
     dw.dataset.corto = ve.corto; dw.textContent = ve.label;
+    heroPintar(ve);
     const sb = document.getElementById('rs-sub'); sb.textContent = ve.sub; sb.hidden = !ve.sub;
     const pr = document.getElementById('rs-prob');
     pr.textContent = conCiclo && vz.p && okv(vz.up) ? `${plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase())}: ▲${Math.round(num(vz.up))}% / ▼${100 - Math.round(num(vz.up))}%` : '';   // sin ciclo, la barra partida ya dice sube/baja
@@ -1321,25 +1339,15 @@
     const mira = () => {
       const v = parseFloat(String(c.textContent).replace('−', '-').replace(/[^0-9,.\-+]/g, '').replace(',', '.'));
       const m = !isFinite(v) ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '';
-      document.documentElement.style.setProperty('--amb-k', isFinite(v) ? (0.55 + 0.45 * Math.min(1, Math.abs(v) / 3)).toFixed(2) : '.55');
       if (document.documentElement.dataset.mkt !== m) {
         if (m) document.documentElement.dataset.mkt = m; else delete document.documentElement.dataset.mkt;
         try { if (G.ln && S.rows) drawChart(S.rows, S.sum); } catch (e) { /* el grafico todavia no existe: lo toma al dibujarse */ }
         const tc = document.querySelector('meta[name="theme-color"]');
-        if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim() || tc.content;
+        if (tc) tc.content = abClimaBg(tc.content);
       }
     };
     new MutationObserver(mira).observe(c, { childList: true, characterData: true, subtree: true }); mira();
   })();
-
-  // destello del ambiente: lo dispara ponerPrecio en el mismo momento en que cambian las cifras del precio de arriba
-  // (sube = verde, baja = rojo). Cada cambio reinicia el destello: nunca va antes ni despues de los numeros
-  const AMB = { b: document.querySelector('#amb b') };
-  function ambPulso(dir) {
-    if (!dir || document.hidden) return;
-    AMB.b.style.setProperty('--pulso', cssv(dir > 0 ? '--color-ok' : '--color-bad'));
-    AMB.b.classList.remove('on'); void AMB.b.offsetWidth; AMB.b.classList.add('on');
-  }
 
   // ---------- modo radio (solo con la pantalla prendida): la app dice el precio y lo que ve, cada tanto y cuando
   // cambia algo (la direccion, un movimiento de mas de 1 % o una linea tuya que se toco). Voz del sistema (gratis, sin red)
@@ -1476,6 +1484,44 @@
     });
     mira();
   })();
+  // ---------- barra de pestañas (celular): Resumen, Gráfico, Análisis, Alertas ----------
+  (function () {
+    const bar = document.getElementById('tabbar'); if (!bar) return;
+    const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
+    const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    const marcar = (k) => tabs.forEach((t) => { const on = t.dataset.tab === k; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+    const IR = {
+      resumen: () => window.scrollTo({ top: 0, behavior: suave() }),
+      grafico: () => $('grafico').scrollIntoView({ behavior: suave(), block: 'start' }),
+      analisis: () => {   // abre la vista completa con el mismo handler del boton y baja a la primera seccion del analisis
+        if (document.documentElement.classList.contains('ab-simple')) $('vista-btn').click();
+        const d = ['esencial', 'vista-btn'].map($).find((e) => e && e.getClientRects().length); if (d) d.scrollIntoView({ behavior: suave(), block: 'start' });
+      },
+      alertas: () => $('nt-btn').click(),
+    };
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (t.dataset.tab !== 'alertas') { $('nt-pop').hidden = true; $('nt-btn').setAttribute('aria-expanded', 'false'); }   // las otras pestañas cierran la ventanita de Alertas
+      IR[t.dataset.tab](); if (t.dataset.tab !== 'alertas') marcar(t.dataset.tab);
+    }));
+    { const na = tabs.find((t) => t.dataset.tab === 'alertas'), nbtn = $('nt-btn');   // Alertas copia aria-expanded de la campana
+      if (na && nbtn && 'MutationObserver' in window) { const sy = () => na.setAttribute('aria-expanded', nbtn.getAttribute('aria-expanded') || 'false'); new MutationObserver(sy).observe(nbtn, { attributes: true, attributeFilter: ['aria-expanded'] }); sy(); } }   // stopPropagation: si no, el clic de afuera cierra las notificaciones recien abiertas
+    // pestaña activa segun la seccion que cruza el centro de la pantalla
+    if ('IntersectionObserver' in window) {
+      const mapa = new Map(), vis = new Map();
+      [['resumen', 'resumen'], ['respuesta', 'resumen'], ['grafico', 'grafico']].concat(['vista-btn', 'que-pasa', 'compras', 'posiciones', 'esencial', 'que-espero', 'aprendizaje', 'detalle-tec'].map((id) => [id, 'analisis']))
+        .forEach(([id, k]) => { const e = $(id); if (e) mapa.set(e, k); });
+      const io = new IntersectionObserver((es) => {
+        es.forEach((e) => vis.set(e.target, e.isIntersecting));
+        const q = [...mapa.keys()].filter((e) => vis.get(e)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        if (q) marcar(mapa.get(q));
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      mapa.forEach((_, e) => io.observe(e));
+    }
+    // el punto de Alertas copia al de la campana
+    const nb = $('nt-badge'), tb = $('tab-badge');
+    if (nb && tb) { const sync = () => { tb.hidden = nb.hidden; tb.textContent = nb.textContent; }; if ('MutationObserver' in window) new MutationObserver(sync).observe(nb, { attributes: true, childList: true, characterData: true, subtree: true }); sync(); }
+  })();
   // ---------- barra con el precio al bajar ----------
   function miniPintar() {
     const pe = root.querySelector('.ab-price'), c = document.getElementById('c24');
@@ -1498,7 +1544,7 @@
   const HOJA = document.getElementById('hoja'), CEL = matchMedia('(max-width: 999.98px)');
   let miniRaf = 0;
   addEventListener('scroll', () => {
-    if (miniRaf || !CEL.matches) return;
+    if (miniRaf || !CEL.matches || !HOJA.getClientRects().length) return;   // sin caja (celular en columna: display: contents) lo resuelve el IntersectionObserver del precio
     miniRaf = requestAnimationFrame(() => {
       miniRaf = 0;
       const tope = HOJA.getBoundingClientRect().top, on = tope < 64;

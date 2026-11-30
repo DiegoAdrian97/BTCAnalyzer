@@ -48,15 +48,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 <link rel="preconnect" href="https://api.bybit.com" crossorigin>
 <script>/* si el estilo no llega (falla de red o un despliegue a medias), se pide de nuevo sin cache: antes quedaba la pagina sin estilo */
 window.abCss = function () { try { var n = (window.abCssN = (window.abCssN || 0) + 1); if (n > 3) return;
-  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-5759071ab4.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-d8f06e7600.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
   document.head.appendChild(l); } catch (e) {} };
 addEventListener('load', function () { try { if (!getComputedStyle(document.documentElement).getPropertyValue('--ab-css')) window.abCss(); } catch (e) {} });</script>
-<link rel="stylesheet" href="p-5759071ab4.css" onerror="abCss()">
-<script>window.AB_PAGINA = "1e2be10a1c";</script>
+<link rel="stylesheet" href="p-d8f06e7600.css" onerror="abCss()">
+<script>window.AB_PAGINA = "8054c32b22";</script>
 <script defer src="app.js?v=08aa03383c"></script>
 <script defer src="lib/d3-7.9-reducido.min.js"></script>
 <script defer src="lib/lightweight-charts-5.1.0.js"></script>
-<script defer src="p-d22788f960.js"></script>
+<script defer src="p-1d75608682.js"></script>
 </head><body><div id="dash-root">
 
 
@@ -98,10 +98,12 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <div class="ab-top-r" id="precio">
+      <div class="ab-hero-k" id="hero-k" aria-hidden="true"></div>
       <div class="ab-top-price">
         <div class="ab-price ab-num" data-source="analisis" data-field="precio" data-where="tabla=resumen">—</div>
         <svg class="ab-spark" id="spark" data-source="analisis" preserveAspectRatio="none"></svg>
       </div>
+      <div class="ab-hero-verd" id="hero-verd" aria-hidden="true"></div>
       <div class="ab-pills">
         <span class="ab-pill">24 h <b id="c24" data-source="analisis" data-field="cambio_24h" data-where="tabla=resumen">—</b></span>
         <span class="ab-pill">7 días <b id="c7" data-source="analisis" data-field="cambio_7d" data-where="tabla=resumen">—</b></span>
@@ -472,6 +474,12 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
     <p class="ab-repro-res" id="repro-res"></p>
   </div>
   <button type="button" class="ab-arriba" id="arriba-btn" aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <nav class="ab-tabbar" id="tabbar" aria-label="Secciones">
+    <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Resumen" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Resumen</span></button>
+    <button type="button" class="ab-tab" data-tab="grafico" aria-label="Gráfico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M4 9h6M14 15h6"/><rect x="5" y="9" width="4" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="7" width="4" height="8" rx="1" fill="currentColor" stroke="none"/></svg><span>Gráfico</span></button>
+    <button type="button" class="ab-tab" data-tab="analisis" aria-label="Análisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 17l5.5-6 4 3.5 7-8M15 6.5h5.5V12"/></svg><span>Análisis</span></button>
+    <button type="button" class="ab-tab" data-tab="alertas" aria-label="Alertas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"/></svg><span>Alertas</span><span class="ab-nt-badge" id="tab-badge" hidden>0</span></button>
+  </nav>
   <div class="ab-vigilia-bar" id="vigilia-bar" hidden><span id="vigilia-est">Pantalla prendida</span>
     <button type="button" class="ab-chipbtn ab-radio-btn" id="radio-btn" aria-pressed="false" title="Modo radio: la app dice el precio y lo que ve cada tanto, y cuando cambia algo"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Voz</button>
     <button type="button" class="ab-chipbtn" id="radio-ya" hidden title="Decir ahora (también sirve para probar el volumen)">Decir ahora</button>
