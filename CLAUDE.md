@@ -6,7 +6,7 @@ Responder en español rioplatense, corto. Forma de trabajo: `.claude/rules/forma
 - Setup: `python -m venv .venv` y `.venv\Scripts\pip install -r requirements.txt`.
 - Dev: `.venv\Scripts\python analisis_btc.py --vivo` → http://127.0.0.1:8765. Flags: `--vivo N` (seg), `--servidor` (0.0.0.0 + `PORT` + `VIVO_CLAVE`, como Render), `--nota archivo`, `--abrir`.
 - Build: no hay. Después de tocar `dashboard/index.html` corré `python JavascriptVersion/generar_pagina.py`.
-- Tests: no hay pytest ni linter. Son scripts en `pruebas/` que corre `.github/workflows/paridad.yml`: `python pruebas/{paridad,sesgo,triples,calendario,tasas_fed}.py` y `node pruebas/{widget_api,abanico,vercel_json}.js`.
+- Tests: no hay pytest ni linter. Son scripts en `pruebas/` que corre `.github/workflows/paridad.yml`: `python pruebas/{paridad,sesgo,triples,calendario,tasas_fed}.py` y `node pruebas/{widget_api,vercel_json}.js`.
 - Windows: `python` a secas no existe (alias de la Store): usá `.venv\Scripts\python`. Sin UTF-8 las pruebas dan falsos "Python y JS difieren" (cp1252); `.claude/settings.json` ya pone `PYTHONUTF8=1`.
 - Velocidad: `node pruebas/celular_lento.js [3g|4g|lejos]` (ver README, "Optimizaciones de velocidad").
 

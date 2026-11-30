@@ -1,5 +1,7 @@
 # Design tokens (relevados del código, nov 2026; tema "Cabina fina" + Liquid Glass)
 
+La última capa es **Clima** (sección al final): en celular pisa todo lo de Cabina; en escritorio pisa colores de texto, vidrio y fondo.
+
 Página única: `dashboard/index.html` (~2.200 líneas de CSS al principio; el resto es JS). Sin tarjetas, el verde/rojo del mercado como único acento. Conteos de uso aproximados.
 Capas, de base a final: tokens del host (`--cds-*`, `--color-*`; local los pone `analisis_btc.py` `LOCAL_SHELL`, en JS `generar_pagina.py`) → `:root` de `dashboard/index.html` (líneas 7-24) → alias de `.ab` (34-37) → capa `--t2-*` (tema "cabina", al final), que vuelve a pisar fondo, panel, texto y líneas, y la capa final de vidrio (`--vidrio-*`).
 
@@ -32,7 +34,7 @@ Verde y rojo validados para daltonismo (deuteranopia). Valores pisados de las l�
 Sombras: `--cds-shadow-popover` claro `0 1px 2px rgba(0,0,0,.06), 0 18px 44px -14px rgba(0,0,0,.25)`, oscuro `0 18px 44px -12px rgba(0,0,0,.9)`.
 
 ## Tipografía
-- Fuente del sistema: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif` (SF Pro en iPhone, Segoe UI en Windows). `--font-anthropic-sans`, `--font-cifras`, `--serif` y `--sans` apuntan a la misma; sin mono ni `font-stretch`. `lib/instrument-sans-var.woff2` quedó sin uso.
+- Fuente del sistema: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif` (SF Pro en iPhone, Segoe UI en Windows). `--font-anthropic-sans`, `--font-cifras`, `--serif` y `--sans` apuntan a la misma; sin mono ni `font-stretch`.
 - Cifras tabulares: `font-feature-settings: "tnum" 1, "cv11" 1`.
 - Base: `--cds-font-size-caption .78rem` (44 usos), `-body .95rem` (15), `-heading 1.08rem`, `-title 1.6rem`.
 - Literales más usados (px): 13 (35), 12.5 (35), 11 (32), 12 (26), 11.5 (25), 10.5 (18), 13.5 (17), 14 (15), 15 (11). Precio gigante con `clamp()` (11 variantes, 4 con `!important`).
@@ -66,7 +68,7 @@ Estilo de la app Clima de Apple. Lo de arriba sigue valiendo para escritorio sal
 
 ### Estructura del celular (<1000 px, sin vigilia)
 - `.ab` es una columna flex; `.ab-escena` y `.ab-hoja` pasan a `display: contents` (no hay escena sticky ni hoja que se arrastra; `#asa` oculto, `--asoma` sin efecto). Orden con `order`: barra y héroe (0), `#respuesta` (2), `#grafico` (3), `.ab-vista-btn` (4), resto de la hoja (5).
-- Barra: sin placa; chip `#act-btn`, logo y botones de 38 px de vidrio. `#act-borde` y `#arriba-btn` ocultos.
+- Barra: sin placa; chip `#act-btn` y botones de 38 px de vidrio. El título "Analista BTC" queda solo para lectores de pantalla (oculto visualmente en todas las vistas, incluido su logo). `#act-borde` y `#arriba-btn` ocultos.
 - Héroe (`#precio`): rótulo `#hero-k` ("Bitcoin · BTC/USDT", 15 px/600/75 %), precio `clamp(56px, 19.5vw, 76px)` peso 300, `letter-spacing: -.01em`, tabular; veredicto `#hero-verd` (24 px/600; el JS lo copia de `#rs-dir` con su clase sube/baja); línea "+x % hoy · −y % en 7 días" con `#c24` y `#c7`. Los dígitos del precio ya no tienen ancho fijo en em (se pisaban).
 - Tarjeta de probabilidad: números Sube/Baja grandes (`.ab-pbar-n`, lo agrega `rsBarra`) y barra de 8 px con marcador blanco. `#rs-dir` queda solo para lectores de pantalla.
 - Gráfico: `#chart` de alto fijo `clamp(260px, 52svh, 380px)`; plazos en una fila flex; herramientas en círculos de 36 px.

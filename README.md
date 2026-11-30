@@ -269,13 +269,6 @@ primera apertura con latencia alta (300 ms): de 10,6 s a 8,3 s; hilo principal ~
   Bybit si Binance no llega) y el open interest de Binance cada minuto entran a la simulación, que se rehace cada 2 s o
   más (se espacia sola si el teléfono tarda: nunca más del 5 % del tiempo), sin perder el zoom; lo que el precio cruza se
   borra y lo que entra suma zonas. Al cerrar el panel o salir de la app se desconecta.
-- **Abanico de caminos** (capa "Abanico"): lo que pasó después en los casos realmente parecidos al de ahora, con las
-  velas que la app ya guarda en el teléfono (sin red). Un caso entra solo si cumple todo: forma de las últimas 36 velas
-  medida en volatilidad (correlación ≥ 0,94 y error ≤ 0,25), las últimas 8 velas con error ≤ 0,2, volatilidad relativa
-  ±35 % y mismo lado de la EMA 200; sin solaparse. Con menos de 8 no se dibuja (y no se aflojan los criterios). Cada
-  camino se lleva a la volatilidad de hoy; verde/rojo si subió/bajó más que la mitad de los movimientos de ese horizonte,
-  y se compara con lo que pasa en cualquier momento (solo dice que se aparta si z ≥ 2). Prueba: `node pruebas/abanico.js`
-  (al azar no encuentra casos; una forma plantada 12 veces sí, y detecta que se aparta).
 - **La respuesta y el análisis completo**: arriba de todo, una sola tarjeta con el resultado final (de la fila
   `central`, donde converge todo): dirección con un dial de fuerza, chance de movimiento fuerte frente a lo normal, el
   rango con soporte, resistencia y el precio de ahora en una barra, la frase que lo junta, el aviso si hay riesgo y los
@@ -324,7 +317,7 @@ primera apertura con latencia alta (300 ms): de 10,6 s a 8,3 s; hilo principal ~
   análisis pasa abajo en dos columnas. En el celu, uno debajo del otro (el principal conserva su alto).
   Las capas prendidas en el principal se ven también en los otros, con los datos de su temporalidad: EMA, Bollinger,
   FVG, figuras y divergencias, flechitas de velas, ondas de Elliott, RSI y MACD, Fibonacci, liquidaciones al costado,
-  niveles y tu plan, dolor máximo de opciones y abanico. Los datos se arman una vez por vela nueva o cambio de capa.
+  niveles y tu plan, dolor máximo de opciones. Los datos se arman una vez por vela nueva o cambio de capa.
 - **Sin zoom de la página en el celu**: el pellizco es para el gráfico (viewport sin zoom, `gesturestart` frenado y
   movimientos con dos dedos sin efecto en la página); los gráficos siguen recibiendo el gesto.
 - **Ordenar secciones** (botón al final del análisis): arrastrar (o flechas) para cambiar el orden de las secciones del

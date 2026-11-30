@@ -1686,9 +1686,8 @@
     .ab .ab-escena #grafico:not(.ab-fs) { padding: 16px 18px 10px; } }
   @media (max-width: 999.98px) { .ab .ab-hoja { position: relative; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--t2-line); }
     .ab .ab-escena #grafico:not(.ab-fs) { background: transparent; border: 0; border-radius: 0; } }
-  /* ---- encabezado: logo, titulo, precio, datos ---- */
+  /* ---- encabezado: titulo, precio, datos ---- */
   .ab-title { display: inline-flex !important; align-items: center; gap: 10px; font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.01em !important; }
-  .ab-title::before { content: ""; flex: none; width: 28px; height: 28px; border-radius: var(--cab-rc); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M6 17l4.5-5 3.5 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat, var(--senal); }
   .ab-act-chip { justify-self: start; width: fit-content; padding: 4px 12px 4px 14px !important; }
   .ab-live { padding: 0; border: 0; background: none; color: var(--t2-mute); font-size: 11px; }
   .ab-live i { width: 7px; height: 7px; background: var(--senal); }
@@ -2282,8 +2281,6 @@
       border: 1px solid var(--vidrio-bd); border-radius: 999px; color: var(--hero-fg); background: var(--vidrio-v); box-shadow: inset 0 1px 0 var(--vidrio-in) !important; }
     html:not(.ab-vigilia) .ab-top-l .ab-act-chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; color: inherit; }
     html:not(.ab-vigilia) .ab-top-l .ab-act-chip svg { flex: none; width: 16px; height: 16px; color: inherit; opacity: .8; }
-    html:not(.ab-vigilia) .ab-top-l .ab-title { flex: none; width: 22px; overflow: hidden; white-space: nowrap; }   /* el texto queda recortado (sigue en el DOM para lectores de pantalla); se ve el logo */
-    html:not(.ab-vigilia) .ab-top-l .ab-title::before { width: 22px; height: 22px; border-radius: 6px; }
     html:not(.ab-vigilia) .ab-top-l .ab-iconbtn.ab-round { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0;
       border: 1px solid var(--vidrio-bd); border-radius: 50%; color: var(--hero-fg); background: var(--vidrio-v); box-shadow: inset 0 1px 0 var(--vidrio-in) !important; }
     html:not(.ab-vigilia) .ab-top-l .ab-iconbtn.ab-round[aria-pressed="true"] { background: var(--vidrio-t); }
@@ -2415,6 +2412,9 @@
   }
   /* chip de activo siempre en una linea (en la barra de escritorio se partia) */
   .ab .ab-act-chip #act-chip-t { white-space: nowrap; }
+  /* titulo "Analista BTC": fuera de la vista, queda en el DOM (lectores de pantalla y JS) */
+  .ab .ab-title { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+  .ab .ab-title::before { display: none !important; }
 </style>
 
 <div class="ab ab-first ab-cargando" id="analista" data-source="analisis">
@@ -2516,7 +2516,6 @@
           <button type="button" class="ab-chipbtn" data-layer="plan" aria-pressed="true" hidden><i style="background: var(--color-fg)"></i>Mi plan</button>
           <button type="button" class="ab-chipbtn" data-layer="opc" aria-pressed="true"><i style="background: var(--ab-c2)"></i>Opciones</button>
           <button type="button" class="ab-chipbtn" data-layer="mvrv" aria-pressed="true" title="Bandas de desvío extremo del MVRV: zonas históricas de compra y de venta del ciclo (en 1D, 1S y 1M)"><i style="background: linear-gradient(90deg, var(--color-ok), var(--color-bad))"></i>Bandas MVRV</button>
-          <button type="button" class="ab-chipbtn" data-layer="abanico" aria-pressed="true" title="Lo que pasó después en los casos realmente parecidos al de ahora"><i style="background: linear-gradient(90deg, var(--color-ok), var(--color-bad))"></i>Abanico</button>
         </div>
         <div class="ab-zoom" role="group" aria-label="Zoom del gráfico">
           <span class="ab-zoom-g"><button type="button" class="ab-iconbtn ab-round" data-zoom="out" aria-label="Ver más velas">−</button>
@@ -2877,6 +2876,15 @@
   const SCEN_TXT = { tipico: 'típico', alcista: 'alcista', bajista: 'bajista' };
   const SIN_FUTURO = true;     // Diego pidio sacar del grafico la simulacion de futuro (tipico, alcista y bajista)
   const tz = { timeZone: 'America/Argentina/Buenos_Aires' };
+  // rotulos del eje de tiempo de LWC (que trabaja en UTC) en hora argentina; la marca de "dia" se decide por la medianoche argentina, no la UTC
+  const ticAR = (t, tipo) => {
+    const d = new Date(t * 1000), f = (o) => d.toLocaleString('es-AR', { ...tz, ...o });
+    if (f({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) === '00:00' && tipo !== 4) {
+      if (f({ day: 'numeric' }) !== '1') return f({ day: 'numeric' });
+      return f({ month: 'numeric' }) === '1' ? f({ year: 'numeric' }) : f({ month: 'short' });
+    }
+    return f(tipo === 4 ? { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  };
   const fmtT = (t, tf) => new Date(Number(t)).toLocaleString('es-AR', tf === '1d' ? { ...tz, day: '2-digit', month: '2-digit' }
     : { ...tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   // Indice de las filas por tabla, armado una vez por analisis: antes cada pick() recorria las ~3.000 filas (y hay unos 60
@@ -2952,7 +2960,7 @@
   const LINEA_K = 'ab-grafico-linea';
   const lineaGuardada = (() => { try { return localStorage.getItem(LINEA_K) === '1'; } catch (e) { return false; } })();
   const S = { linea: lineaGuardada, plazo: '1 hora', tf: '1h', scen: 'tipico', hz: null, nbars: 90, offset: 0, yzoom: 1, ypan: 0, geom: null, rows: null, sum: null,
-    layers: { ema: false, bb: false, fvg: false, patrones: false, ondas: false, fib: false, liq: false, osc: false, plan: true, opc: false, abanico: false, flujo: false, vp: true, ict: false, libro: false, mvrv: false }, log: false, medir: false, iman: false };
+    layers: { ema: false, bb: false, fvg: false, patrones: false, ondas: false, fib: false, liq: false, osc: false, plan: true, opc: false, flujo: false, vp: true, ict: false, libro: false, mvrv: false }, log: false, medir: false, iman: false };
   const defBars = () => (window.innerWidth < 600 ? 50 : 90);  // en el telefono, menos para que se lean
   S.nbars = defBars();
   // en el celu arranca con lo esencial (velas, medias, patrones y liquidaciones); el resto se prende en "Capas"
@@ -2984,7 +2992,7 @@
     if (saved) {
       Object.assign(S, { tf: VIEW_PLAZO[saved.tf] ? saved.tf : S.tf, scen: saved.scen, fs: !!saved.fs, log: !!saved.log, iman: !!saved.iman });
       S.plazo = VIEW_PLAZO[S.tf];                       // el plazo siempre es el del grafico
-      Object.assign(S.layers, saved.layers || {});
+      for (const k of Object.keys(S.layers)) if (saved.layers && typeof saved.layers[k] === 'boolean') S.layers[k] = saved.layers[k];
       document.querySelectorAll('#scens button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.scen === S.scen)));
     }
   } catch (e) { /* sin almacenamiento: arranca con la vista por defecto */ }
@@ -4467,7 +4475,7 @@
     }
     const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === plz);
     if (tp) {
-      const d = new Date(TRACK.desde), desde = `${d.getDate()}/${d.getMonth() + 1}`;
+      const desde = new Date(TRACK.desde).toLocaleDateString('es-AR', { ...tz, day: 'numeric', month: 'numeric' });
       out.push(tp.n >= 100 ? `En vivo desde el ${desde}: acertó ${String(tp.acierto).replace('.', ',')}% de ${tp.n} veces que dijo sube o baja${tp.retorno_pb !== null ? ` (retorno medio ${tp.retorno_pb >= 0 ? '+' : '−'}${String(Math.abs(tp.retorno_pb)).replace('.', ',')} pb)` : ''}.`
         : `En vivo desde el ${desde}: ${tp.n} casos, hacen falta 100 para decir cuánto acierta.`);
       const der = (TRACK.senales || []).filter((x) => x.plazo === plz && x.estado === 'deriva');
@@ -4807,7 +4815,7 @@
       body.append(box);
     });
     const hr = document.getElementById('cmp-hora');
-    hr.textContent = CMP.hora ? `precios ${String(CMP.hora.getHours()).padStart(2, '0')}:${String(CMP.hora.getMinutes()).padStart(2, '0')}` : '—';
+    hr.textContent = CMP.hora ? `precios ${CMP.hora.toLocaleTimeString('es-AR', { ...tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : '—';
   }
   // ---------- mis posiciones (las mismas cuentas que posiciones.py) ----------
   // La compra ya se ejecuto: estaba en la posicion de BingX cuando se armo el plan, o:
@@ -5044,8 +5052,8 @@
       body.append(box);
     });
     const hr = document.getElementById('pos-hora'), bxb = document.getElementById('bx-btn');
-    hr.textContent = BX.ok ? `BingX en vivo · ${BX.hora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
-      : BX.error ? `BingX: ${BX.error}` : CMP.hora ? `en vivo · ${CMP.hora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '—';
+    hr.textContent = BX.ok ? `BingX en vivo · ${BX.hora.toLocaleTimeString('es-AR', { ...tz, hour: '2-digit', minute: '2-digit' })}`
+      : BX.error ? `BingX: ${BX.error}` : CMP.hora ? `en vivo · ${CMP.hora.toLocaleTimeString('es-AR', { ...tz, hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '—';
     bxb.hidden = !BX_API; bxb.textContent = bxClave() ? 'Desconectar BingX' : 'Conectar BingX';
     document.getElementById('pos-bx-nota').hidden = !BX.ok;
     document.getElementById('pos-foot-plan').hidden = BX.ok;
@@ -5212,7 +5220,7 @@
     }
     function abrir(x) {
       x.leida = true; guardar(LS, lista); pintar(); pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
-      document.getElementById('nt-m-k').textContent = `${x.icono || ''} ${new Date(x.t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      document.getElementById('nt-m-k').textContent = `${x.icono || ''} ${new Date(x.t).toLocaleString('es-AR', { ...tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
       document.getElementById('nt-m-t').textContent = x.titulo;
       const body = document.getElementById('nt-m-body'); body.replaceChildren();
       const ul = el('ul'); (x.detalle || []).forEach((l) => ul.append(el('li', '', l))); body.append(ul);
@@ -6406,126 +6414,17 @@
   }
   const colOf = (s) => (s === 'alcista' ? G.P.up : s === 'bajista' ? G.P.dn : G.P.warn);
 
-  // ---------- abanico de caminos: lo que paso despues en los casos REALMENTE parecidos al de ahora ----------
-  // Usa las velas que la app ya guarda en el telefono (las del analisis: 30 dias en 5m ... 4 años en el diario; sin
-  // pedir nada a la red). Un caso entra solo si cumple TODO a la vez (sin aflojar si son pocos):
-  //   forma de las ultimas W velas (medida en volatilidad): correlacion >= 0,94 y error <= 0,25; las ultimas 8 velas
-  //   (el impulso de ahora) con error <= 0,2; volatilidad relativa parecida (±35 %) y del mismo lado de la EMA 200.
-  // Casos sin solaparse (separados al menos el horizonte). Con menos de 8, no se dibuja nada.
-  // Los caminos se llevan a la volatilidad de hoy. "Subio/bajo fuerte" = mas que la mitad de los movimientos de ese
-  // horizonte en toda la historia; se compara con lo que pasa en cualquier momento y solo se marca si se aparta (z >= 2).
-  const ABA = { key: null, res: null, corre: null };
-  const ABA_W = 36, ABA_MIN = 8, ABA_MAX = 30;
-  function abaLeerVelas(mon, tf) {
-    const pre = mon === 'BTC' ? '' : `${mon}USDT:`;
-    const claves = ['binance', 'bybit', 'bitget'].flatMap((s) => [`${pre}velas:${s}:${tf}`].concat(tf === '1d' ? [`${pre}velas:${s}:${tf}:largo`] : []));
-    return new Promise((ok) => {
-      let req; try { req = indexedDB.open('analista-btc', 1); } catch (e) { ok([]); return; }
-      req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) { /* ya estaba */ } };
-      req.onerror = () => ok([]);
-      req.onsuccess = () => {
-        const db = req.result, out = [];
-        let tx; try { tx = db.transaction('kv'); } catch (e) { ok([]); return; }
-        claves.forEach((k) => { const q = tx.objectStore('kv').get(k); q.onsuccess = () => { if (Array.isArray(q.result)) out.push(q.result); }; });
-        tx.oncomplete = () => { db.close(); ok(out.sort((a, b) => b.length - a.length)[0] || []); };
-        tx.onerror = () => ok([]);
-      };
-    });
-  }
-  function abaCalcular(V, H) {
-    const n = V.length, W = ABA_W, R8 = 8;
-    if (n < W + H + 300) return { n, casos: [], falta: true };
-    const lc = V.map((b) => Math.log(b[4])), r = new Float64Array(n);
-    for (let i = 1; i < n; i++) r[i] = lc[i] - lc[i - 1];
-    const s1 = new Float64Array(n + 1), s2 = new Float64Array(n + 1);
-    for (let i = 0; i < n; i++) { s1[i + 1] = s1[i] + r[i]; s2[i + 1] = s2[i] + r[i] * r[i]; }
-    const sig = new Float64Array(n);
-    for (let i = W; i < n; i++) { const m = (s1[i + 1] - s1[i + 1 - W]) / W; sig[i] = Math.sqrt(Math.max(1e-12, (s2[i + 1] - s2[i + 1 - W]) / W - m * m)); }
-    // volatilidad relativa: la de la ventana contra el promedio de las 300 velas anteriores
-    const sg = new Float64Array(n + 1); for (let i = 0; i < n; i++) sg[i + 1] = sg[i] + sig[i];
-    const vrel = (i) => sig[i] / Math.max(1e-12, (sg[i + 1] - sg[i + 1 - 300]) / 300);
-    const ema = new Float64Array(n); const a = 2 / 201; ema[0] = V[0][4]; for (let i = 1; i < n; i++) ema[i] = ema[i - 1] + a * (V[i][4] - ema[i - 1]);
-    const camino = (i) => { const d = sig[i] * Math.sqrt(W), o = new Float64Array(W); for (let k = 0; k < W; k++) o[k] = (lc[i - W + 1 + k] - lc[i]) / d; return o; };
-    const cur = n - 1, pc = camino(cur), vc = vrel(cur), ladoC = Math.sign(V[cur][4] - ema[cur]);
-    let mC = 0; for (let k = 0; k < W; k++) mC += pc[k]; mC /= W;
-    let vC = 0; for (let k = 0; k < W; k++) vC += (pc[k] - mC) ** 2;
-    const cand = [];
-    for (let i = W + 300; i <= n - 1 - H; i++) {
-      if (Math.sign(V[i][4] - ema[i]) !== ladoC) continue;
-      if (Math.abs(Math.log(vrel(i) / vc)) > Math.log(1.35)) continue;
-      const p = camino(i);
-      let e2 = 0, e8 = 0, m = 0; for (let k = 0; k < W; k++) { const d = p[k] - pc[k]; e2 += d * d; if (k >= W - R8) e8 += d * d; m += p[k]; }
-      const rm = Math.sqrt(e2 / W); if (rm > 0.25 || Math.sqrt(e8 / R8) > 0.2) continue;
-      m /= W; let cv = 0, vp = 0; for (let k = 0; k < W; k++) { cv += (p[k] - m) * (pc[k] - mC); vp += (p[k] - m) ** 2; }
-      const corr = cv / Math.sqrt(vp * vC || 1e-12); if (corr < 0.94) continue;
-      cand.push({ i, rm, corr });
-    }
-    cand.sort((x, y) => x.rm - y.rm);
-    const casos = [];
-    for (const c of cand) { if (casos.length >= ABA_MAX) break; if (casos.every((o) => Math.abs(o.i - c.i) >= H)) casos.push(c); }
-    // lo que paso despues, llevado a la volatilidad de hoy; y lo normal en cualquier momento (toda la historia)
-    const esc = (i) => sig[cur] / sig[i];
-    casos.forEach((c) => { const f = esc(c.i); c.t = V[c.i][0]; c.camino = Array.from({ length: H }, (_, k) => (lc[c.i + k + 1] - lc[c.i]) * f); c.fin = c.camino[H - 1]; });
-    const finales = []; for (let i = W + 300; i <= n - 1 - H; i += 2) finales.push((lc[i + H] - lc[i]) * esc(i));
-    const abs = finales.map(Math.abs).sort((x, y) => x - y), M = abs[Math.floor(abs.length / 2)] || 0;
-    const base = { sube: finales.filter((x) => x > M).length / finales.length, baja: finales.filter((x) => x < -M).length / finales.length };
-    const k = casos.length, sube = casos.filter((c) => c.fin > M).length / (k || 1), baja = casos.filter((c) => c.fin < -M).length / (k || 1);
-    const z = (p, p0) => (p - p0) / Math.sqrt(Math.max(1e-9, p0 * (1 - p0) / Math.max(1, k)));
-    const mediana = Array.from({ length: H }, (_, j) => { const v = casos.map((c) => c.camino[j]).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : 0; });
-    return { n, desde: V[0][0], casos, M, base, sube, baja, zSube: z(sube, base.sube), zBaja: z(baja, base.baja), mediana, base0: V[cur][4], t0: V[cur][0],
-      parecido: k ? casos.reduce((s, c) => s + c.corr, 0) / k : 0 };
-  }
-  // se pide al dibujar: si cambio el activo, la temporalidad o cerro una vela, se recalcula (sin trabar: despues del dibujo)
-  function abaPedir(tf) {
-    if (!S.layers.abanico || !G.d || ['1w', '1M'].includes(tf)) return;
-    const H = Math.max(4, Math.min(48, G.d.futN || 12)), lastT = G.d.all[G.d.all.length - 1].t, key = `${MON()}|${tf}|${H}|${lastT}`;
-    if (ABA.key === key || ABA.corre === key) return;
-    ABA.corre = key;
-    const mon = MON();
-    abaLeerVelas(mon, tf).then((V) => new Promise((ok) => setTimeout(() => ok(V), 30))).then((V) => {
-      if (ABA.corre !== key) return;
-      const res = V.length ? abaCalcular(V, H) : { n: 0, casos: [], falta: true };
-      res.tf = tf; res.mon = mon; res.H = H; res.tfMs = G.d.tfMs;
-      ABA.res = res; ABA.key = key; ABA.corre = null;
-      if (S.rows && S.layers.abanico) drawChart(S.rows, S.sum);
-    }).catch(() => { ABA.corre = null; });
-  }
-  const abaVigente = (tf) => S.layers.abanico && ABA.res && ABA.res.mon === MON() && ABA.res.tf === tf && ABA.res.casos.length >= ABA_MIN;
-  function dibAbanico(ctx, w, h, tf) {
-    if (!abaVigente(tf)) return;
-    const a = ABA.res, P = G.P, x0 = X(a.t0), y0 = Y(a.base0); if (x0 === null || y0 === null) return;
-    const xk = (k) => X(a.t0 + (k + 1) * a.tfMs);
-    ctx.save(); ctx.lineJoin = 'round'; ctx.globalAlpha = dimA('abanico');
-    a.casos.forEach((c) => {
-      const col = c.fin > a.M ? P.up : c.fin < -a.M ? P.dn : P.mute;
-      ctx.beginPath(); ctx.moveTo(x0, y0);
-      c.camino.forEach((v, k) => { const x = xk(k), y = Y(a.base0 * Math.exp(v)); if (x !== null && y !== null) ctx.lineTo(x, y); });
-      ctx.strokeStyle = alpha(col, 0.42); ctx.lineWidth = 1.1; ctx.stroke();
-    });
-    ctx.beginPath(); ctx.moveTo(x0, y0);
-    a.mediana.forEach((v, k) => { const x = xk(k), y = Y(a.base0 * Math.exp(v)); if (x !== null && y !== null) ctx.lineTo(x, y); });
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = alpha(P.fg, 0.85); ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
-    // la etiqueta, arriba del abanico donde termina lo que se ve (con poco futuro a la vista, igual queda legible)
-    let kv = -1; for (let k = 0; k < a.H; k++) { const x = xk(k); if (x !== null && x <= w - 2) kv = k; }
-    if (kv >= 0) {
-      let yTop = Infinity; a.casos.forEach((c) => { const y = Y(a.base0 * Math.exp(c.camino[kv])); if (y !== null) yTop = Math.min(yTop, y); });
-      const pc = (x) => `${Math.round(x * 100)}%`;
-      if (isFinite(yTop)) pillC(ctx, xk(kv), Math.max(14, Math.min(h - 14, yTop - 14)), `${a.casos.length} casos · ↑${pc(a.sube)} ↓${pc(a.baja)}`, P.fg, true, 'end', w);
-    }
-    ctx.restore();
-  }
   // pronostico del plazo: franja tenue entre A y B desde ahora hasta la hora del plazo, y la mediana (el precio mas probable) a puntos.
-  // Con el Abanico prendido, el abanico ya dibuja su propia mediana: queda solo la franja.
   function dibPronostico(ctx, w, h) {
     const d = G.d, pr = d && d.pron, P = G.P; if (!pr) return;
     const half = (X(d.lastT + d.tfMs) - X(d.lastT)) / 2 || 3;
     const xs = X(d.lastT) + half, xe = X(pr.t) - half, yt = Y(pr.hi), yb = Y(pr.lo);
     if (xs === null || xe === null || yt === null || yb === null || xs >= w) return;
     const x1 = Math.min(Math.max(xe, xs + 6), w - 1), y0 = Math.min(yt, yb), y1 = Math.max(yt, yb);
-    ctx.save(); ctx.globalAlpha = dimA('abanico');
+    ctx.save(); ctx.globalAlpha = dimA('pron');
     ctx.fillStyle = alpha(P.fg, 0.1); ctx.fillRect(xs, y0, x1 - xs, Math.max(2, y1 - y0));
     ctx.fillStyle = alpha(P.fg, 0.28); ctx.fillRect(xs, y0, x1 - xs, 1); ctx.fillRect(xs, y1, x1 - xs, 1); ctx.fillRect(x1 - 1, y0, 1, y1 - y0 + 1);
-    const ym = pr.med !== null && !abaVigente(S.tf) ? Y(pr.med) : null;
+    const ym = pr.med !== null ? Y(pr.med) : null;
     if (ym !== null) {
       ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = alpha(P.fg, 0.75);
       ctx.beginPath(); ctx.moveTo(xs, Math.round(ym) + 0.5); ctx.lineTo(x1, Math.round(ym) + 0.5); ctx.stroke(); ctx.setLineDash([]);
@@ -6539,8 +6438,8 @@
     const xs = X(d.lastT) + half, xe = X(pr.t) - half, yt = Y(pr.hi), yb = Y(pr.lo);
     if (xs === null || xe === null || yt === null || yb === null || xs >= w) return;
     const x1 = Math.min(Math.max(xe, xs + 6), w - 1), y0 = Math.min(yt, yb), y1 = Math.max(yt, yb);
-    const ym = pr.med !== null && !abaVigente(S.tf) ? Y(pr.med) : null;
-    ctx.save(); ctx.globalAlpha = dimA('abanico');
+    const ym = pr.med !== null ? Y(pr.med) : null;
+    ctx.save(); ctx.globalAlpha = dimA('pron');
     // rotulo en una pastilla con fondo (el perfil de volumen puede quedar atras): a la derecha de la franja; si no entra, adentro
     ctx.font = `600 10px ${P.font}`;
     const l1 = pr.txt, l2 = ym !== null ? `más probable ${fp(pr.med)}` : '';
@@ -6558,20 +6457,6 @@
     ctx.font = `600 10px ${P.font}`; ctx.fillStyle = alpha(P.fg, 0.9); ctx.fillText(l1, bx + 6, by + (l2 ? 9 : 9.5));
     if (l2) { ctx.font = `500 10px ${P.font}`; ctx.fillStyle = alpha(P.fg, 0.65); ctx.fillText(l2, bx + 6, by + 22); }
     ctx.restore();
-  }
-  function abaLeyenda(tf) {
-    if (!S.layers.abanico || ['1w', '1M'].includes(tf)) return null;
-    const a = ABA.res;
-    if (!a || a.mon !== MON() || a.tf !== tf) return ['Abanico de caminos:', 'buscando casos realmente parecidos en las velas guardadas…'];
-    const dias = a.n ? Math.round((a.t0 - a.desde) / 864e5) : 0;
-    if (a.falta) return ['Abanico de caminos:', 'todavía no hay suficientes velas guardadas de esta temporalidad para buscar casos parecidos.'];
-    if (a.casos.length < ABA_MIN) return ['Abanico de caminos:', `en ${dias} días de historia hay ${a.casos.length === 0 ? 'ningún caso' : a.casos.length === 1 ? 'un solo caso' : `solo ${a.casos.length} casos`} realmente parecido${a.casos.length === 1 ? '' : 's'} al de ahora (hacen falta ${ABA_MIN}): no se dibuja, y no se aflojan los criterios para llegar.`];
-    const pc = (x) => `${Math.round(x * 100)}%`, mv = `${f1(a.M * 100)}%`;
-    const dif = a.zSube >= 2 ? `subieron fuerte más que lo normal (${pc(a.sube)} contra ${pc(a.base.sube)} en cualquier momento)`
-      : a.zBaja >= 2 ? `bajaron fuerte más que lo normal (${pc(a.baja)} contra ${pc(a.base.baja)} en cualquier momento)`
-        : `no se apartan de lo normal: ${pc(a.sube)} subió fuerte y ${pc(a.baja)} bajó fuerte (en cualquier momento: ${pc(a.base.sube)} y ${pc(a.base.baja)})`;
-    const fechas = a.casos.slice().sort((x, y) => y.t - x.t).slice(0, 4).map((c) => new Date(c.t).toLocaleDateString('es-AR', { ...tz, day: 'numeric', month: 'short', year: '2-digit' }));
-    return ['Abanico de caminos:', `lo que pasó en las ${a.H} velas siguientes en los ${a.casos.length} casos realmente parecidos de ${dias} días (forma de las últimas ${ABA_W} velas, impulso reciente, volatilidad y lado de la EMA 200; parecido promedio ${Math.round(a.parecido * 100)}%), llevados a la volatilidad de hoy. Verde: subió más de ${mv}; rojo: bajó más de ${mv}; gris: en el medio; la línea a rayas es la mediana. Esos casos ${dif}. Los más recientes: ${fechas.join(', ')}.`];
   }
 
   // debajo de las velas: zona del futuro, hora del plazo, Bollinger, FVG y el cono de lo que suele pasar
@@ -6646,7 +6531,6 @@
       }
     }
     dibPronostico(ctx, w, h);
-    dibAbanico(ctx, w, h, S.tf);
     if (L.ict) { ctx.save(); ctx.globalAlpha = dimA('ict'); dibIct(ctx, w, h, d.icts, X, Y, P, half, d.narrow); ctx.restore(); }
     if (L.vp) { ctx.save(); ctx.globalAlpha = dimA('vp'); dibPerfil(ctx, w, h, perfilVisible(G.chart, d.all), Y, P, d.narrow, G.plines); ctx.restore(); }
   }
@@ -7370,9 +7254,9 @@
       s.rsi.setData(lin('rsi', true)); s.macd.setData(lin('macd', true)); s.sig.setData(lin('sig', true));
       s.hist.setData(rows.filter((b) => b.hist !== null).map((b) => ({ time: T2(b.t), value: b.hist, color: alpha(b.hist >= 0 ? G.P.up : G.P.dn, 0.45) })));
     }
-    mgDatos(s, rows, tf); mgAbanico(s);
+    mgDatos(s, rows, tf);
     if (s.fl) flujoSet(s.fl, flujoSeries(flujoDe(MON(), tf, () => { s.key = ''; mgPintarUno(s, false); }), rows, G.P));
-    s.ch.timeScale().applyOptions({ rightOffset: S.layers.abanico ? 14 : 3 });
+    s.ch.timeScale().applyOptions({ rightOffset: 3 });
     s.capa.update(); s.capaU.update();
     if (nuevo || ajustar) { const n = rows.length, nb = Math.min(n, window.innerWidth < 600 ? 50 : 90); s.ch.timeScale().setVisibleLogicalRange({ from: n - nb, to: n + 2 }); }
     mgLeyenda(s, null);
@@ -7476,31 +7360,7 @@
         const y = yf(d.dolor);
         if (y !== null && y > 0 && y < h) { ctx.setLineDash([8, 5]); ctx.strokeStyle = alpha(P.c2 || P.mute, 0.7); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke(); ctx.setLineDash([]); }
       }
-      // abanico de caminos de esta temporalidad (se calcula aparte, solo con casos realmente parecidos)
-      const a = s.aba;
-      if (L.abanico && a && a.casos && a.casos.length >= ABA_MIN && a.tf === MG.tfs[s.i] && a.mon === MON()) {
-        const x0 = xf(a.t0), y0 = yf(a.base0); if (x0 === null || y0 === null) return;
-        a.casos.forEach((cs) => {
-          ctx.beginPath(); ctx.moveTo(x0, y0);
-          cs.camino.forEach((v, k) => { const x = xf(a.t0 + (k + 1) * a.tfMs), y = yf(a.base0 * Math.exp(v)); if (x !== null && y !== null) ctx.lineTo(x, y); });
-          ctx.strokeStyle = alpha(cs.fin > a.M ? P.up : cs.fin < -a.M ? P.dn : P.mute, 0.42); ctx.lineWidth = 1; ctx.stroke();
-        });
-      }
     };
-  }
-  function mgAbanico(s) {
-    const tf = MG.tfs[s.i];
-    if (!S.layers.abanico || !s.bars.length) { s.aba = null; return; }
-    const key = `${MON()}|${tf}|${s.bars[s.bars.length - 1].t}`;
-    if (s.abaKey === key || s.abaCorre === key) return;
-    s.abaCorre = key;
-    const mon = MON();
-    abaLeerVelas(mon, tf).then((V) => {
-      if (s.abaCorre !== key) return;
-      const r = V.length ? abaCalcular(V, 12) : { casos: [] };
-      r.tf = tf; r.mon = mon; r.H = 12; r.tfMs = MG_MS[tf];
-      s.aba = r; s.abaKey = key; s.abaCorre = null; if (s.capaU) s.capaU.update(); if (s.capa) s.capa.update();
-    }).catch(() => { s.abaCorre = null; });
   }
   function m2Pintar(ajustar) { if (MG.n > 1) mgVis().forEach((s) => mgPintarUno(s, ajustar)); }
   // el precio en vivo mueve la ultima vela de cada uno (o abre la siguiente si ya cerro)
@@ -8120,20 +7980,21 @@
     const TFS = ['5m', '15m', '30m', '1h', '4h', '1d'], MAX_VELAS = 1000;
     const HIST = 'https://raw.githubusercontent.com/DiegoAdrian97/BTCAnalyzer/historial/historial/BTC';
     const R = { ch: null, serie: null, marcas: null, lineas: [], B: [], preds: [], i: 0, play: true, vel: 1, timer: 0, lapso: '24h', tf: '15m', fija: null, carga: 0 };
-    const opt = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    const opt = { ...tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
     const hhmm = (ms, conDia) => new Date(ms).toLocaleString('es-AR', conDia ? { day: '2-digit', month: '2-digit', ...opt } : opt);
-    const enLocal = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+    const enLocal = (ms) => new Date(ms - 3 * 36e5).toISOString().slice(0, 16);
+    const deLocal = (v) => Date.parse(`${v}${v.length > 16 ? '' : ':00'}-03:00`);
     const plazoTxt = (min) => (min < 60 ? `${min} min` : min % 1440 === 0 ? `${min / 1440} día${min > 1440 ? 's' : ''}` : `${Math.round(min / 60)} h`);
     const pct = (a, b) => `${a >= b ? '+' : '−'}${ar.format('.2f')(Math.abs((a / b - 1) * 100))}%`;
     const ms = () => TF_MIN[R.tf] * 6e4;
-    const conDia = () => TF_MIN[R.tf] >= 60 || R.B.length && new Date(R.B[0].t).toDateString() !== new Date().toDateString();
+    const conDia = () => TF_MIN[R.tf] >= 60 || R.B.length && new Date(R.B[0].t).toLocaleDateString('en-CA', tz) !== new Date().toLocaleDateString('en-CA', tz);
 
     $('repro-lapsos').append(...LAPSOS.map(([k, t]) => { const b = el('button', 'ab-chipbtn', t); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-pressed', 'false'); return b; }));
 
     const tfAuto = (desde, hasta) => TFS.find((tf) => (hasta - desde) / (TF_MIN[tf] * 6e4) <= 200) || '1d';
     function rango(k) {
       const hasta = Date.now();
-      if (k === 'hoy') return [Math.min(new Date().setHours(0, 0, 0, 0), hasta - 36e5), hasta];
+      if (k === 'hoy') { const h0 = Math.floor((hasta - 3 * 36e5) / 864e5) * 864e5 + 3 * 36e5; return [Math.min(h0, hasta - 36e5), hasta]; }   // medianoche de UTC-3
       return [hasta - HORAS[k] * 36e5, hasta];
     }
 
@@ -8172,7 +8033,7 @@
       const P = G.P || pal();
       R.ch = LW.createChart($('repro-chart'), { autoSize: true, layout: { background: { type: 'solid', color: 'rgba(0,0,0,0)' }, textColor: P.mute, fontFamily: cssv('--font-anthropic-sans'), attributionLogo: false },
         grid: { vertLines: { visible: false }, horzLines: { visible: false } }, rightPriceScale: { borderVisible: false }, crosshair: { mode: 0 },
-        timeScale: { borderVisible: false, timeVisible: true, shiftVisibleRangeOnNewBar: false, rightOffset: 0 }, handleScroll: false, handleScale: false,
+        timeScale: { borderVisible: false, timeVisible: true, shiftVisibleRangeOnNewBar: false, rightOffset: 0, tickMarkFormatter: ticAR }, handleScroll: false, handleScale: false,
         localization: { priceFormatter: (v) => fp(v), timeFormatter: (t) => hhmm(t * 1000, true) } });
       R.serie = R.ch.addSeries(LW.CandlestickSeries, { upColor: P.up, downColor: P.dn, wickUpColor: P.up, wickDownColor: P.dn, borderVisible: false,
         priceLineVisible: false, lastValueVisible: true, autoscaleInfoProvider: () => (R.min ? { priceRange: { minValue: R.lo, maxValue: R.hi } } : null) });
@@ -8415,7 +8276,7 @@
     });
     $('repro-lapsos').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) elegirLapso(b.dataset.k); });
     $('repro-ver').addEventListener('click', () => {
-      const d = new Date($('repro-desde').value).getTime(), h = Math.min(Date.now(), new Date($('repro-hasta').value).getTime());
+      const d = deLocal($('repro-desde').value), h = Math.min(Date.now(), deLocal($('repro-hasta').value));
       if (!(d < h)) { $('repro-hora').textContent = '"Desde" tiene que ser antes que "Hasta".'; return; }
       cargar(d, h, $('repro-tf').value || null);
     });
@@ -8623,7 +8484,7 @@
       const P = G.P || pal();
       LM.ch = LW.createChart($('lm-chart'), { autoSize: true, layout: { background: { type: 'solid', color: 'rgba(0,0,0,0)' }, textColor: '#9aa3b5', fontFamily: cssv('--font-anthropic-sans'), attributionLogo: false },
         grid: { vertLines: { visible: false }, horzLines: { visible: false } }, rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.04, bottom: 0.04 } },
-        timeScale: { borderVisible: false, timeVisible: true, rightOffset: 2 }, crosshair: { mode: 0 },
+        timeScale: { borderVisible: false, timeVisible: true, rightOffset: 2, tickMarkFormatter: ticAR }, crosshair: { mode: 0 },
         localization: { priceFormatter: (v) => fp(v), timeFormatter: (t) => new Date(t * 1000).toLocaleString('es-AR', { ...tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) } });
       LM.serie = LM.ch.addSeries(LW.CandlestickSeries, { upColor: '#22ab94', downColor: '#f7525f', wickUpColor: '#22ab94', wickDownColor: '#f7525f', borderVisible: false, priceLineVisible: false,
         autoscaleInfoProvider: (orig) => { const r = orig(); if (!r || !LM.m) return r; const pad = (LM.m.vHi - LM.m.vLo) * 0.18; return { priceRange: { minValue: Math.max(LM.m.vLo, r.priceRange.minValue - pad), maxValue: Math.min(LM.m.vHi, r.priceRange.maxValue + pad) } }; } });
@@ -9086,7 +8947,6 @@
     requestAnimationFrame(botonPresente);
     legend(null);
     G.under.update(); G.over.update();
-    abaPedir(tf);
     m2Pintar(false);
 
     // que estas viendo: una linea por cada cosa dibujada, solo de las capas activas
@@ -9149,7 +9009,6 @@
       'el "dolor máximo" de las opciones del viernes: el precio donde más opciones vencen sin valor. Cerca del vencimiento a veces atrae al precio.');
     if (d.plan) item('plan', DD(P.fg), 'Tu plan (líneas grises con nombre):',
       'compras que faltan (rayada: orden puesta; punteada: falta cargarla), tu precio promedio, la próxima toma de ganancias y la liquidación aproximada.');
-    { const ab = abaLeyenda(tf); if (ab) item('abanico', DD(P.fg), ab[0], ab[1], `${ab[0]} ${/^lo que pasó/.test(ab[1]) ? 'qué pasó en casos parecidos' : cortar(ab[1], 40)}`); }
     if (d.pron) item('pron', CC(alpha(P.fg, 0.1)), 'Franja a la derecha del gráfico:', `donde terminó el precio el 80% de las veces en casos parecidos, desde ahora ${d.pron.txt}${d.pron.med !== null ? '; la línea punteada es el precio más probable' : ''}.`);
     if (ghosts.length) item('futuro', DD(P.mute), 'Velas transparentes a la derecha:',
       `un camino real del ${ghosts[0].desde.split('-').reverse().join('/')}, cuando ${MON()} estaba en una situación parecida, llevado al precio de hoy. La zona gris es donde terminó el 80% de esos casos y la línea vertical, la hora del plazo elegido.`);
@@ -10001,7 +9860,6 @@
     [/^(PIB|Ventas minoristas|ISM)/, 'macro', 'Actividad económica', 'Cuánto crece la economía o cuánto se vende. Una economía más fuerte de lo previsto le da margen a la Fed para no bajar tasas.', 'Más débil de lo previsto: acerca recortes, suele ser positivo para BTC.', 'Más fuerte de lo previsto: aleja recortes, suele ser negativo.'],
     [/^Confianza del consumidor/, 'macro', 'Confianza del consumidor', 'Encuesta sobre el ánimo de los consumidores de EE.UU.', 'Más confianza de lo previsto: mejor ánimo, positivo.', 'Menos confianza: negativo.'],
     // ----- capas y herramientas -----
-    [/^Abanico$/, 'herr', 'Abanico de caminos', 'Los caminos que siguió el precio después de situaciones realmente iguales a la de ahora. Solo aparece si hay suficientes casos.'],
     [/^Mi plan$/, 'herr', 'Mi plan', 'Las líneas de tu plan de compras y tus posiciones en el gráfico.'],
     [/^Log$/, 'herr', 'Escala logarítmica', 'Muestra los movimientos en porcentaje en vez de en dólares: una suba de 10% ocupa lo mismo a 20.000 que a 100.000. Sirve para ver años.'],
     [/^Imán$/, 'herr', 'Imán', 'Al dibujar o medir, la punta se pega al máximo, mínimo, apertura o cierre de la vela más cercana.'],

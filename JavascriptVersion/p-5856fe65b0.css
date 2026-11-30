@@ -1685,9 +1685,8 @@
     .ab .ab-escena #grafico:not(.ab-fs) { padding: 16px 18px 10px; } }
   @media (max-width: 999.98px) { .ab .ab-hoja { position: relative; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--t2-line); }
     .ab .ab-escena #grafico:not(.ab-fs) { background: transparent; border: 0; border-radius: 0; } }
-  /* ---- encabezado: logo, titulo, precio, datos ---- */
+  /* ---- encabezado: titulo, precio, datos ---- */
   .ab-title { display: inline-flex !important; align-items: center; gap: 10px; font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.01em !important; }
-  .ab-title::before { content: ""; flex: none; width: 28px; height: 28px; border-radius: var(--cab-rc); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M6 17l4.5-5 3.5 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat, var(--senal); }
   .ab-act-chip { justify-self: start; width: fit-content; padding: 4px 12px 4px 14px !important; }
   .ab-live { padding: 0; border: 0; background: none; color: var(--t2-mute); font-size: 11px; }
   .ab-live i { width: 7px; height: 7px; background: var(--senal); }
@@ -2281,8 +2280,6 @@
       border: 1px solid var(--vidrio-bd); border-radius: 999px; color: var(--hero-fg); background: var(--vidrio-v); box-shadow: inset 0 1px 0 var(--vidrio-in) !important; }
     html:not(.ab-vigilia) .ab-top-l .ab-act-chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; color: inherit; }
     html:not(.ab-vigilia) .ab-top-l .ab-act-chip svg { flex: none; width: 16px; height: 16px; color: inherit; opacity: .8; }
-    html:not(.ab-vigilia) .ab-top-l .ab-title { flex: none; width: 22px; overflow: hidden; white-space: nowrap; }   /* el texto queda recortado (sigue en el DOM para lectores de pantalla); se ve el logo */
-    html:not(.ab-vigilia) .ab-top-l .ab-title::before { width: 22px; height: 22px; border-radius: 6px; }
     html:not(.ab-vigilia) .ab-top-l .ab-iconbtn.ab-round { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0;
       border: 1px solid var(--vidrio-bd); border-radius: 50%; color: var(--hero-fg); background: var(--vidrio-v); box-shadow: inset 0 1px 0 var(--vidrio-in) !important; }
     html:not(.ab-vigilia) .ab-top-l .ab-iconbtn.ab-round[aria-pressed="true"] { background: var(--vidrio-t); }
@@ -2414,3 +2411,6 @@
   }
   /* chip de activo siempre en una linea (en la barra de escritorio se partia) */
   .ab .ab-act-chip #act-chip-t { white-space: nowrap; }
+  /* titulo "Analista BTC": fuera de la vista, queda en el DOM (lectores de pantalla y JS) */
+  .ab .ab-title { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+  .ab .ab-title::before { display: none !important; }
