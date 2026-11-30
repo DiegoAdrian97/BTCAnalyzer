@@ -1,0 +1,3 @@
+t,h,precio,sube,min,max,mediana,obj_arriba,obj_abajo,toca_arriba,toca_abajo,primero_arriba,fuerte,prob_fuerte,prob_normal,umbral_fuerte
+1796083200000,4,59611.3,50,58878.8,60138.5,59550.4,59690,59490,81.5,85.5,50,baja,12.3,12.2,1.3
+1796083200000,16,59611.3,50,58280.8,60807.7,59497.6,59840,59340,76.3,81,50,baja,12.3,12.2,1.3
