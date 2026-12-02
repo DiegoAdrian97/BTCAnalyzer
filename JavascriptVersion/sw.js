@@ -14,15 +14,32 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
+// solo la pagina misma (/ o /index.html, como HTML) va a la cache de navegacion: una navegacion a /api/... devolvia JSON como pagina offline
+const esPagina = (req, r) => { const p = new URL(req.url).pathname; return (p === '/' || p === '/index.html') && /text\/html/i.test(r.headers.get('content-type') || ''); };
 async function pagina(req) {
   const c = await caches.open(CACHE);
   try {
-    const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('lenta')), 3000))]);
-    if (r.ok) {
+    const red = fetch(req);
+    // si la red pierde la carrera de 3 s, igual termina y se guarda para la proxima (sin esto la pagina offline quedaba vieja)
+    const lenta = new Promise((_, no) => setTimeout(() => no(new Error('lenta')), 3000));
+    const r = await Promise.race([red, lenta]).catch((e) => {
+      if (e.message === 'lenta') red.then((rr) => guardarPagina(c, req, rr, false)).catch(() => {});   // no se sirve esta pagina: se guarda sin purgar lo que la pagina que si se ve todavia usa
+      throw e;
+    });
+    guardarPagina(c, req, r, true);
+    return r;
+  } catch (e) {
+    return (await c.match('/')) || fetch(req);
+  }
+}
+function guardarPagina(c, req, r, purgar) {
+  if (r.ok && esPagina(req, r)) {
+    {
       const copia = r.clone();
       // se guarda como '/' y se borra lo de versiones anteriores que esta pagina ya no usa
       copia.text().then(async (html) => {
         await c.put('/', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+        if (!purgar) return;
         const usa = new Set([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => new URL(m[1], self.location.origin).href));
         for (const k of await c.keys()) {
           const u = new URL(k.url);
@@ -30,9 +47,6 @@ async function pagina(req) {
         }
       }).catch(() => {});
     }
-    return r;
-  } catch (e) {
-    return (await c.match('/')) || fetch(req);
   }
 }
 async function guardado(req) {

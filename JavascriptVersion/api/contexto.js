@@ -189,7 +189,7 @@ function parseRss(xml, feed, nowMs, horas = 24) {
     if (fuente && title.endsWith(' - ' + fuente)) title = title.slice(0, -fuente.length - 3).trim();   // Google agrega " - Medio"
     if (!fuente) { const m = link.match(/^https?:\/\/(?:www\.)?([^/]+)/); fuente = m ? m[1] : ''; }
     const tm = tema(title, feed);
-    if (tm) out.push({ tabla: 'noticia', t, titulo: title.slice(0, 220), fuente: fuente.slice(0, 60), url: link, tema: tm, sesgo: sesgo(title, tm, feed), impacto: IMPACTO[tm] });
+    if (tm) out.push({ tabla: 'noticia', t, titulo: title.slice(0, 220), fuente: fuente.slice(0, 60), url: /^https?:\/\//i.test(link) ? link : '', tema: tm, sesgo: sesgo(title, tm, feed), impacto: IMPACTO[tm] });
   }
   return out;
 }
@@ -242,7 +242,8 @@ function juntar(listas, maximo = 30) {
 // ---------- traduccion de los titulares en ingles (Google Translate, gratis, sin clave) ----------
 const INGLES = new Set('the of to and in for on with as after is are says over from by at its will amid into than about could would has have this what why how approves approved hacked hack falls fell rises rose surges surged drops dropped plunges jumps hits record inflows outflows breaks slips soars tumbles rally rallies crash crashes sees amid week weeks year high low'.split(' '));
 const ESPANOL = new Set('el la los las de del y en por para con que se un una sus es son tras sobre como pero'.split(' '));
-const TRAD = new Map();
+const TRAD = new Map();   // cache de traducciones; se vacia al pasar TRAD_MAX (instancia caliente de larga vida)
+const TRAD_MAX = 2000;
 const palabras = (titulo) => titulo.toLowerCase().match(/[a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1']+/g) || [];
 function enIngles(titulo) {
   const w = palabras(titulo);
@@ -286,6 +287,7 @@ async function traducirMyMemory(lista, limite) {
  *  todo lo que no este claramente en español. Lo que no se pudo traducir no se muestra (las noticias van siempre en
  *  español), salvo el hackeo de un exchange: se avisa igual, con el nombre del exchange. Igual en noticias.py. */
 async function traducir(rows, feedIngles = false) {
+  if (TRAD.size > TRAD_MAX) TRAD.clear();
   const hay = (t) => (feedIngles ? !enEspanol(t) : enIngles(t));
   const pend = [...new Set(rows.filter((r) => hay(r.titulo) && !TRAD.has(r.titulo)).map((r) => r.titulo))];
   const limite = Math.min(Date.now() + HASTA_MS, LIMITE);
@@ -588,7 +590,12 @@ module.exports = async (req, res) => {
     return;
   }
   let rows = [];
-  const moneda = /^[A-Z]{2,6}$/.test(String((req.query && req.query.moneda) || '')) ? req.query.moneda : 'BTC';
+  const monedaQ = String((req.query && req.query.moneda) || '');
+  const moneda = monedaQ || 'BTC';
+  if (moneda !== 'BTC' && !Object.prototype.hasOwnProperty.call(ACCIONES, moneda)) {   // el cliente solo manda una accion de ACCIONES (o nada = BTC)
+    res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
+    res.status(400).send(JSON.stringify({ ok: false, error: 'moneda desconocida' })); return;
+  }
   try { rows = await externo(Date.now(), Date.now() + 8000, moneda); } catch (e) { /* sin datos de afuera: la pagina igual funciona */ }
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', rows.length ? 'public, s-maxage=600, stale-while-revalidate=1800' : 'public, s-maxage=60, stale-while-revalidate=120');   // caida de fuentes: no se cachea 40 min

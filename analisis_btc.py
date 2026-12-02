@@ -411,7 +411,7 @@ def vol_escala(bars, tf_min, h, partial):
 def outcomes(closes, idxs, h, F=None):
     rets = sorted((closes[i + h] / closes[i] - 1) * (F[i] if F else 1.0) for i in idxs if i + h < len(closes))
     if not rets:
-        return None
+        return {"n": 0, "up": 50.0, "p10": 0.0, "p50": 0.0, "p90": 0.0}       # sin casos: fila neutral, no rompe el analisis
     q = lambda p: rets[min(int(p * len(rets)), len(rets) - 1)] * 100
     return {"n": len(rets), "up": sum(r > 0 for r in rets) / len(rets) * 100, "p10": q(0.1), "p50": q(0.5), "p90": q(0.9)}
 
@@ -882,6 +882,8 @@ def rango_80(tf, h, o, k, price, factores=None):
     """El rango del 80% de las proximas h velas: min/max ya ajustados con lo medido en vivo (ajuste_vivo = factor usado,
     None si no se aplico) y los crudos (min_crudo/max_crudo: lo que se registra en el historial, para que la medicion
     siga midiendo el rango sin ajustar y el factor no oscile)."""
+    if o.get("n") == 0:       # sin casos no hay rango (la fila neutral de outcomes seria un rango de ancho cero): se registra y se muestra sin rango
+        return {"min_crudo": None, "max_crudo": None, "ajuste_vivo": None, "min": None, "max": None}
     lo, hi = o["p50"] - k * (o["p50"] - o["p10"]), o["p50"] + k * (o["p90"] - o["p50"])
     out = {"min_crudo": rp(price * (1 + lo / 100)), "max_crudo": rp(price * (1 + hi / 100)), "ajuste_vivo": None}
     f = (FACTORES_VIVOS if factores is None else factores).get((tf, h))
@@ -907,6 +909,8 @@ def horizon_stats(tf, s, h, price, fit):
           o["up"] if f == 1.0 else apr.ajustar(o["up"] / 100, f) * 100)
     # contra la tasa normal moderada igual que la prediccion: si aprendio que no hay ventaja (confianza 0), es moneda
     edge = up - (apr.ajustar(b["up"] / 100, f) * 100 if fit.get("p_sube") is not None else b["up"])
+    # la tasa normal que se muestra va en la misma escala que "sube" (moderada con la misma confianza); la cruda queda aparte
+    base_aj = apr.ajustar(b["up"] / 100, f) * 100
     # margen de error del 95%: con pocos casos, una diferencia chica contra la tasa normal es ruido
     # (los resultados a h velas de casos vecinos se pisan: cuentan como 1 de cada h)
     margin = 196 * ((o["up"] / 100) * (1 - o["up"] / 100) / max(1, o["n"] / h)) ** 0.5 * f
@@ -922,7 +926,7 @@ def horizon_stats(tf, s, h, price, fit):
     k = cal["k"]
     rango = rango_80(tf, h, o, k, price)
     return ({"tf": tf, "horizonte": label(h * s["tf_min"]), "velas": h,
-             "sube": round(up, 1), "baja": round(100 - up, 1), "base": round(b["up"], 1),
+             "sube": round(up, 1), "baja": round(100 - up, 1), "base": round(base_aj, 1), "base_cruda": round(b["up"], 1),
              "sube_crudo": round(o["up"], 1), "receta": fit["receta"], "factor": f,
              "veredicto": verdict, "sin_ventaja": sin_ventaja, "n": o["n"], "dias": s["days"], "hora": when, "t_hasta": when_ms,
              "margen": round(margin, 1), "pocos_casos": o["n"] < 100,
@@ -2105,7 +2109,12 @@ def analyze():
         leer_track_local()
     if not _MODELO_LEIDO:
         leer_modelo_local()
-    bgx, src = exchange("bingx"), candle_source()
+    try:
+        bgx = exchange("bingx")
+    except Exception as e:       # sin BingX no hay ticker ni funding, pero el analisis sirve con las velas
+        print(f"(bingx no disponible: {type(e).__name__})")
+        bgx = None
+    src = candle_source()
     # los pedidos de red van en paralelo: velas de todas las temporalidades a la vez, y los libros de ordenes
     # (que se piden como mucho cada 20 s) se bajan mientras se calcula lo demas
     pool = ThreadPoolExecutor(max_workers=8)
@@ -2129,7 +2138,11 @@ def analyze():
     for tf in TIMEFRAMES:
         bar = live_5m if tf == "5m" else forming_from_5m(candles["5m"], live_5m, tf, candles[tf][-1][0])
         full[tf] = candles[tf] + [bar] if bar else candles[tf]
-    price = float(api("bingx", bgx.fetch_ticker, SYMBOL)["last"])
+    try:
+        price = float(api("bingx", bgx.fetch_ticker, SYMBOL)["last"])
+    except Exception as e:       # respaldo (igual que la version JS): cierre de la vela de 5m en curso o, si no, la ultima cerrada
+        print(f"(precio de BingX no disponible: {type(e).__name__}; uso la vela de 5m)")
+        price = float(live_5m[4] if live_5m else candles["5m"][-1][4])
     now_ms = int(time.time() * 1000)
     # velas de 1 h (365 dias: sobra para que la EMA 200 converja) con la vela en curso al precio actual, para el modelo de direccion
     v1h = velas_direccion(candles["1h"], full["5m"], price, now_ms) if MODELO_DIRECCION else None
@@ -2219,6 +2232,9 @@ def analyze():
         rows.append({"tabla": "plazo", "plazo": name, **prob, "perfil": perfil_plazo(series[tf]["bars"])})
         rows += learning_rows(name, tf, h, fit)
         rows += [{"tabla": "objetivo_plazo", "plazo": name, **t} for t in tg]
+        if not any(e[1] == tf and e[2] == h for e in entries):
+            entries.append((series[tf]["bars"][-1][0] + series[tf]["tf_ms"], tf, h, series[tf]["closes"][-1], prob["sube"],
+                            prob["min_crudo"], prob["max_crudo"], {c: prob.get(k) for c, k in (("m", "mediana"), ("a", "obj_arriba"), ("b", "obj_abajo"), ("ta", "toca_arriba"), ("tb", "toca_abajo"), ("pa", "primero_arriba"))}))
     # rango de "1 día" mezclado con el DVOL (solo BTC; va ANTES de la coherencia para que 1 semana siga >= 1 día)
     opc = None
     if SYMBOL.startswith("BTC"):
@@ -2238,9 +2254,6 @@ def analyze():
             if ant:
                 r["min"], r["max"] = min(r["min"], ant[0]), max(r["max"], ant[1])
             ant = (r["min"], r["max"])
-        if not any(e[1] == tf and e[2] == h for e in entries):
-            entries.append((series[tf]["bars"][-1][0] + series[tf]["tf_ms"], tf, h, series[tf]["closes"][-1], prob["sube"],
-                            prob["min_crudo"], prob["max_crudo"], {c: prob.get(k) for c, k in (("m", "mediana"), ("a", "obj_arriba"), ("b", "obj_abajo"), ("ta", "toca_arriba"), ("tb", "toca_abajo"), ("pa", "primero_arriba"))}))
 
     # niveles clave
     h1, d1 = candles["1h"], candles["1d"]
@@ -2250,9 +2263,10 @@ def analyze():
     levels += [(f"Pivote {k}", v) for k, v in ind.pivotes(d1[-1]).items()]
     fib = fibonacci(candles["4h"])
     closes_d = [b[4] for b in d1]
-    sma200d = sum(closes_d[-200:]) / 200
-    ema200d = ind.ema(closes_d, 200)[-1]
-    levels += [("Media simple 200 días", sma200d), ("EMA 200 diaria", ema200d)]
+    # con menos de 200 velas diarias estas dos medias no valen: sin dato (None) y sin nivel
+    sma200d = sum(closes_d[-200:]) / 200 if len(closes_d) >= 200 else None
+    ema200d = ind.ema(closes_d, 200)[-1] if len(closes_d) >= 200 else None
+    levels += [(n_, v_) for n_, v_ in (("Media simple 200 días", sma200d), ("EMA 200 diaria", ema200d)) if v_ is not None]
     cme = ind.hueco_cme(h1, now_ms) if SYMBOL.startswith("BTC") else None     # nivel que atrae (medido); no suma a la direccion
     if cme:
         levels.append((f"Hueco del CME ({'+' if cme['hueco'] > 0 else '−'}{ar(abs(cme['hueco']), 1)}%) · en 3 días se rellenó 67–76%", cme["precio"]))
@@ -2394,8 +2408,8 @@ def analyze():
                     "hora_local": local.strftime("%d/%m %H:%M"), "precio": rp(price),
                     "cambio_24h": round2(change_since(candles["5m"], now_ms, price, 24)),
                     "cambio_7d": round2(change_since(candles["5m"], now_ms, price, 168)),
-                    "sma200d": rp(sma200d), "sma200d_dist": round(pct(price, sma200d), 2),
-                    "ema200d": rp(ema200d), "ema200d_dist": round(pct(price, ema200d), 2),
+                    "sma200d": rp(sma200d), "sma200d_dist": None if sma200d is None else round(pct(price, sma200d), 2),
+                    "ema200d": rp(ema200d), "ema200d_dist": None if ema200d is None else round(pct(price, ema200d), 2),
                     "funding": None if funding is None else round(funding * 100, 4),
                     "rating_1h": by_tf["1h"]["summary"]["rating"], "rating_1d": by_tf["1d"]["summary"]["rating"],
                     "lectura": takeaway, "nota_claude": ""})
@@ -2405,8 +2419,8 @@ def analyze():
 def print_console(rows):
     get = lambda t: [r for r in rows if r["tabla"] == t]
     s = get("resumen")[0]
-    print(f"=== BTC {s['precio']:,.1f} | {s['hora_local']} (UTC-3) | 24h {s['cambio_24h']:+.2f}% | 7d {s['cambio_7d']:+.2f}%"
-          f" | media 200d {s['sma200d']:,.0f} ({s['sma200d_dist']:+.1f}%) ===")
+    m200 = "" if s["sma200d"] is None else f" | media 200d {s['sma200d']:,.0f} ({s['sma200d_dist']:+.1f}%)"
+    print(f"=== BTC {s['precio']:,.1f} | {s['hora_local']} (UTC-3) | 24h {s['cambio_24h']:+.2f}% | 7d {s['cambio_7d']:+.2f}%{m200} ===")
     print("\nQUE CREO QUE VA A PASAR")
     for e in get("explicacion"):
         if e["tipo"] == "titular":
@@ -2591,6 +2605,9 @@ def run_live(every, public=False):
         raise SystemExit("Para publicar el dashboard hace falta la variable VIVO_CLAVE con al menos 8 caracteres.")
 
     _GZ = {}                                     # ultima pagina comprimida (se rehace cuando cambia el archivo)
+    _FALLOS = {}                                 # ip -> instantes de claves mal puestas (en memoria): 5 en 10 min -> 429
+    _FALLOS_LOCK = threading.Lock()
+    _FALLOS_MAX, _FALLOS_VENTANA = 5, 600
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         timeout = 30                             # una conexion lenta no retiene un hilo para siempre
@@ -2612,6 +2629,8 @@ def run_live(every, public=False):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
             self.send_header("X-Frame-Options", "SAMEORIGIN")
+            if password and not any(l.lower().startswith(b"cache-control") for l in getattr(self, "_headers_buffer", [])):
+                self.send_header("Cache-Control", "no-store")     # nada autenticado (ni el 401) queda en caches
             super().end_headers()
 
         def do_GET(self):
@@ -2622,9 +2641,7 @@ def run_live(every, public=False):
                 self.wfile.write(b"ok")
                 return
             if password and not self.authorized():
-                self.send_response(401)
-                self.send_header("WWW-Authenticate", 'Basic realm="Analista BTC", charset="UTF-8"')
-                self.end_headers()
+                self.rechazar()
                 return
             if self.comprimido():
                 return
@@ -2656,7 +2673,7 @@ def run_live(every, public=False):
             self.send_header("Content-Type", self.guess_type(path))
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store" if password else "no-cache")
             self.send_header("Vary", "Accept-Encoding")
             self.end_headers()
             self.wfile.write(data)
@@ -2664,8 +2681,7 @@ def run_live(every, public=False):
 
         def do_HEAD(self):
             if password and not self.authorized():
-                self.send_response(401)
-                self.end_headers()
+                self.rechazar()
                 return
             super().do_HEAD()
 
@@ -2673,18 +2689,79 @@ def run_live(every, public=False):
             self.send_error(404)                 # nunca se muestra el contenido de la carpeta
             return None
 
+        def _ip(self):
+            # X-Forwarded-For solo se cree detras de un proxy conocido (Render define RENDER; en otro lado, CONFIAR_PROXY=1): su ultimo
+            # valor lo agrega el proxy (los anteriores los manda el cliente). Sin proxy de confianza cualquiera lo falsificaria
+            if os.environ.get("RENDER") or os.environ.get("CONFIAR_PROXY") == "1":
+                xff = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
+                if xff:
+                    return xff
+            return self.client_address[0]
+
+        def _espera(self):
+            """Segundos que le faltan a esta IP para volver a intentar (0 = puede)."""
+            with _FALLOS_LOCK:
+                return self._espera_lock(time.time(), registrar=False)
+
+        def _espera_lock(self, ahora, registrar):
+            """Con _FALLOS_LOCK tomado. Poda los intentos viejos; con registrar=True anota este intento (si no esta bloqueada) y
+            devuelve junto con la espera el instante anotado, asi el chequeo y el registro son una sola operacion atomica."""
+            ip = self._ip()
+            recientes = [t for t in _FALLOS.get(ip, []) if ahora - t < _FALLOS_VENTANA]
+            if len(_FALLOS) > 1000:              # sin crecer para siempre
+                for k in [k for k, v in _FALLOS.items() if not v or ahora - v[-1] >= _FALLOS_VENTANA]:
+                    del _FALLOS[k]
+            espera = max(1, int(_FALLOS_VENTANA - (ahora - recientes[0])) + 1) if len(recientes) >= _FALLOS_MAX else 0
+            if registrar and not espera:
+                recientes.append(ahora)
+            if recientes:
+                _FALLOS[ip] = recientes
+            else:
+                _FALLOS.pop(ip, None)
+            return espera
+
+        def rechazar(self):
+            """429 con Retry-After si la IP agoto sus intentos; si no, 401."""
+            espera = self.__dict__.pop("_bloqueo", None)     # lo que decidio authorized() para este pedido (sin volver a mirar: otros hilos pudieron sumar fallos mientras dormia)
+            if espera is None:
+                espera = self._espera()
+            self.send_response(429 if espera else 401)
+            if espera:
+                self.send_header("Retry-After", str(espera))
+            else:
+                self.send_header("WWW-Authenticate", 'Basic realm="Analista BTC", charset="UTF-8"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
         def authorized(self):
-            """Usuario cualquiera; vale la contrasena. Se compara en tiempo constante."""
+            """Usuario cualquiera; vale la contrasena (comparada en tiempo constante). Con 5 fallos en 10 min la IP queda bloqueada;
+            cada fallo espera 0,8 s. Pedir sin credenciales (el primer pedido del navegador) no cuenta como fallo."""
             import base64
             import hmac
             auth = self.headers.get("Authorization", "")
             if not auth.startswith("Basic "):
                 return False
+            # el intento se anota ANTES de comparar la clave, en la misma toma del lock que el chequeo: N conexiones en paralelo
+            # no pasan todas; si la clave era buena se borra el intento
+            ahora = time.time()
+            with _FALLOS_LOCK:
+                self._bloqueo = self._espera_lock(ahora, registrar=True)
+                if self._bloqueo:
+                    return False
             try:
                 given = base64.b64decode(auth[6:]).decode("utf-8").split(":", 1)[1]
             except Exception:
-                return False
-            return hmac.compare_digest(given.encode(), password.encode())
+                given = None
+            if given is not None and hmac.compare_digest(given.encode(), password.encode()):
+                with _FALLOS_LOCK:
+                    v = _FALLOS.get(self._ip(), [])
+                    if ahora in v:
+                        v.remove(ahora)
+                        if not v:
+                            _FALLOS.pop(self._ip(), None)
+                return True
+            time.sleep(0.8)                      # fuera del lock: frena la fuerza bruta sin frenar a los demas
+            return False
 
     host, port = ("0.0.0.0", int(os.environ.get("PORT", LIVE_PORT))) if public else ("127.0.0.1", LIVE_PORT)
     os.makedirs(LIVE_DIR, exist_ok=True)

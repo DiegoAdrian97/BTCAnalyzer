@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/medir_formacion.yml", "medir_formacion.py"]
+permissions:
+  contents: read
 jobs:
   medir:
     runs-on: ubuntu-latest

@@ -410,6 +410,29 @@ def igual(a, b, ruta, err):
         err.append(f"{ruta}: {a!r} != {b!r}")
 
 
+def registro_plazos_estatico():
+    """analyze() no corre sin red: chequeo estatico de que Python y JS anotan en el registro cada (tf, h) de PLAZOS
+    (5m +1 y 30m +8 solo salen de ahi). En Python el entries.append debe colgar directo del for de PLAZOS (una vez
+    quedo dentro del for de coherencia y nunca se registraba) y en JS dentro del PLAZOS.forEach."""
+    import ast, re
+    src = open(os.path.join(RAIZ, "analisis_btc.py"), encoding="utf-8").read()
+    fn = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == "analyze")
+    lazo = next((n for n in ast.walk(fn) if isinstance(n, ast.For) and isinstance(n.iter, ast.Name) and n.iter.id == "PLAZOS"), None)
+    if lazo is None:
+        raise SystemExit("registro: no encuentro el for de PLAZOS en analyze()")
+    def directos(nodos):      # sentencias del cuerpo (y de sus if), sin entrar a otros for/while
+        for n in nodos:
+            yield n
+            if isinstance(n, ast.If):
+                yield from directos(n.body + n.orelse)
+    if not any(isinstance(n, ast.If) and "entries.append" in ast.unparse(n) for n in directos(lazo.body)):
+        raise SystemExit("registro: Python no anota las predicciones de PLAZOS (entries.append debe estar en el cuerpo del for de PLAZOS)")
+    js = open(os.path.join(RAIZ, "JavascriptVersion", "analisis.js"), encoding="utf-8").read()
+    m = re.search(r"PLAZOS\.forEach\(\(\[name, tf, h\]\) => \{(.*?)\n    \}\);", js, re.S)
+    if not m or "entries.push" not in m.group(1):
+        raise SystemExit("registro: JS no anota las predicciones de PLAZOS (entries.push dentro de PLAZOS.forEach)")
+
+
 def main():
     p = py()
     raw = p.pop("_ctx_raw")
@@ -483,6 +506,7 @@ def main():
         raise SystemExit("explain: el perfil del plazo no entra como soporte o resistencia")
     if mo["sin_perfil"][0] is not None or mo["sin_perfil"][1] is None:
         raise SystemExit(f"modelo: sin perfil el modelo con perfil debe quedar sin prob y el otro no: {mo['sin_perfil']}")
+    registro_plazos_estatico()
     print(f"comparados: {', '.join(p)} · contexto ({len(js_ctx[0])} filas en JS)")
     if err:
         print(f"{len(err)} diferencias:\n  " + "\n  ".join(err[:40]))

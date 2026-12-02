@@ -583,7 +583,7 @@
   // los retornos van en Float64Array: su sort() es numerico y mucho mas rapido que sort((a, b) => a - b), con el mismo orden
   function outcomes(closes, idxs, h, F = null) {
     let n = 0; for (const i of idxs) if (i + h < closes.length) n++;
-    if (!n) return null;
+    if (!n) return { n: 0, up: 50, p10: 0, p50: 0, p90: 0 };       // sin casos: fila neutral, no rompe el analisis
     const rets = new Float64Array(n); let k = 0, up = 0;
     for (const i of idxs) if (i + h < closes.length) { const r = (closes[i + h] / closes[i] - 1) * (F ? F[i] : 1); rets[k++] = r; if (r > 0) up++; }
     rets.sort();
@@ -824,6 +824,8 @@
   }
   /** min/max del 80% ya ajustados (ajuste_vivo = factor usado, null si no se aplico) y los crudos (los que se registran en el historial). */
   function rango80(tf, h, o, k, price, factores) {
+    // sin casos no hay rango (la fila neutral de outcomes seria un rango de ancho cero): se registra y se muestra sin rango
+    if (o.n === 0) return { min_crudo: null, max_crudo: null, ajuste_vivo: null, min: null, max: null };
     let lo = o.p50 - k * (o.p50 - o.p10), hi = o.p50 + k * (o.p90 - o.p50);
     const out = { min_crudo: rp(price * (1 + lo / 100)), max_crudo: rp(price * (1 + hi / 100)), ajuste_vivo: null };
     let f = (factores || factoresActuales())[`${tf}|${h}`];
@@ -941,6 +943,8 @@
     const up = fit.p_sube !== null && fit.p_sube !== undefined ? fit.p_sube * 100 : f === 1 ? o.up : Apr.ajustar(o.up / 100, f) * 100;
     // contra la tasa normal moderada igual que la prediccion: si aprendio que no hay ventaja (confianza 0), es moneda
     const edge = up - (fit.p_sube !== null && fit.p_sube !== undefined ? Apr.ajustar(b.up / 100, f) * 100 : b.up);
+    // la tasa normal que se muestra va en la misma escala que "sube" (moderada con la misma confianza); la cruda queda aparte
+    const baseAj = Apr.ajustar(b.up / 100, f) * 100;
     // margen de error del 95%: con pocos casos, una diferencia chica contra la tasa normal es ruido
     // (los resultados a h velas de casos vecinos se pisan: cuentan como 1 de cada h)
     const margin = 196 * Math.sqrt(((o.up / 100) * (1 - o.up / 100)) / Math.max(1, o.n / h)) * f;
@@ -954,7 +958,7 @@
     const cal = calibracion(s, fit.receta, h), k = cal.k;
     const rango = rango80(tf, h, o, k, price);
     return [{
-      tf, horizonte: label(h * s.tfMin), velas: h, sube: rnd(up, 1), baja: rnd(100 - up, 1), base: rnd(b.up, 1),
+      tf, horizonte: label(h * s.tfMin), velas: h, sube: rnd(up, 1), baja: rnd(100 - up, 1), base: rnd(baseAj, 1), base_cruda: rnd(b.up, 1),
       sube_crudo: rnd(o.up, 1), receta: fit.receta, factor: f,
       veredicto: verdict, sin_ventaja: sinVentaja, n: o.n, dias: s.days, hora: when, t_hasta: whenMs, margen: rnd(margin, 1), pocos_casos: o.n < 100,
       ...rango,
@@ -1446,6 +1450,8 @@
       // con rango, tambien lo que decia del resto (para "Reproducir": precio mas probable, objetivos y sus chances).
       // Va en un objeto al final: el puntaje no lo usa y los registros viejos (5 o 7 columnas) siguen igual
       const conRango = !(lo === null || lo === undefined || hi === null || hi === undefined);
+      // un precio fuera de su propio rango (min -10%, max +10%) es un dato roto: no se anota (igual que precio_ok en Python)
+      if (conRango && !(lo * 0.9 <= p && p <= hi * 1.1)) { console.log(`Aviso: no anoto ${tf} +${h} (${p}): fuera de su rango ${lo}-${hi}`); return; }
       if (!seen.has(`${t}|${tf}|${h}`)) log.push([t, tf, h, rp(p), rnd(pr, 1)].concat(conRango ? [rp(lo), rp(hi)].concat(x ? [x] : []) : []));
     });
     const score = new Map();      // tf|h -> [casos, aciertos, brier, con rango, adentro del rango]
@@ -1582,9 +1588,12 @@
     });
     Ind.pivotes(d1[d1.length - 1]).forEach(([k, v]) => levels.push([`Pivote ${k}`, v]));
     const closesD = d1.map((b) => b[4]);
-    const sma200d = closesD.slice(-200).reduce((s, x) => s + x, 0) / 200;
-    const ema200d = Ind.ema(closesD, 200);
-    levels.push(['Media simple 200 días', sma200d], ['EMA 200 diaria', ema200d[ema200d.length - 1]]);
+    // con menos de 200 velas diarias estas dos medias no valen: sin dato (null) y sin nivel
+    const sma200d = closesD.length >= 200 ? closesD.slice(-200).reduce((s, x) => s + x, 0) / 200 : null;
+    const ema200dV = closesD.length >= 200 ? Ind.ema(closesD, 200) : null;
+    const ema200d = ema200dV ? ema200dV[ema200dV.length - 1] : null;
+    if (sma200d !== null) levels.push(['Media simple 200 días', sma200d]);
+    if (ema200d !== null) levels.push(['EMA 200 diaria', ema200d]);
     const cme = (input.moneda || 'BTC') === 'BTC' ? Ind.huecoCme(h1, now) : null;     // nivel que atrae (medido); no suma a la direccion
     if (cme) levels.push([`Hueco del CME (${cme.hueco > 0 ? '+' : '−'}${ar(Math.abs(cme.hueco), 1)}%) · en 3 días se rellenó 67–76%`, cme.precio]);
     levels.forEach(([name, v]) => rows.push({ tabla: 'nivel', nombre: name, precio: rp(v), tipo: v > price ? 'resistencia' : 'soporte', distancia: rnd(pct(v, price), 2) }));
@@ -1688,8 +1697,8 @@
     const takeaway = explanation.find((e) => e.plazo === '1 hora' && e.tipo === 'titular').texto;
     rows.unshift({ tabla: 'resumen', fecha: isoLocal(now), hora_local: fmtLocal(now), precio: rp(price),
       cambio_24h: rnd(changeSince(candles['5m'], now, price, 24), 2), cambio_7d: rnd(changeSince(candles['5m'], now, price, 168), 2),
-      sma200d: rp(sma200d), sma200d_dist: rnd(pct(price, sma200d), 2),
-      ema200d: rp(ema200d[ema200d.length - 1]), ema200d_dist: rnd(pct(price, ema200d[ema200d.length - 1]), 2), funding: funding === null ? null : rnd(funding * 100, 4),
+      sma200d: rp(sma200d), sma200d_dist: sma200d === null ? null : rnd(pct(price, sma200d), 2),
+      ema200d: rp(ema200d), ema200d_dist: ema200d === null ? null : rnd(pct(price, ema200d), 2), funding: funding === null ? null : rnd(funding * 100, 4),
       rating_1h: byTf['1h'].summary.rating, rating_1d: byTf['1d'].summary.rating, lectura: takeaway, nota_claude: '' });
     return { rows, log };
   }

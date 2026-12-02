@@ -399,7 +399,7 @@
     // medias moviles: precio encima = compra
     [['EMA', ema], ['SMA', sma]].forEach(([kind, fn]) => {
       [10, 20, 30, 50, 100, 200].forEach((n) => {
-        const m = fn(c, n)[i];
+        const m = c.length < n ? null : fn(c, n)[i];       // con menos velas que el periodo la media no vale (tambien la EMA)
         add('Medias móviles', `${kind} ${n}`, m, m === null ? NEUTRAL : px > m ? COMPRA : VENTA);
       });
     });
@@ -425,7 +425,7 @@
       adx[i] > 20 && pdi[i] > mdi[i] && rising(adx, i) ? COMPRA : adx[i] > 20 && pdi[i] < mdi[i] && rising(adx, i) ? VENTA : NEUTRAL,
       `+DI ${pdi[i].toFixed(0)} / -DI ${mdi[i].toFixed(0)}` + (adx[i] > 25 ? ' (tendencia)' : ' (lateral)'));
     const ao = awesome(h, l);
-    add('Osciladores', 'Awesome Oscillator', ao[i], ao[i] > 0 && rising(ao, i) ? COMPRA : ao[i] < 0 && !rising(ao, i) ? VENTA : NEUTRAL);
+    add('Osciladores', 'Awesome Oscillator', ao[i], ao[i] === null || ao[i] === undefined ? NEUTRAL : ao[i] > 0 && rising(ao, i) ? COMPRA : ao[i] < 0 && !rising(ao, i) ? VENTA : NEUTRAL);
     const mo = momentum(c);
     add('Osciladores', 'Momentum 10', mo[i], rising(mo, i) ? COMPRA : VENTA);
     const [ml, ms, mh] = macd(c);

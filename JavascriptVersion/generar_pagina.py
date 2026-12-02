@@ -52,13 +52,19 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 #estado-app { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20;
   display: flex; align-items: center; gap: 8px; max-width: min(34rem, calc(100vw - 32px)); padding: 9px 14px; border-radius: 999px;
   background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
-  font-size: .8rem; line-height: 1.35; color: var(--color-fg); }
+  font-size: .8rem; line-height: 1.35; color: var(--color-fg); pointer-events: none; white-space: nowrap; }   /* no tapa los botones de abajo: solo su boton recibe toques */
+#estado-app span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#estado-btn { position: relative; pointer-events: auto; flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-bg); color: var(--color-fg); font: inherit; font-weight: 600; cursor: pointer; }
+#estado-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* area tactil de 44 px */
+#estado-btn[hidden] { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #estado-app[hidden] { display: none; }
 /* en el celu, arriba de la pildora del termometro (antes se tapaban) */
 @media (max-width: 700px) { html.ab-tm-on #estado-app { bottom: calc(max(14px, env(safe-area-inset-bottom) + 8px) + 58px); } }
 #estado-app i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ok); animation: ea 1.1s infinite alternate; }
 #estado-app.es-error i { background: var(--color-bad); animation: none; }
 @keyframes ea { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { #estado-app i { animation: none; } }
 </style>
 <link rel="preconnect" href="https://fapi.binance.com" crossorigin>
 <link rel="preconnect" href="https://api.bybit.com" crossorigin>
@@ -76,7 +82,8 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
 </head><body><div id="dash-root">
 __PAGE__
 </div>
-<div id="estado-app" role="status" aria-live="polite"><i></i><span>Preparando el primer análisis…</span></div>
+<div id="estado-app"><i></i><span>Preparando el primer análisis…</span><button id="estado-btn" type="button" hidden>Actualizar</button></div>
+<div id="estado-sr" class="sr-only" role="status" aria-live="polite"></div>
 </body></html>
 """
 
@@ -90,7 +97,7 @@ def version():
     h = hashlib.sha1()
     for f in ("app.js", "worker.js", "analisis.js", "datos.js", "indicadores.js", "aprendizaje.js", "fuerte.js"):
         with open(os.path.join(HERE, f), "rb") as fh:
-            h.update(fh.read())
+            h.update(fh.read().replace(b"\r\n", b"\n"))   # igual con CRLF (Windows) que con LF (CI)
     return h.hexdigest()[:10]
 
 

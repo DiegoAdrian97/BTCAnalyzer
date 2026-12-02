@@ -340,7 +340,7 @@ def parse_rss(xml, feed, now_ms, horas=24):
             fuente = m.group(1) if m else ""
         tm = tema(title, feed)
         if tm:
-            out.append({"tabla": "noticia", "t": t, "titulo": title[:220], "fuente": fuente[:60], "url": link, "tema": tm,
+            out.append({"tabla": "noticia", "t": t, "titulo": title[:220], "fuente": fuente[:60], "url": link if re.match(r"https?://", link, re.I) else "", "tema": tm,
                         "sesgo": sesgo(title, tm, feed), "impacto": IMPACTO[tm]})
     return out
 

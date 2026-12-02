@@ -390,6 +390,8 @@
   .ab-foot { margin: 0; font-size: var(--cds-font-size-caption); color: var(--mute); max-width: 90ch; line-height: 1.5; }
   .ab-fail { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 440px; color: var(--mute); font-size: var(--cds-font-size-caption); }
   .ab-fail i { width: .375rem; height: .375rem; border-radius: 50%; background: var(--color-bad); }
+  .ab-fail-btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--vidrio-bd, var(--cds-border)); border-radius: 999px; background: var(--vidrio-v, var(--color-panel)); color: var(--color-fg); font: inherit; font-weight: 600; cursor: pointer; }
+  .ab-fail-btn:disabled { opacity: .6; cursor: default; }
   [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
   [data-dash-source-state=empty] { color: transparent; }
 
@@ -403,6 +405,11 @@
   .ab-cargando #verdict-big { width: min(14ch, 80%); } .ab-cargando #titular { min-height: 3em; } .ab-cargando #likely { min-width: 6ch; } .ab-cargando #first-split { min-height: 34px; }
   .ab-cargando #plazos::before { content: ''; display: block; height: 58px; grid-column: 1 / -1; min-width: 100%; }
   @media (prefers-reduced-motion: reduce) { .ab-cargando *, .ab-cargando #plazos::before { animation: none !important; } }
+  /* con error y sin analisis del activo nuevo: las cifras del anterior siguen tapadas (sin esqueleto animado); queda el aviso con "Reintentar" */
+  .ab-error :is(#verdict-big, #titular, #likely, #mov-nivel, #apr-ap, #apr-og, #apr-br, .ab-price, .ab-pills b, #first-split, #hero-k, #hero-sub, #plazos > *, #respuesta, #centro) { visibility: hidden; }
+  .ab-error .ab-card:not(:has(#chart)) { visibility: hidden; }
+  .ab-error .ab-top .ab-pills, html:not(.ab-vigilia) .ab-error .ab-top .ab-pills { display: none !important; }   /* sin cifras no quedan ni los rotulos "24 h"/"7 dias" ni el separador */
+  .ab-error :is(#que-espero, #aprendizaje, #movimiento, #que-pasa, .ab-more, #spark) { opacity: .35; pointer-events: none; }
   /* al elegir un activo que todavia no tiene analisis: lo que queda del anterior se ve apagado hasta que llegue el nuevo */
   .ab-cargando :is(#que-espero, #aprendizaje, #movimiento, #que-pasa, .ab-more, #plazos > *, #spark) { opacity: .35; pointer-events: none; transition: opacity .2s; }
   @media (prefers-reduced-motion: no-preference) {
@@ -418,7 +425,7 @@
     .ab-plazo:hover { transform: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .ab-fresh .ab-card, .ab-fresh .ab-plazo, .ab-fresh .ab-more[open] { animation: ab-fresh 1.1s ease-out; }
+    .ab-fresh .ab-card, .ab-fresh .ab-plazo, .ab-fresh .ab-more[open] { outline: 1px solid transparent; outline-offset: -1px; animation: ab-fresh 1.1s ease-out; }
   }
   /* telefono (iPhone y similares): todo en una columna, sin nada encimado */
   @media (max-width: 600px) {
@@ -679,7 +686,7 @@
   #grafico.ab-fs .ab-chart, #grafico.ab-fs .ab-chart.ab-with-osc { flex: 1 1 auto; height: auto !important; min-height: 0; }
   .ab-fs-btn { margin-left: auto; }
   @media (max-height: 500px) and (orientation: landscape) { #grafico.ab-fs .ab-zoom { display: none; } }
-  @keyframes ab-fresh { 0% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ok) 70%, transparent); } 100% { box-shadow: 0 0 0 1px transparent; } }
+  @keyframes ab-fresh { 0% { outline-color: color-mix(in srgb, var(--color-ok) 70%, transparent); } 100% { outline-color: transparent; } }   /* outline y no box-shadow: en celular el box-shadow de las tarjetas es !important */
   @keyframes ab-in { from { opacity: .001; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes ab-rise { from { opacity: .001; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes ab-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -2202,7 +2209,8 @@
   .ab-act-chip b { font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; }
   .ab-rs-h .ab-kicker, .ab-v-ficha, .ab-s-pill, .ab-ic, .ab-tm-mvrv, .ab-es-ciclo, #parte-dir #pred-n, #que-espero .ab-sig-list li, .ab-es-cols .ab-sig-list li,
   #parte-ctx .ab-qp-list li, .ab .ab-plegable:not(.abierta)::after { border-radius: 999px; }
-  .ab-hero-k, .ab-hero-verd, .ab-tabbar, .ab-pbar-n { display: none; }
+  .ab-hero-k, .ab-hero-verd, .ab-hero-linea, .ab-hero-vivo, .ab-tabbar, .ab-pbar-n { display: none; }
+  .ab-pbar-pts { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--t2-mute); font-variant-numeric: tabular-nums; }
   .ab-pbar-w { position: relative; }
 
   /* ---------- compu: barra, plazos, botones y los dos paneles de vidrio ---------- */
@@ -2291,7 +2299,12 @@
     /* 2. heroe */
     html:not(.ab-vigilia) .ab-top-r { display: flex !important; flex-direction: column; align-items: center !important; gap: 0 !important; width: 100%; padding: 22px 0 6px; text-align: center; color: var(--hero-fg); }
     html:not(.ab-vigilia) .ab-top .ab-hero-k { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; opacity: .75; }
-    html:not(.ab-vigilia) .ab-top .ab-hero-k:empty, html:not(.ab-vigilia) .ab-top .ab-hero-verd:empty { display: none; }
+    html:not(.ab-vigilia) .ab-top :is(.ab-hero-k, .ab-hero-verd, .ab-hero-linea, .ab-hero-vivo):empty { display: none; }
+    html:not(.ab-vigilia) .ab-top .ab-hero-vivo { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--hero-fg); opacity: .75; font-variant-numeric: tabular-nums; }
+    html:not(.ab-vigilia) .ab-top .ab-hero-vivo i { width: 7px; height: 7px; border-radius: 50%; background: var(--hero-up); }
+    html:not(.ab-vigilia) .ab-top .ab-hero-vivo.viejo { opacity: 1; color: var(--t2-mute); }
+    html:not(.ab-vigilia) .ab-top .ab-hero-vivo.viejo i { background: var(--color-warn); }
+    html:not(.ab-vigilia) .ab-top .ab-hero-linea { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.2; opacity: .75; font-variant-numeric: tabular-nums; }
     html:not(.ab-vigilia) .ab-top .ab-top-price { display: block; flex: none; width: 100%; margin-top: 2px; }
     html:not(.ab-vigilia) .ab-top .ab-price { display: block; width: 100%; font-size: clamp(56px, 19.5vw, 76px); font-weight: 300; letter-spacing: -.01em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--hero-fg); }
     html:not(.ab-vigilia) .ab-top .ab-price small { display: none; }   /* "USDT" ya va en el rotulo de arriba */
@@ -2305,6 +2318,8 @@
     html:not(.ab-vigilia) .ab-top .ab-pills .ab-pill:nth-child(1) b::after { content: " hoy"; font-weight: 500; color: var(--hero-fg); opacity: .8; }
     html:not(.ab-vigilia) .ab-top .ab-pills .ab-pill:nth-child(2)::before { content: "·"; margin: 0 8px; font-size: 15px; opacity: .6; }
     html:not(.ab-vigilia) .ab-top .ab-pills .ab-pill:nth-child(2) b::after { content: " en 7 días"; font-weight: 500; color: var(--hero-fg); opacity: .8; }
+    /* con error: sin la linea de cambios (ni su separador); el heroe dice que no se pudo cargar */
+    html:not(.ab-vigilia) .ab-error .ab-top .ab-hero-verd.ab-hero-err { margin-top: 10px; font-size: 16px; font-weight: 500; color: var(--t2-mute); }
 
     /* 3. tarjetas de la hoja */
     html:not(.ab-vigilia) .ab .ab-hoja > :is(.ab-card, .ab-conclu, .ab-vista-btn) { position: relative; box-sizing: border-box; margin: 0; border: 0; border-radius: 24px; background: var(--vidrio-c);
@@ -2335,6 +2350,7 @@
     html:not(.ab-vigilia) .ab .ab-pbar-n span { display: grid; gap: 2px; }
     html:not(.ab-vigilia) .ab .ab-pbar-n small { font-size: 13px; font-weight: 600; color: var(--t2-mute); }
     html:not(.ab-vigilia) .ab .ab-pbar-n b { font-size: 28px; font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+    html:not(.ab-vigilia) .ab .ab-pbar-pts { margin: -6px 0 10px; text-align: center; font-size: 13px; }
     html:not(.ab-vigilia) .ab .ab-pbar-n .u b { color: var(--hero-up); } html:not(.ab-vigilia) .ab .ab-pbar-n .d b { color: var(--hero-dn); }
     html:not(.ab-vigilia) .ab .ab-pbar-t { height: 8px; gap: 2px; }
     html:not(.ab-vigilia) .ab .ab-pbar-t > span { font-size: 0; padding: 0; }
@@ -2363,6 +2379,11 @@
       width: 36px; height: 36px; min-width: 36px; min-height: 36px; margin-top: 10px; padding: 0; border: 1px solid var(--vidrio-bd); border-radius: 50%; background: var(--vidrio-v); color: var(--t2-ink); box-shadow: inset 0 1px 0 var(--vidrio-in); }
     html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) :is(#dib-btn, #lm-btn, #repro-btn, #tipo-btn, #capas-btn, #fs-btn)[aria-pressed="true"] { background: var(--vidrio-t); }
     html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) > .ab-card-head { justify-self: center; align-self: center; }
+    /* area tactil de 44 px o mas sin cambiar el tamaño visual: un ::after transparente que sobresale */
+    html:not(.ab-vigilia) .ab-top-l :is(.ab-act-chip, .ab-iconbtn.ab-round), html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) :is(#dib-btn, #lm-btn, #repro-btn, #tipo-btn, #capas-btn, #fs-btn),
+    html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) #tfs.ab-seg button { position: relative; }
+    html:not(.ab-vigilia) .ab-top-l :is(.ab-act-chip, .ab-iconbtn.ab-round)::after, html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) :is(#dib-btn, #lm-btn, #repro-btn, #tipo-btn, #capas-btn, #fs-btn)::after,
+    html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) #tfs.ab-seg button::after { content: ""; position: absolute; inset: -4px; }
     html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) > .ab-card-head .ab-head-act { gap: 0; }
     html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) > #ex-box { margin-top: 10px; }
     html:not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) > #ex-box summary { padding: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--t2-mute); }

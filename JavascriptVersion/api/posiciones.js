@@ -115,8 +115,9 @@ async function capital(key, secret) {
 }
 
 function claveOk(dada, esperada) {
-  const a = Buffer.from(String(dada || '')), b = Buffer.from(String(esperada || ''));
-  return a.length === b.length && b.length >= 8 && crypto.timingSafeEqual(a, b);
+  const sha = (x) => crypto.createHash('sha256').update(String(x || '')).digest();   // largo fijo: no se corta por largo
+  const igual = crypto.timingSafeEqual(sha(dada), sha(esperada));
+  return igual && String(esperada || '').length >= 8;
 }
 
 // Intentos fallidos de clave por IP, en memoria: 5 en 10 minutos -> 429 hasta que pase la ventana

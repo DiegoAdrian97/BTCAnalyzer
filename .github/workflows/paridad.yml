@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ["*.py", "JavascriptVersion/*.js", "JavascriptVersion/api/*.js", "JavascriptVersion/*.json", "pruebas/**", ".github/workflows/paridad.yml"]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   paridad:
     runs-on: ubuntu-latest

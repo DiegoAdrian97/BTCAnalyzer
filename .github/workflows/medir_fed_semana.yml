@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/medir_fed_semana.yml", "medir_fed_semana.py", "medir_fed_plazos.py", "tasas_fed.py"]
+permissions:
+  contents: read
 jobs:
   medir:
     runs-on: ubuntu-latest

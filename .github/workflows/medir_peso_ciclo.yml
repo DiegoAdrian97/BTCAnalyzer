@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/medir_peso_ciclo.yml", "medir_peso_ciclo.py"]
+permissions:
+  contents: read
 jobs:
   medir:
     runs-on: ubuntu-latest

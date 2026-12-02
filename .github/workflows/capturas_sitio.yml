@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/capturas_sitio.yml", "pruebas/capturas_sitio.js"]
+permissions:
+  contents: read
 jobs:
   capturas:
     runs-on: ubuntu-latest

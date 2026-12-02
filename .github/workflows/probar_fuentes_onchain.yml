@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/probar_fuentes_onchain.yml", "probar_fuentes_onchain.py"]
+permissions:
+  contents: read
 jobs:
   probar:
     runs-on: ubuntu-latest

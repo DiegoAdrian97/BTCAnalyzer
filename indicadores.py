@@ -334,7 +334,7 @@ def calificar(bars):
     # medias moviles: precio encima = compra
     for kind, fn in (("EMA", ema), ("SMA", sma)):
         for n in (10, 20, 30, 50, 100, 200):
-            m = fn(c, n)[i]
+            m = None if len(c) < n else fn(c, n)[i]       # con menos velas que el periodo la media no vale (tambien la EMA)
             add("Medias móviles", f"{kind} {n}", m, NEUTRAL if m is None else COMPRA if px > m else VENTA)
     t, k, sa, sb = ichimoku(h, l)
     base = k[i]
@@ -359,7 +359,8 @@ def calificar(bars):
         COMPRA if adx[i] > 20 and pdi[i] > mdi[i] and _rising(adx, i) else VENTA if adx[i] > 20 and pdi[i] < mdi[i] and _rising(adx, i) else NEUTRAL,
         f"+DI {pdi[i]:.0f} / -DI {mdi[i]:.0f}" + (" (tendencia)" if adx[i] > 25 else " (lateral)"))
     ao = awesome(h, l)
-    add("Osciladores", "Awesome Oscillator", ao[i], COMPRA if ao[i] > 0 and _rising(ao, i) else VENTA if ao[i] < 0 and not _rising(ao, i) else NEUTRAL)
+    add("Osciladores", "Awesome Oscillator", ao[i],
+        NEUTRAL if ao[i] is None else COMPRA if ao[i] > 0 and _rising(ao, i) else VENTA if ao[i] < 0 and not _rising(ao, i) else NEUTRAL)
     mo = momentum(c)
     add("Osciladores", "Momentum 10", mo[i], COMPRA if _rising(mo, i) else VENTA)
     ml, ms, mh = macd(c)

@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/medir_polymarket.yml", "medir_polymarket.py"]
+permissions:
+  contents: read
 jobs:
   medir:
     runs-on: ubuntu-latest

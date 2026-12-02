@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/medir_nuevo.yml", "medir_nuevo.py"]
+permissions:
+  contents: read
 jobs:
   medir:
     runs-on: ubuntu-latest

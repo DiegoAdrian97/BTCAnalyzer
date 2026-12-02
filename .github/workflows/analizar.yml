@@ -3,6 +3,8 @@ name: Analizar BTC una vez
 # consola como artefacto. Sirve para leer el analisis desde fuera de la app.
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   analizar:
     runs-on: ubuntu-latest

@@ -104,6 +104,7 @@
   const M = (v) => `${f1(v)} M USD`;
   let ghostTimer = null, first = true, ghostK = 0;
   let liveBar = null, ws = null, wsTf = null, wsMon = null, ticks = 0;
+  let wsTickAt = 0, wsOpenAt = 0, wsRetry = 0, wsPing = 0, wsVig = 0, wsEspera = 15000;   // hora del ultimo tick, de la ultima conexion, los timers (uno de cada uno) y cuanto silencio aguanta el vigilante
 
   // ---------- controles ----------
   function seg(nav, attr, onPick) {
@@ -502,17 +503,33 @@
   document.querySelectorAll('.ab-more').forEach((d) => d.addEventListener('toggle', () => { if (d.open && S.rows) draw(); }));
 
   // ---------- en vivo (solo en la version local con --vivo: en claude.ai la pagina no puede conectarse a Binance) ----------
-  function connectLive() {
-    if (!window.abLive || (wsTf === S.tf && wsMon === MON())) return;
-    if (ws) ws.close();
-    wsTf = S.tf; wsMon = MON(); liveBar = null; S.lastTick = undefined;
+  function cerrarLive() {   // cierra el socket y limpia sus timers (nada queda colgado entre reconexiones)
+    clearTimeout(wsRetry); clearInterval(wsPing); clearTimeout(wsVig); wsRetry = wsPing = wsVig = 0;
+    const s0 = ws; ws = null; wsTf = null; if (s0) { try { s0.close(); } catch (e) { /* ya cerrado */ } }
+  }
+  // vigilante del silencio: sin ticks por 15 s con la pestaña visible se reconecta; si sigue mudo (acciones fuera de horario, sin trades)
+  // espera el doble cada vez (15, 30, 60 s, tope 120 s). Un tick, o cambiar de activo/plazo, lo vuelve a 15 s. Un solo timer, limpiado en cerrarLive
+  function vigilar(ms) {
+    clearTimeout(wsVig);
+    wsVig = setTimeout(() => {
+      if (!window.abLive || document.hidden || !wsTf) return;
+      const falta = wsEspera - (Date.now() - Math.max(wsTickAt, wsOpenAt));
+      if (falta > 0) return vigilar(falta);        // llegaron ticks: se vuelve a mirar cuando se cumpla el silencio
+      wsEspera = Math.min(wsEspera * 2, 120000); connectLive(true, true);
+    }, ms || wsEspera);
+  }
+  function connectLive(force, silencio) {
+    if (!window.abLive || document.hidden || (force !== true && wsTf === S.tf && wsMon === MON())) return;
+    cerrarLive();
+    if (!silencio) wsEspera = 15000;
+    wsTf = S.tf; wsMon = MON(); liveBar = null; S.lastTick = undefined; wsTickAt = 0; wsOpenAt = Date.now();
     // MELI no cotiza en Binance: sus ticks salen de Bitget
     const bitget = MON() === 'MELI', BG_TF = { '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1d': '1D', '1w': '1W', '1M': '1M' };
     const sock = new WebSocket(bitget ? 'wss://ws.bitget.com/v2/ws/public' : `wss://fstream.binance.com/market/ws/${MON().toLowerCase()}usdt@kline_${S.tf}`);
-    ws = sock;
+    ws = sock; vigilar();
     if (bitget) {
       sock.onopen = () => sock.send(JSON.stringify({ op: 'subscribe', args: [{ instType: 'USDT-FUTURES', channel: `candle${BG_TF[S.tf]}`, instId: `${MON()}USDT` }] }));
-      const ping = setInterval(() => { if (sock.readyState === 1) sock.send('ping'); else clearInterval(ping); }, 25000);
+      wsPing = setInterval(() => { if (sock.readyState === 1) sock.send('ping'); }, 25000);
     }
     sock.onmessage = (ev) => {
       if (ev.data === 'pong') return;
@@ -520,6 +537,7 @@
       let k = m.k;
       if (bitget) { const d = m.data && m.data[m.data.length - 1]; if (!d) return; k = { t: +d[0], o: d[1], h: d[2], l: d[3], c: d[4], v: d[5] }; }
       if (!k || sock !== ws || wsMon !== MON()) return;   // del activo anterior (mensaje tardio, o todavia no llego el analisis del nuevo)
+      wsTickAt = Date.now(); wsEspera = 15000;
       liveBar = { tf: wsTf, mon: wsMon, t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v };
       ticks++;
       const pe = root.querySelector('.ab-price');
@@ -542,8 +560,21 @@
       }
       liveTick();
     };
-    sock.onclose = () => { if (ws === sock) { wsTf = null; setTimeout(connectLive, 3000); } };
+    sock.onclose = () => { if (ws === sock) { wsTf = null; clearInterval(wsPing); clearTimeout(wsRetry); wsRetry = setTimeout(() => connectLive(), 3000); } };
   }
+  // frescura del precio: "en vivo" / "hace X s" cerca del rotulo del heroe (celular)
+  setInterval(() => {
+    if (!window.abLive || document.hidden) return;
+    const hv = document.getElementById('hero-vivo'), ahora = Date.now();
+    if (!hv) return;
+    const edad = wsTickAt ? Math.max(0, Math.round((ahora - wsTickAt) / 1000)) : -1;
+    const txt = edad < 0 ? (wsTf ? 'conectando…' : '') : edad < 5 ? 'en vivo' : edad < 60 ? `hace ${edad} s` : `hace ${Math.round(edad / 60)} min`;
+    const viejo = edad < 0 || edad >= 5;
+    if (hv.dataset.t !== txt) { hv.dataset.t = txt; hv.replaceChildren(...(txt ? [el('i'), document.createTextNode(txt)] : [])); }
+    hv.classList.toggle('viejo', viejo);
+  }, 1000);
+  // con la app en segundo plano no se mantiene el socket (bateria y datos); al volver se reabre
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cerrarLive(); else connectLive(true); });
 
   // al agrandar o achicar un modulo se redibuja a su tamano nuevo (solo cuando cambia el tamano, no el contenido)
   (function watchSizes() {
@@ -758,17 +789,26 @@
     const res = dash.data('analisis');
     const chart = document.getElementById('chart');
     if (ghostTimer) { clearInterval(ghostTimer); ghostTimer = null; }
+    { const hv = document.getElementById('hero-verd'); if (hv && hv.classList.contains('ab-hero-err')) { hv.className = 'ab-hero-verd'; hv.textContent = ''; } }
     if (res.status !== 'ok') {
+      root.classList.remove('ab-error');
       root.classList.add('ab-cargando');            // esqueletos tambien al elegir un activo que todavia no tiene analisis
       // el nombre del activo nuevo ya; el precio y las cifras del anterior quedan tapadas hasta que llegue su analisis
       document.getElementById('ab-title').textContent = `Analista ${MON()}`;
       const lbl = document.getElementById('moneda-lbl'); if (lbl) lbl.textContent = MON();
       chart.replaceChildren();
-      if (res.status === 'error') { root.classList.remove('ab-cargando'); chart.classList.remove('dash-skeleton'); const f = el('div', 'ab-fail'); f.append(el('i'), 'No se pudo cargar el análisis. Revisá la conexión: se reintenta solo.'); chart.append(f); }
+      if (res.status === 'error') {   // sin filas y con error del worker: se corta el esqueleto y se ofrece reintentar
+        root.classList.remove('ab-cargando'); root.classList.add('ab-error'); document.querySelectorAll('#analista .dash-skeleton, #chart.dash-skeleton').forEach((e) => e.classList.remove('dash-skeleton'));
+        ['hero-k', 'hero-verd', 'hero-sub'].forEach((id) => { const n = document.getElementById(id); if (n) n.textContent = ''; });
+        { const hv = document.getElementById('hero-verd'); if (hv) { hv.className = 'ab-hero-verd ab-hero-err'; hv.textContent = 'No se pudo cargar el análisis'; } }
+        const f = el('div', 'ab-fail'); f.setAttribute('role', 'alert');
+        const rb = el('button', 'ab-fail-btn', 'Reintentar'); rb.type = 'button'; rb.addEventListener('click', () => { rb.disabled = true; rb.textContent = 'Reintentando…'; dash.refresh(); });
+        f.append(el('i'), 'No se pudo cargar · ', rb); chart.append(f);
+      }
       return;
     }
     document.querySelectorAll('#analista .dash-skeleton').forEach((e) => e.classList.remove('dash-skeleton'));
-    root.classList.remove('ab-cargando');
+    root.classList.remove('ab-cargando', 'ab-error');
     const rows = res.data;
     const sum = pick(rows, 'resumen')[0];
     S.rows = rows; S.sum = sum;
@@ -943,7 +983,11 @@
     const wrap = el('div', 'ab-pbar-w'); wrap.append(t);
     // celular: los dos numeros grandes arriba de la barra fina (en la compu quedan ocultos y los numeros van dentro de la barra)
     const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
-    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu, wrap);
+    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu);
+    if (base !== null) {   // cuanto se aparta la suba de "lo normal" (la misma marca que se ve en la barra)
+      const dp = u0 - Math.round(base), pts = el('div', 'ab-pbar-pts', `${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} pts vs. lo normal`); pts.dataset.k = 'pts'; box.append(pts);
+    }
+    box.append(wrap);
     if (base !== null) {
       const m = Math.max(0, Math.min(100, base)), l = el('span', `ab-pbar-l${m < 14 ? ' ini' : m > 86 ? ' fin' : ''}`, 'normal');
       const k = el('i', 'ab-pbar-m'); k.style.left = l.style.left = `${m}%`; wrap.append(k, l);
@@ -1030,15 +1074,16 @@
     return { vz, fo, ve, conCiclo: !!fo && fo.f !== 'neutral' };
   }
   // heroe del celular: rotulo ("Bitcoin · BTC/USDT") y el mismo veredicto que #rs-dir, con su clase (sube/baja); en la compu esta oculto
-  function heroPintar(ve) {
+  function heroPintar(ve, sub) {
     const k = document.getElementById('hero-k'), v = document.getElementById('hero-verd'); if (!k || !v) return;
     const t = (document.getElementById('act-chip-t') || {}).textContent || '', i = t.indexOf('·'), nom = i >= 0 ? t.slice(i + 1).trim() : '';
     k.textContent = `${nom ? `${nom} · ` : ''}${MON()}/USDT`;
     if (ve !== undefined) { v.className = `ab-hero-verd ${ve ? ve.cls : ''}`.trim(); v.textContent = ve ? ve.label : ''; }
+    if (sub !== undefined) { const s = document.getElementById('hero-sub'); if (s) s.textContent = sub || ''; }
   }
   { const ct = document.getElementById('act-chip-t'); if (ct && 'MutationObserver' in window) new MutationObserver(() => heroPintar()).observe(ct, { childList: true, characterData: true, subtree: true }); }
   function drawRespuesta(rows, sum, c) {
-    const sec = document.getElementById('respuesta'); sec.hidden = !c; if (!c) { heroPintar(null); return; }
+    const sec = document.getElementById('respuesta'); sec.hidden = !c; if (!c) { heroPintar(null, ''); return; }
     const plazo = CE_PLAZO[c.tf];
     document.documentElement.classList.toggle('ab-plazo-largo', /^1 (semana|mes)$/.test(S.plazo));   // el ciclo, en la vista simple, solo a 1 semana o 1 mes
     document.getElementById('rs-t').textContent = plazo ? `En ${plazoTxt(plazo)}` : `Velas de ${TF_TXT[c.tf] || c.tf}`;
@@ -1048,7 +1093,9 @@
     const { vz, fo, ve, conCiclo } = resultadoFinal(rows, c);
     const dw = document.getElementById('rs-dir'); dw.className = `ab-rs-dir ${ve.cls}`.trim();
     dw.dataset.corto = ve.corto; dw.textContent = ve.label;
-    heroPintar(ve);
+    // debajo del veredicto: el plazo y la probabilidad de ese veredicto (la misma de la tarjeta; sin direccion no hay cifra)
+    const hp = vz.p && okv(vz.up) && plazo && (vz.dir === 'sube' || vz.dir === 'baja') ? Math.round(vz.dir === 'baja' ? 100 - num(vz.up) : num(vz.up)) : null;
+    heroPintar(ve, hp === null ? '' : `${plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase())} · ${hp} %`);
     const sb = document.getElementById('rs-sub'); sb.textContent = ve.sub; sb.hidden = !ve.sub;
     const pr = document.getElementById('rs-prob');
     pr.textContent = conCiclo && vz.p && okv(vz.up) ? `${plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase())}: ▲${Math.round(num(vz.up))}% / ▼${100 - Math.round(num(vz.up))}%` : '';   // sin ciclo, la barra partida ya dice sube/baja
@@ -1524,8 +1571,15 @@
         es.forEach((e) => vis.set(e.target, e.isIntersecting));
         const q = [...mapa.keys()].filter((e) => vis.get(e)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
         if (q) marcar(mapa.get(q));
+        extremos();
       }, { rootMargin: '-45% 0px -50% 0px' });
       mapa.forEach((_, e) => io.observe(e));
+      // los extremos mandan: arriba de todo es "Resumen" (el gráfico ya cruza el centro) y al final de la página, "Análisis"
+      function extremos() {
+        const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+        if (scrollY < 80) marcar('resumen'); else if (fin) marcar('analisis');
+      }
+      let er = 0; addEventListener('scroll', () => { if (!er) er = requestAnimationFrame(() => { er = 0; extremos(); }); }, { passive: true });
     }
     // el punto de Alertas copia al de la campana
     const nb = $('nt-badge'), tb = $('tab-badge');
@@ -2766,7 +2820,8 @@
     const todas = rel.concat(resto).slice(0, 12);
     document.getElementById('qp-news-n').textContent = todas.length ? `${todas.length}` : '';
     const nota = (n) => {
-      const a = el('a', 'ab-qp-n'); a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      let ok = false; try { const pr = new URL(n.url).protocol; ok = pr === 'https:' || pr === 'http:'; } catch (e) { /* url rota: sin enlace */ }   // nunca javascript: ni data:
+      const a = el(ok ? 'a' : 'span', 'ab-qp-n'); if (ok) { a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       const pt = el('i', `ab-qp-pt${n.sesgo === 'alcista' ? ' up' : n.sesgo === 'bajista' ? ' dn' : ''}`);
       a.title = `${n.titulo} — ${n.tema}${n.sesgo === 'alcista' ? ` · ▲ buena para ${MON()}` : n.sesgo === 'bajista' ? ` · ▼ mala para ${MON()}` : ''}`;
       a.append(pt, el('b', '', n.titulo), el('small', '', `${n.fuente}${n.medios > 1 ? ` +${n.medios - 1}` : ''} · ${haceTxt(n.t)}`));
@@ -3092,11 +3147,13 @@
 
   // ---------- plazos ----------
   function drawPlazos(rows) {
-    const nav = document.getElementById('plazos'), keep = nav.scrollLeft; nav.replaceChildren();
+    const nav = document.getElementById('plazos'), keep = nav.scrollLeft;
+    const foco = nav.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.plazo : null;   // el redibujo no le saca el foco a quien navega con teclado
+    nav.replaceChildren();
     pick(rows, 'plazo').forEach((p) => {
       const head = pick(rows, 'explicacion').find((e) => e.plazo === p.plazo && e.tipo === 'titular');
       const bias = head ? head.sesgo : 'neutral', pu = num(p.primero_arriba);
-      const b = el('button', 'ab-plazo ab-' + bias); b.type = 'button'; b.setAttribute('aria-pressed', String(p.plazo === S.plazo));
+      const b = el('button', 'ab-plazo ab-' + bias); b.type = 'button'; b.dataset.plazo = p.plazo; b.setAttribute('aria-pressed', String(p.plazo === S.plazo));
       let word = bias === 'alcista' ? `▲ Sube ${Math.round(pu)}%` : bias === 'bajista' ? `▼ Baja ${100 - Math.round(pu)}%` : '◆ Lateral';
       if (p.plazo === S.plazo) {   // el plazo elegido muestra el mismo resultado que la tarjeta de arriba (las otras filas, su corto plazo)
         const cz = pick(rows, 'central').find((x) => x.plazo === S.plazo), rf = cz ? resultadoFinal(rows, cz) : null;
@@ -3112,6 +3169,7 @@
     const on = nav.querySelector('[aria-pressed="true"]');
     if (on && S.plazoShown !== S.plazo && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 8;
     S.plazoShown = S.plazo;
+    if (foco) { const f = [...nav.children].find((x) => x.dataset.plazo === foco); if (f) f.focus({ preventScroll: true }); }
   }
 
   // ---------- que creo que va a pasar ----------
@@ -3193,7 +3251,7 @@
       later(() => { d.style.flexBasis = (100 - pu) + '%'; u.style.flexBasis = pu + '%'; });
       const mg = document.getElementById('first-mg');
       mg.textContent = `${f0(num(p.distancia))} USD para cada lado` + (num(p.factor) === 0 ? ' · sin ventaja aprendida: 50/50'
-        : p.sin_ventaja ? ' · en su repaso no le ganó a lo normal: no lo toma como predicción' : ` · ±${f0(num(p.margen_primero))} pts`);
+        : p.sin_ventaja ? ' · en su repaso no le ganó a lo normal: no lo toma como predicción' : (num(p.margen_primero) === null ? ' · pocos casos para estimar el margen' : ` · ±${f0(num(p.margen_primero))} pts`));
       mg.parentElement.title = mg.textContent;
     }
     const lo = num(p.min), hi = num(p.max), span = hi - lo || 1;
@@ -5914,7 +5972,7 @@
       try { [['e20', G.e20], ['e50', G.e50], ['e200', G.e200]].forEach(([k, se]) => { if (e[k] !== undefined) se.update({ time: t, value: e[k] }); }); } catch (er) { /* la serie puede estar vacia */ }
     }
     if (igual) Object.assign(last, { h: liveBar.h, l: liveBar.l, c: liveBar.c, v: liveBar.v }, e);
-    if (!G.hover) legend(null);
+    if (!G.hover && !G.legRaf) G.legRaf = requestAnimationFrame(() => { G.legRaf = 0; if (!G.hover) legend(null); });   // una vez por cuadro (llegan ~4 ticks por segundo)
   }
 
   function drawChart(rows, sum) {

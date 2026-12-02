@@ -6,7 +6,7 @@
   'use strict';
   // ?v= de la pagina (generar_pagina.py): el worker y sus archivos se piden con la misma version
   const VER = document.currentScript && document.currentScript.src.includes('?') ? document.currentScript.src.slice(document.currentScript.src.indexOf('?')) : '';
-  let rows = null, parcial = false;     // parcial: lo que hay en pantalla es solo el grafico adelantado (sin analisis)
+  let rows = null, parcial = false, falla = null;     // parcial: lo que hay en pantalla es solo el grafico adelantado (sin analisis)
   const fns = [];
   // el activo que se analiza (cada uno con su ultimo analisis: en memoria y guardado en el telefono para mostrarlo al toque)
   const MONEDAS = ['BTC', 'ZEC', 'SOL', 'XRP', 'BABA', 'NVDA', 'GOOGL', 'AMD', 'AAPL', 'MSFT', 'AMZN', 'SPCX', 'META', 'TSLA', 'QQQ', 'SPY', 'MSTR', 'MELI'];
@@ -50,20 +50,38 @@
   window.dash = {
     get colors() { return window.abOscuro() ? COLORES.oscuro : COLORES.claro; },
     data: () => (rows ? { status: 'ok', data: rows, columns: [], meta: [], refreshing: false }
+      : falla ? { status: 'error', error: falla, data: [], columns: [], meta: [], refreshing: false }   // sin filas y con error del worker: la pagina ofrece "Reintentar"
       : { status: 'loading', data: [], columns: [], meta: [], refreshing: false }),
     onData: (fn) => { fns.push(fn); fn(); },
-    params: () => ({}), setParams() {}, resetParams() {}, setLink() {}, refresh() {},
+    params: () => ({}), setParams() {}, resetParams() {}, setLink() {},
+    refresh() {          // "Reintentar": se limpia el error y se le pide al worker que siga con este activo (el mismo mensaje de siempre)
+      falla = null; estado('Reintentando…'); redraw();
+      aWorker({ tipo: 'seguir', sym: sym(), todos: MONEDAS });
+    },
   };
-  let t = null;
-  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(redraw, 150); });
+  let t = null, anchoPrev = window.innerWidth;
+  // Safari dispara resize al esconder la barra de direcciones (solo cambia el alto): se redibuja solo si cambio el ancho
+  window.addEventListener('resize', () => { if (window.innerWidth === anchoPrev) return; anchoPrev = window.innerWidth; clearTimeout(t); t = setTimeout(redraw, 150); });
 
+  // Pastilla de estado: no tapa toques (solo su boton), una linea, se oculta sola a los 6 s salvo error sin datos o version nueva.
+  // Los lectores de pantalla solo oyen errores y avisos (#estado-sr), no cada mensaje de progreso.
+  let ocultarT = 0, nueva = false;
   const estado = (texto, error) => {
     const el = document.getElementById('estado-app');
     if (!el) return;
+    clearTimeout(ocultarT);
+    const persistente = nueva;       // el error sin datos ya se ve en linea (con "Reintentar"): la pastilla tambien se va a los 6 s (#estado-sr lo sigue anunciando)
+    if (nueva) texto = 'Hay una versión nueva';
     el.hidden = !texto;
     el.classList.toggle('es-error', !!error);
     el.querySelector('span').textContent = texto || '';
+    const btn = document.getElementById('estado-btn');
+    if (btn) { btn.hidden = !nueva; if (nueva) btn.textContent = 'Actualizar'; }
+    const sr = document.getElementById('estado-sr');
+    if (sr) sr.textContent = texto && (error || nueva) ? texto : '';
+    if (texto && !persistente) ocultarT = setTimeout(() => { el.hidden = true; }, 6000);
   };
+  document.addEventListener('click', (e) => { if (e.target && e.target.id === 'estado-btn') location.reload(); });
 
   try { localStorage.removeItem('ab-velocidad'); } catch (e) { /* lo que guardaba la seccion Velocidad (ya no esta) */ }
 
@@ -89,7 +107,7 @@
     moneda = m;
     try { localStorage.setItem('app-moneda', m); } catch (e) { /* idem */ }
     const sel = document.getElementById('app-moneda-sel'); if (sel && sel.value !== m) sel.value = m;
-    rows = filasDe(m); parcial = false;
+    rows = filasDe(m); parcial = false; falla = null;
     if (!rows) estado(`Preparando el análisis de ${m}…`);
     else { const min = Math.round((Date.now() - (horaMoneda[m] || Date.now())) / 60000); estado(min >= 1 ? `Análisis de hace ${min} min (hecho en segundo plano) · actualizando…` : ''); }
     aWorker({ tipo: 'seguir', sym: sym() });
@@ -119,7 +137,7 @@
     if (m.sym && m.sym !== sym() && m.tipo !== 'analisis') return;
     if (m.tipo === 'analisis' && m.parcial) {                // el grafico antes que el analisis: solo si no hay nada mejor
       if (m.sym !== sym() || rows) return;
-      rows = m.rows; parcial = true;
+      rows = m.rows; parcial = true; falla = null;
       estado('Gráfico listo · preparando el análisis…');
       redraw();
       return;
@@ -135,7 +153,7 @@
       delete crudo[mon];
       porMoneda[mon] = m.rows; horaMoneda[mon] = m.guardado ? m.hora : Date.now();
       if (m.sym && m.sym !== sym()) return;                // de fondo: queda listo para cuando lo elijan
-      rows = m.rows; parcial = false;
+      rows = m.rows; parcial = false; falla = null;
       window.abAnalyses = m.numero;
       if (m.guardado) {
         const min = Math.max(1, Math.round((Date.now() - m.hora) / 60000));
@@ -145,19 +163,20 @@
     } else if (m.tipo === 'progreso' && (!rows || parcial)) {
       estado(`Preparando el primer análisis… ${m.texto}`);
     } else if (m.tipo === 'error') {
+      if (!rows || parcial) { falla = m.texto || 'error'; redraw(); }
       estado(rows && !parcial ? `No se pudo actualizar (${m.texto}). Se reintenta solo.` : `No se pudo preparar el análisis: ${m.texto}. Se reintenta solo.`, true);
     }
   }
 
   // con la app en segundo plano no se analiza: ahorra bateria y datos
-  document.addEventListener('visibilitychange', () => { aWorker(document.hidden ? { tipo: 'pausa' } : { tipo: 'seguir', sym: sym() }); if (!document.hidden) nuevaVersion(); });
+  document.addEventListener('visibilitychange', () => { aWorker(document.hidden ? { tipo: 'pausa' } : { tipo: 'seguir', sym: sym() }); if (!document.hidden) nuevaVersion(true); });
   // el iPhone deja la app "dormida" con el codigo viejo aunque haya una version nueva publicada: al volver a la app
-  // (y cada 5 min) se compara con version.txt y, si cambio, se recarga sola
-  async function nuevaVersion() {
+  // (y cada 5 min) se compara con version.txt: al volver a la app se recarga; usandola, solo se avisa ("Actualizar")
+  async function nuevaVersion(alVolver) {
     if (!window.AB_PAGINA) return;
     try {
       const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store', signal: (AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined) })).text()).trim();
-      if (/^[0-9a-f]{10}$/.test(v) && v !== window.AB_PAGINA) location.reload();
+      if (/^[0-9a-f]{10}$/.test(v) && v !== window.AB_PAGINA) { if (alVolver) location.reload(); else { nueva = true; estado(''); } }
     } catch (e) { /* sin conexion: se prueba la proxima vez */ }
   }
   setInterval(() => { if (!document.hidden) nuevaVersion(); }, 5 * 60000);
