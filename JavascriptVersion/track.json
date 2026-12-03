@@ -1,7 +1,7 @@
 {
- "actualizado": 1796282844215,
+ "actualizado": 1796300718489,
  "desde": 1794769200000,
- "hasta": 1796281200000,
+ "hasta": 1796299200000,
  "plazos": [
   {
    "plazo": "5 min",
@@ -13,7 +13,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 184
+   "laterales": 189
   },
   {
    "plazo": "15 min",
@@ -25,31 +25,31 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 184
+   "laterales": 189
   },
   {
    "plazo": "1 hora",
-   "n": 138,
-   "n_ef": 138,
-   "acierto": 48.6,
-   "n_fuerte": 55,
-   "n_ef_fuerte": 55,
-   "acierto_fuerte": 50.9,
-   "retorno_pb": 6.6,
-   "retorno_neto_pb": -3.4,
+   "n": 143,
+   "n_ef": 143,
+   "acierto": 47.6,
+   "n_fuerte": 58,
+   "n_ef_fuerte": 58,
+   "acierto_fuerte": 48.3,
+   "retorno_pb": 1.9,
+   "retorno_neto_pb": -8.1,
    "laterales": 199
   },
   {
    "plazo": "4 horas",
-   "n": 88,
-   "n_ef": 22,
-   "acierto": 55.7,
-   "n_fuerte": 30,
+   "n": 91,
+   "n_ef": 23,
+   "acierto": 53.8,
+   "n_fuerte": 33,
    "n_ef_fuerte": 8,
-   "acierto_fuerte": 60.0,
-   "retorno_pb": 16.9,
-   "retorno_neto_pb": 6.9,
-   "laterales": 246
+   "acierto_fuerte": 54.5,
+   "retorno_pb": -4.4,
+   "retorno_neto_pb": -14.4,
+   "laterales": 248
   },
   {
    "plazo": "1 día",
@@ -61,7 +61,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 314
+   "laterales": 319
   },
   {
    "plazo": "1 semana",
@@ -81,9 +81,9 @@
    "plazo": "5 min",
    "clave": "indicadores",
    "nombre": "Resumen de indicadores, al revés (4 h o menos)",
-   "n": 164,
-   "n_ef": 164,
-   "acierto": 38.4,
+   "n": 169,
+   "n_ef": 169,
+   "acierto": 39.1,
    "esperado": 53,
    "estado": "deriva"
   },
@@ -91,9 +91,9 @@
    "plazo": "5 min",
    "clave": "bollinger",
    "nombre": "Fuera de Bollinger: vuelve adentro (4 h o menos)",
-   "n": 11,
-   "n_ef": 11,
-   "acierto": 36.4,
+   "n": 13,
+   "n_ef": 13,
+   "acierto": 46.2,
    "esperado": 56,
    "estado": "pocos"
   },
@@ -101,9 +101,9 @@
    "plazo": "15 min",
    "clave": "indicadores",
    "nombre": "Resumen de indicadores, al revés (4 h o menos)",
-   "n": 167,
-   "n_ef": 167,
-   "acierto": 41.9,
+   "n": 172,
+   "n_ef": 172,
+   "acierto": 42.4,
    "esperado": 53,
    "estado": "deriva"
   },
@@ -111,9 +111,9 @@
    "plazo": "15 min",
    "clave": "bollinger",
    "nombre": "Fuera de Bollinger: vuelve adentro (4 h o menos)",
-   "n": 17,
-   "n_ef": 17,
-   "acierto": 52.9,
+   "n": 18,
+   "n_ef": 18,
+   "acierto": 55.6,
    "esperado": 56,
    "estado": "pocos"
   },
@@ -131,29 +131,29 @@
    "plazo": "1 hora",
    "clave": "indicadores",
    "nombre": "Resumen de indicadores, al revés (4 h o menos)",
-   "n": 310,
-   "n_ef": 310,
-   "acierto": 47.7,
+   "n": 315,
+   "n_ef": 315,
+   "acierto": 47.3,
    "esperado": 53,
-   "estado": "ok"
+   "estado": "flojo"
   },
   {
    "plazo": "1 hora",
    "clave": "liquidaciones",
    "nombre": "Liquidaciones, al revés",
-   "n": 277,
-   "n_ef": 277,
-   "acierto": 45.1,
+   "n": 282,
+   "n_ef": 282,
+   "acierto": 44.7,
    "esperado": 52.5,
-   "estado": "ok"
+   "estado": "deriva"
   },
   {
    "plazo": "1 hora",
    "clave": "oi",
    "nombre": "Open interest",
-   "n": 68,
-   "n_ef": 68,
-   "acierto": 55.9,
+   "n": 69,
+   "n_ef": 69,
+   "acierto": 55.1,
    "esperado": 50,
    "estado": "pocos"
   },
@@ -171,9 +171,9 @@
    "plazo": "1 hora",
    "clave": "barrida",
    "nombre": "Barrida de liquidez",
-   "n": 47,
-   "n_ef": 47,
-   "acierto": 44.7,
+   "n": 49,
+   "n_ef": 49,
+   "acierto": 42.9,
    "esperado": 53.5,
    "estado": "pocos"
   },
@@ -181,9 +181,9 @@
    "plazo": "1 hora",
    "clave": "bollinger",
    "nombre": "Fuera de Bollinger: vuelve adentro (4 h o menos)",
-   "n": 37,
-   "n_ef": 37,
-   "acierto": 54.1,
+   "n": 42,
+   "n_ef": 42,
+   "acierto": 50.0,
    "esperado": 56,
    "estado": "pocos"
   },
@@ -191,9 +191,9 @@
    "plazo": "1 hora",
    "clave": "rsi",
    "nombre": "RSI extremo: posible reversión (15 min y 1 h)",
-   "n": 33,
-   "n_ef": 33,
-   "acierto": 60.6,
+   "n": 38,
+   "n_ef": 38,
+   "acierto": 55.3,
    "esperado": 54.5,
    "estado": "pocos"
   },
@@ -231,9 +231,9 @@
    "plazo": "4 horas",
    "clave": "indicadores",
    "nombre": "Resumen de indicadores, al revés (4 h o menos)",
-   "n": 280,
-   "n_ef": 70,
-   "acierto": 54.6,
+   "n": 285,
+   "n_ef": 71,
+   "acierto": 53.7,
    "esperado": 53,
    "estado": "pocos"
   },
@@ -241,9 +241,9 @@
    "plazo": "4 horas",
    "clave": "liquidaciones",
    "nombre": "Liquidaciones, al revés",
-   "n": 274,
-   "n_ef": 68,
-   "acierto": 47.1,
+   "n": 279,
+   "n_ef": 70,
+   "acierto": 46.2,
    "esperado": 52.5,
    "estado": "pocos"
   },
@@ -251,9 +251,9 @@
    "plazo": "4 horas",
    "clave": "absorcion",
    "nombre": "Absorción en spot",
-   "n": 48,
-   "n_ef": 12,
-   "acierto": 52.1,
+   "n": 51,
+   "n_ef": 13,
+   "acierto": 49.0,
    "esperado": 50,
    "estado": "pocos"
   },
@@ -261,9 +261,9 @@
    "plazo": "4 horas",
    "clave": "barrida",
    "nombre": "Barrida de liquidez",
-   "n": 47,
+   "n": 48,
    "n_ef": 12,
-   "acierto": 53.2,
+   "acierto": 52.1,
    "esperado": 53.5,
    "estado": "pocos"
   },
@@ -271,10 +271,20 @@
    "plazo": "4 horas",
    "clave": "cuentas",
    "nombre": "Cuentas long/short",
-   "n": 38,
+   "n": 40,
    "n_ef": 10,
-   "acierto": 52.6,
+   "acierto": 50.0,
    "esperado": 50,
+   "estado": "pocos"
+  },
+  {
+   "plazo": "4 horas",
+   "clave": "bollinger",
+   "nombre": "Fuera de Bollinger: vuelve adentro (4 h o menos)",
+   "n": 21,
+   "n_ef": 5,
+   "acierto": 66.7,
+   "esperado": 56,
    "estado": "pocos"
   },
   {
@@ -289,21 +299,11 @@
   },
   {
    "plazo": "4 horas",
-   "clave": "bollinger",
-   "nombre": "Fuera de Bollinger: vuelve adentro (4 h o menos)",
-   "n": 18,
-   "n_ef": 4,
-   "acierto": 77.8,
-   "esperado": 56,
-   "estado": "pocos"
-  },
-  {
-   "plazo": "4 horas",
    "clave": "rsi",
    "nombre": "RSI extremo: posible reversión (15 min y 1 h)",
-   "n": 12,
-   "n_ef": 3,
-   "acierto": 75.0,
+   "n": 15,
+   "n_ef": 4,
+   "acierto": 60.0,
    "esperado": 54.5,
    "estado": "pocos"
   },
@@ -321,9 +321,9 @@
    "plazo": "1 día",
    "clave": "liquidaciones",
    "nombre": "Liquidaciones, al revés",
-   "n": 254,
+   "n": 259,
    "n_ef": 11,
-   "acierto": 54.7,
+   "acierto": 53.7,
    "esperado": 52.5,
    "estado": "pocos"
   },
@@ -362,14 +362,14 @@
   {
    "plazo": "1 hora",
    "puntos": "2,5 a 3,5",
-   "n": 83,
-   "acierto": 47.0
+   "n": 85,
+   "acierto": 47.1
   },
   {
    "plazo": "1 hora",
    "puntos": "3,5 o más",
-   "n": 55,
-   "acierto": 50.9
+   "n": 58,
+   "acierto": 48.3
   },
   {
    "plazo": "4 horas",
@@ -380,8 +380,8 @@
   {
    "plazo": "4 horas",
    "puntos": "3,5 o más",
-   "n": 30,
-   "acierto": 60.0
+   "n": 33,
+   "acierto": 54.5
   }
  ],
  "probabilidades": [
@@ -389,22 +389,22 @@
    "tf": "5m",
    "h": 1,
    "horizonte": "5 min",
-   "n": 1179,
-   "n_ef": 1179.0,
+   "n": 1240,
+   "n_ef": 1240.0,
    "brier": 0.2506,
-   "ventaja_50": -0.24,
-   "ventaja_normal": 0.33,
-   "n_normal": 1179,
-   "n_ef_normal": 1179.0,
+   "ventaja_50": -0.23,
+   "ventaja_normal": 0.24,
+   "n_normal": 1240,
+   "n_ef_normal": 1240.0,
    "clima_dias": 26.1,
    "logloss": 0.6943,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 1175,
+     "n": 1236,
      "prob": 49.7,
-     "real": 56.1
+     "real": 55.1
     },
     {
      "desde": 60,
@@ -419,15 +419,15 @@
    "tf": "5m",
    "h": 3,
    "horizonte": "15 min",
-   "n": 4997,
-   "n_ef": 1665.7,
+   "n": 5057,
+   "n_ef": 1685.7,
    "brier": 0.2526,
-   "ventaja_50": -1.05,
-   "ventaja_normal": 0.35,
-   "n_normal": 4997,
-   "n_ef_normal": 1665.7,
+   "ventaja_50": -1.03,
+   "ventaja_normal": 0.31,
+   "n_normal": 5057,
+   "n_ef_normal": 1685.7,
    "clima_dias": 26.1,
-   "logloss": 0.6984,
+   "logloss": 0.6983,
    "calibracion": [
     {
      "desde": 20,
@@ -439,9 +439,9 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 4917,
+     "n": 4977,
      "prob": 48.3,
-     "real": 55.6
+     "real": 55.3
     },
     {
      "desde": 60,
@@ -456,22 +456,22 @@
    "tf": "15m",
    "h": 4,
    "horizonte": "1 hora",
-   "n": 1698,
-   "n_ef": 424.5,
-   "brier": 0.2499,
-   "ventaja_50": 0.03,
-   "ventaja_normal": 0.57,
-   "n_normal": 1698,
-   "n_ef_normal": 424.5,
+   "n": 1718,
+   "n_ef": 429.5,
+   "brier": 0.25,
+   "ventaja_50": 0.0,
+   "ventaja_normal": 0.37,
+   "n_normal": 1718,
+   "n_ef_normal": 429.5,
    "clima_dias": 26.1,
-   "logloss": 0.693,
+   "logloss": 0.6931,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 1698,
+     "n": 1718,
      "prob": 50.0,
-     "real": 49.1
+     "real": 48.6
     }
    ]
   },
@@ -479,15 +479,15 @@
    "tf": "5m",
    "h": 12,
    "horizonte": "1 hora",
-   "n": 4988,
-   "n_ef": 415.7,
-   "brier": 0.2517,
-   "ventaja_50": -0.68,
-   "ventaja_normal": -0.08,
-   "n_normal": 4988,
-   "n_ef_normal": 415.7,
+   "n": 5048,
+   "n_ef": 420.7,
+   "brier": 0.2524,
+   "ventaja_50": -0.97,
+   "ventaja_normal": -0.54,
+   "n_normal": 5048,
+   "n_ef_normal": 420.7,
    "clima_dias": 26.1,
-   "logloss": 0.6966,
+   "logloss": 0.6981,
    "calibracion": [
     {
      "desde": 20,
@@ -499,16 +499,16 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 4853,
-     "prob": 49.0,
-     "real": 49.8
+     "n": 4910,
+     "prob": 49.1,
+     "real": 49.2
     },
     {
      "desde": 60,
      "hasta": 80,
-     "n": 26,
+     "n": 29,
      "prob": 62.5,
-     "real": 53.8
+     "real": 51.7
     }
    ]
   },
@@ -516,13 +516,13 @@
    "tf": "30m",
    "h": 4,
    "horizonte": "2 horas",
-   "n": 855,
-   "n_ef": 213.8,
+   "n": 865,
+   "n_ef": 216.2,
    "brier": 0.2513,
-   "ventaja_50": -0.54,
-   "ventaja_normal": 0.07,
-   "n_normal": 855,
-   "n_ef_normal": 213.8,
+   "ventaja_50": -0.53,
+   "ventaja_normal": -0.08,
+   "n_normal": 865,
+   "n_ef_normal": 216.2,
    "clima_dias": 26.1,
    "logloss": 0.6959,
    "calibracion": [
@@ -536,9 +536,9 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 842,
+     "n": 852,
      "prob": 50.5,
-     "real": 48.6
+     "real": 48.0
     },
     {
      "desde": 60,
@@ -553,15 +553,15 @@
    "tf": "15m",
    "h": 16,
    "horizonte": "4 horas",
-   "n": 1686,
-   "n_ef": 105.4,
-   "brier": 0.246,
-   "ventaja_50": 1.59,
-   "ventaja_normal": 1.07,
-   "n_normal": 1686,
-   "n_ef_normal": 105.4,
+   "n": 1706,
+   "n_ef": 106.6,
+   "brier": 0.247,
+   "ventaja_50": 1.18,
+   "ventaja_normal": 0.43,
+   "n_normal": 1706,
+   "n_ef_normal": 106.6,
    "clima_dias": 26.1,
-   "logloss": 0.6852,
+   "logloss": 0.6872,
    "calibracion": [
     {
      "desde": 20,
@@ -573,16 +573,16 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 1655,
+     "n": 1664,
      "prob": 49.8,
-     "real": 43.7
+     "real": 43.5
     },
     {
      "desde": 60,
      "hasta": 80,
-     "n": 2,
-     "prob": 61.1,
-     "real": 100.0
+     "n": 13,
+     "prob": 62.8,
+     "real": 15.4
     }
    ]
   },
@@ -590,22 +590,22 @@
    "tf": "1h",
    "h": 4,
    "horizonte": "4 horas",
-   "n": 428,
-   "n_ef": 107.0,
+   "n": 433,
+   "n_ef": 108.2,
    "brier": 0.2503,
    "ventaja_50": -0.12,
-   "ventaja_normal": -0.92,
-   "n_normal": 428,
-   "n_ef_normal": 107.0,
+   "ventaja_normal": -1.21,
+   "n_normal": 433,
+   "n_ef_normal": 108.2,
    "clima_dias": 26.1,
    "logloss": 0.6937,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 428,
+     "n": 433,
      "prob": 50.1,
-     "real": 43.0
+     "real": 42.5
     }
    ]
   },
@@ -613,15 +613,15 @@
    "tf": "30m",
    "h": 8,
    "horizonte": "4 horas",
-   "n": 203,
-   "n_ef": 25.4,
-   "brier": 0.2609,
-   "ventaja_50": -4.36,
-   "ventaja_normal": -7.73,
-   "n_normal": 203,
-   "n_ef_normal": 25.4,
+   "n": 213,
+   "n_ef": 26.6,
+   "brier": 0.2635,
+   "ventaja_50": -5.41,
+   "ventaja_normal": -9.71,
+   "n_normal": 213,
+   "n_ef_normal": 26.6,
    "clima_dias": 26.1,
-   "logloss": 0.7155,
+   "logloss": 0.7208,
    "calibracion": [
     {
      "desde": 20,
@@ -633,16 +633,16 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 174,
-     "prob": 51.0,
-     "real": 29.3
+     "n": 182,
+     "prob": 51.1,
+     "real": 28.0
     },
     {
      "desde": 60,
      "hasta": 80,
-     "n": 23,
-     "prob": 61.7,
-     "real": 30.4
+     "n": 25,
+     "prob": 61.6,
+     "real": 28.0
     }
    ],
    "pocos": true
@@ -651,15 +651,15 @@
    "tf": "30m",
    "h": 16,
    "horizonte": "8 horas",
-   "n": 843,
-   "n_ef": 52.7,
+   "n": 853,
+   "n_ef": 53.3,
    "brier": 0.2548,
-   "ventaja_50": -1.93,
-   "ventaja_normal": -3.67,
-   "n_normal": 843,
-   "n_ef_normal": 52.7,
+   "ventaja_50": -1.91,
+   "ventaja_normal": -4.0,
+   "n_normal": 853,
+   "n_ef_normal": 53.3,
    "clima_dias": 26.1,
-   "logloss": 0.7029,
+   "logloss": 0.7027,
    "calibracion": [
     {
      "desde": 20,
@@ -671,9 +671,9 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 839,
+     "n": 849,
      "prob": 50.7,
-     "real": 40.2
+     "real": 39.7
     },
     {
      "desde": 60,
@@ -689,22 +689,22 @@
    "tf": "4h",
    "h": 3,
    "horizonte": "12 horas",
-   "n": 105,
-   "n_ef": 35.0,
+   "n": 107,
+   "n_ef": 35.7,
    "brier": 0.25,
    "ventaja_50": 0.0,
-   "ventaja_normal": -1.33,
-   "n_normal": 105,
-   "n_ef_normal": 35.0,
+   "ventaja_normal": -1.82,
+   "n_normal": 107,
+   "n_ef_normal": 35.7,
    "clima_dias": 26.2,
    "logloss": 0.6931,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 105,
+     "n": 107,
      "prob": 50.0,
-     "real": 39.0
+     "real": 38.3
     }
    ],
    "pocos": true
@@ -713,22 +713,22 @@
    "tf": "1h",
    "h": 24,
    "horizonte": "1 día",
-   "n": 408,
-   "n_ef": 17.0,
-   "brier": 0.2561,
-   "ventaja_50": -2.45,
-   "ventaja_normal": 2.64,
-   "n_normal": 408,
-   "n_ef_normal": 17.0,
+   "n": 413,
+   "n_ef": 17.2,
+   "brier": 0.256,
+   "ventaja_50": -2.42,
+   "ventaja_normal": 2.15,
+   "n_normal": 413,
+   "n_ef_normal": 17.2,
    "clima_dias": 26.1,
-   "logloss": 0.7054,
+   "logloss": 0.7053,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 408,
+     "n": 413,
      "prob": 51.0,
-     "real": 43.1
+     "real": 42.6
     }
    ],
    "pocos": true
@@ -737,22 +737,22 @@
    "tf": "4h",
    "h": 6,
    "horizonte": "1 día",
-   "n": 102,
-   "n_ef": 17.0,
+   "n": 104,
+   "n_ef": 17.3,
    "brier": 0.25,
    "ventaja_50": 0.0,
-   "ventaja_normal": 3.99,
-   "n_normal": 102,
-   "n_ef_normal": 17.0,
+   "ventaja_normal": 3.18,
+   "n_normal": 104,
+   "n_ef_normal": 17.3,
    "clima_dias": 26.2,
    "logloss": 0.6931,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 102,
+     "n": 104,
      "prob": 50.0,
-     "real": 42.2
+     "real": 41.3
     }
    ],
    "pocos": true
@@ -811,23 +811,23 @@
    "tf": "5m",
    "h": 1,
    "horizonte": "5 min",
-   "n": 1179,
-   "n_ef": 1179.0,
-   "cobertura": 64.0,
-   "ancho": 0.425,
-   "winkler": 0.968,
-   "factor_80": 1.502,
+   "n": 1240,
+   "n_ef": 1240.0,
+   "cobertura": 64.3,
+   "ancho": 0.457,
+   "winkler": 1.077,
+   "factor_80": 1.498,
    "cobertura_factor": 80.0
   },
   {
    "tf": "5m",
    "h": 3,
    "horizonte": "15 min",
-   "n": 4997,
-   "n_ef": 1665.7,
+   "n": 5057,
+   "n_ef": 1685.7,
    "cobertura": 74.6,
-   "ancho": 0.725,
-   "winkler": 1.333,
+   "ancho": 0.735,
+   "winkler": 1.368,
    "factor_80": 1.165,
    "cobertura_factor": 80.0
   },
@@ -835,72 +835,72 @@
    "tf": "15m",
    "h": 4,
    "horizonte": "1 hora",
-   "n": 1698,
-   "n_ef": 424.5,
-   "cobertura": 74.1,
-   "ancho": 1.326,
-   "winkler": 2.771,
-   "factor_80": 1.19,
+   "n": 1718,
+   "n_ef": 429.5,
+   "cobertura": 73.7,
+   "ancho": 1.341,
+   "winkler": 2.893,
+   "factor_80": 1.203,
    "cobertura_factor": 80.0
   },
   {
    "tf": "5m",
    "h": 12,
    "horizonte": "1 hora",
-   "n": 4988,
-   "n_ef": 415.7,
-   "cobertura": 76.3,
-   "ancho": 1.442,
-   "winkler": 2.631,
-   "factor_80": 1.114,
+   "n": 5048,
+   "n_ef": 420.7,
+   "cobertura": 76.2,
+   "ancho": 1.463,
+   "winkler": 2.711,
+   "factor_80": 1.115,
    "cobertura_factor": 80.0
   },
   {
    "tf": "30m",
    "h": 4,
    "horizonte": "2 horas",
-   "n": 855,
-   "n_ef": 213.8,
-   "cobertura": 73.5,
-   "ancho": 1.886,
-   "winkler": 3.959,
-   "factor_80": 1.232,
-   "cobertura_factor": 80.1
+   "n": 865,
+   "n_ef": 216.2,
+   "cobertura": 72.7,
+   "ancho": 1.893,
+   "winkler": 4.259,
+   "factor_80": 1.264,
+   "cobertura_factor": 80.0
   },
   {
    "tf": "15m",
    "h": 16,
    "horizonte": "4 horas",
-   "n": 1686,
-   "n_ef": 105.4,
-   "cobertura": 78.1,
-   "ancho": 3.005,
-   "winkler": 5.064,
-   "factor_80": 1.067,
+   "n": 1706,
+   "n_ef": 106.6,
+   "cobertura": 77.1,
+   "ancho": 3.006,
+   "winkler": 5.577,
+   "factor_80": 1.11,
    "cobertura_factor": 80.0
   },
   {
    "tf": "1h",
    "h": 4,
    "horizonte": "4 horas",
-   "n": 428,
-   "n_ef": 107.0,
-   "cobertura": 75.5,
-   "ancho": 2.893,
-   "winkler": 5.173,
-   "factor_80": 1.179,
-   "cobertura_factor": 79.9
+   "n": 433,
+   "n_ef": 108.2,
+   "cobertura": 74.6,
+   "ancho": 2.888,
+   "winkler": 5.832,
+   "factor_80": 1.202,
+   "cobertura_factor": 80.1
   },
   {
    "tf": "30m",
    "h": 8,
    "horizonte": "4 horas",
-   "n": 203,
-   "n_ef": 25.4,
-   "cobertura": 70.0,
-   "ancho": 2.61,
-   "winkler": 5.907,
-   "factor_80": 1.389,
+   "n": 213,
+   "n_ef": 26.6,
+   "cobertura": 66.7,
+   "ancho": 2.607,
+   "winkler": 8.123,
+   "factor_80": 1.62,
    "cobertura_factor": 79.8,
    "pocos": true
   },
@@ -908,12 +908,12 @@
    "tf": "30m",
    "h": 16,
    "horizonte": "8 horas",
-   "n": 843,
-   "n_ef": 52.7,
-   "cobertura": 77.6,
-   "ancho": 4.207,
-   "winkler": 6.586,
-   "factor_80": 1.096,
+   "n": 853,
+   "n_ef": 53.3,
+   "cobertura": 76.7,
+   "ancho": 4.191,
+   "winkler": 7.311,
+   "factor_80": 1.118,
    "cobertura_factor": 80.1,
    "pocos": true
   },
@@ -921,25 +921,25 @@
    "tf": "4h",
    "h": 3,
    "horizonte": "12 horas",
-   "n": 105,
-   "n_ef": 35.0,
-   "cobertura": 63.8,
-   "ancho": 4.023,
-   "winkler": 8.691,
-   "factor_80": 1.549,
-   "cobertura_factor": 80.0,
+   "n": 107,
+   "n_ef": 35.7,
+   "cobertura": 62.6,
+   "ancho": 4.01,
+   "winkler": 9.928,
+   "factor_80": 1.641,
+   "cobertura_factor": 79.4,
    "pocos": true
   },
   {
    "tf": "1h",
    "h": 24,
    "horizonte": "1 día",
-   "n": 408,
-   "n_ef": 17.0,
-   "cobertura": 81.6,
-   "ancho": 7.591,
-   "winkler": 10.438,
-   "factor_80": 0.939,
+   "n": 413,
+   "n_ef": 17.2,
+   "cobertura": 80.6,
+   "ancho": 7.58,
+   "winkler": 11.085,
+   "factor_80": 0.97,
    "cobertura_factor": 80.1,
    "pocos": true
   },
@@ -947,13 +947,13 @@
    "tf": "4h",
    "h": 6,
    "horizonte": "1 día",
-   "n": 102,
-   "n_ef": 17.0,
-   "cobertura": 66.7,
-   "ancho": 5.724,
-   "winkler": 10.4,
-   "factor_80": 1.229,
-   "cobertura_factor": 80.4,
+   "n": 104,
+   "n_ef": 17.3,
+   "cobertura": 65.4,
+   "ancho": 5.697,
+   "winkler": 11.681,
+   "factor_80": 1.305,
+   "cobertura_factor": 79.8,
    "pocos": true
   },
   {
@@ -982,5 +982,1466 @@
    "cobertura_factor": 84.6,
    "pocos": true
   }
- ]
+ ],
+ "por_horizonte": {
+  "60": {
+   "minutos": 60,
+   "horizonte": "1 hora",
+   "combos": [
+    "5m|12",
+    "15m|4"
+   ],
+   "n": 6766,
+   "n_ef": 424.0,
+   "cobertura": 75.6,
+   "factor_80": 1.13,
+   "cobertura_factor": 80.0,
+   "ventaja_normal": -0.31,
+   "n_normal": 6766,
+   "n_ef_normal": 424.0
+  },
+  "240": {
+   "minutos": 240,
+   "horizonte": "4 horas",
+   "combos": [
+    "15m|16",
+    "30m|8",
+    "1h|4"
+   ],
+   "n": 2352,
+   "n_ef": 107.1,
+   "cobertura": 75.7,
+   "factor_80": 1.178,
+   "cobertura_factor": 80.0,
+   "ventaja_normal": -0.77,
+   "n_normal": 2352,
+   "n_ef_normal": 107.1
+  },
+  "1440": {
+   "minutos": 1440,
+   "horizonte": "1 día",
+   "combos": [
+    "1h|24",
+    "4h|6"
+   ],
+   "n": 517,
+   "n_ef": 17.2,
+   "cobertura": 77.6,
+   "factor_80": 1.064,
+   "cobertura_factor": 79.9,
+   "ventaja_normal": 2.35,
+   "n_normal": 517,
+   "n_ef_normal": 17.2,
+   "pocos": true
+  }
+ },
+ "toca": {
+  "5m|1": {
+   "tf": "5m",
+   "h": 1,
+   "horizonte": "5 min",
+   "n": 1240,
+   "n_ef": 1240.0,
+   "arriba": {
+    "n": 1240,
+    "prob": 52.9,
+    "real": 61.0,
+    "brier": 0.2605,
+    "brier_const": 0.2378,
+    "ventaja": -9.54,
+    "acierto": 53.6,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 26,
+      "prob": 16.7,
+      "real": 53.8
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 267,
+      "prob": 32.4,
+      "real": 57.7
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 493,
+      "prob": 50.0,
+      "real": 60.0
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 407,
+      "prob": 68.6,
+      "real": 64.6
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 47,
+      "prob": 84.3,
+      "real": 63.8
+     }
+    ]
+   },
+   "abajo": {
+    "n": 1240,
+    "prob": 54.6,
+    "real": 50.0,
+    "brier": 0.2404,
+    "brier_const": 0.25,
+    "ventaja": 3.86,
+    "acierto": 61.0,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 20,
+      "prob": 17.5,
+      "real": 20.0
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 228,
+      "prob": 31.8,
+      "real": 38.2
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 476,
+      "prob": 49.8,
+      "real": 44.1
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 468,
+      "prob": 69.1,
+      "real": 60.7
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 48,
+      "prob": 83.2,
+      "real": 72.9
+     }
+    ]
+   },
+   "primero": {
+    "n": 1178,
+    "prob": 48.4,
+    "real": 55.8,
+    "brier": 0.2108,
+    "brier_const": 0.2466,
+    "ventaja": 14.53,
+    "acierto": 42.0,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1178,
+      "prob": 48.4,
+      "real": 55.8
+     }
+    ]
+   }
+  },
+  "5m|3": {
+   "tf": "5m",
+   "h": 3,
+   "horizonte": "15 min",
+   "n": 5057,
+   "n_ef": 1685.7,
+   "arriba": {
+    "n": 5057,
+    "prob": 53.0,
+    "real": 62.7,
+    "brier": 0.2301,
+    "brier_const": 0.2339,
+    "ventaja": 1.6,
+    "acierto": 63.3,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 254,
+      "prob": 14.2,
+      "real": 32.3
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 1232,
+      "prob": 31.2,
+      "real": 47.2
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1469,
+      "prob": 50.0,
+      "real": 63.6
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1705,
+      "prob": 69.9,
+      "real": 73.9
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 397,
+      "prob": 84.2,
+      "real": 78.8
+     }
+    ]
+   },
+   "abajo": {
+    "n": 5057,
+    "prob": 55.8,
+    "real": 47.9,
+    "brier": 0.2339,
+    "brier_const": 0.2495,
+    "ventaja": 6.28,
+    "acierto": 61.5,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 179,
+      "prob": 13.6,
+      "real": 18.4
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 1081,
+      "prob": 31.4,
+      "real": 30.2
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1473,
+      "prob": 49.8,
+      "real": 41.2
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1723,
+      "prob": 70.6,
+      "real": 59.0
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 601,
+      "prob": 84.5,
+      "real": 72.7
+     }
+    ]
+   },
+   "primero": {
+    "n": 4493,
+    "prob": 48.4,
+    "real": 59.7,
+    "brier": 0.2327,
+    "brier_const": 0.2405,
+    "ventaja": 3.26,
+    "acierto": 45.7,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 13,
+      "prob": 38.3,
+      "real": 80.8
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 4477,
+      "prob": 48.4,
+      "real": 59.7
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 3,
+      "prob": 61.7,
+      "real": 66.7
+     }
+    ]
+   }
+  },
+  "15m|4": {
+   "tf": "15m",
+   "h": 4,
+   "horizonte": "1 hora",
+   "n": 1718,
+   "n_ef": 429.5,
+   "arriba": {
+    "n": 1718,
+    "prob": 71.3,
+    "real": 70.8,
+    "brier": 0.2051,
+    "brier_const": 0.2068,
+    "ventaja": 0.82,
+    "acierto": 71.0,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 12,
+      "prob": 37.5,
+      "real": 91.7
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 215,
+      "prob": 53.7,
+      "real": 57.2
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1112,
+      "prob": 70.7,
+      "real": 70.9
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 379,
+      "prob": 84.0,
+      "real": 77.6
+     }
+    ]
+   },
+   "abajo": {
+    "n": 1718,
+    "prob": 71.6,
+    "real": 68.3,
+    "brier": 0.2188,
+    "brier_const": 0.2164,
+    "ventaja": -1.1,
+    "acierto": 68.8,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 4,
+      "prob": 39.2,
+      "real": 25.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 175,
+      "prob": 54.2,
+      "real": 60.6
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1167,
+      "prob": 70.3,
+      "real": 68.0
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 372,
+      "prob": 84.1,
+      "real": 73.4
+     }
+    ]
+   },
+   "primero": {
+    "n": 1704,
+    "prob": 49.5,
+    "real": 53.7,
+    "brier": 0.2436,
+    "brier_const": 0.2486,
+    "ventaja": 2.01,
+    "acierto": 52.7,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1704,
+      "prob": 49.5,
+      "real": 53.7
+     }
+    ]
+   }
+  },
+  "5m|12": {
+   "tf": "5m",
+   "h": 12,
+   "horizonte": "1 hora",
+   "n": 5048,
+   "n_ef": 420.7,
+   "arriba": {
+    "n": 5048,
+    "prob": 68.9,
+    "real": 74.3,
+    "brier": 0.1923,
+    "brier_const": 0.1911,
+    "ventaja": -0.6,
+    "acierto": 72.9,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 1,
+      "prob": 15.7,
+      "real": 100.0
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 101,
+      "prob": 35.2,
+      "real": 52.5
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1040,
+      "prob": 52.9,
+      "real": 63.3
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 2893,
+      "prob": 70.2,
+      "real": 76.3
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 1013,
+      "prob": 85.0,
+      "real": 82.0
+     }
+    ]
+   },
+   "abajo": {
+    "n": 5048,
+    "prob": 73.6,
+    "real": 68.4,
+    "brier": 0.2161,
+    "brier_const": 0.2161,
+    "ventaja": 0.03,
+    "acierto": 68.7,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 33,
+      "prob": 33.8,
+      "real": 42.4
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 548,
+      "prob": 53.3,
+      "real": 59.3
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 2832,
+      "prob": 71.2,
+      "real": 65.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 1635,
+      "prob": 85.4,
+      "real": 76.5
+     }
+    ]
+   },
+   "primero": {
+    "n": 4991,
+    "prob": 48.5,
+    "real": 57.7,
+    "brier": 0.246,
+    "brier_const": 0.244,
+    "ventaja": -0.81,
+    "acierto": 48.0,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 21,
+      "prob": 37.1,
+      "real": 71.4
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 4966,
+      "prob": 48.5,
+      "real": 57.7
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 4,
+      "prob": 60.7,
+      "real": 25.0
+     }
+    ]
+   }
+  },
+  "30m|4": {
+   "tf": "30m",
+   "h": 4,
+   "horizonte": "2 horas",
+   "n": 865,
+   "n_ef": 216.2,
+   "arriba": {
+    "n": 865,
+    "prob": 64.4,
+    "real": 60.8,
+    "brier": 0.2263,
+    "brier_const": 0.2383,
+    "ventaja": 5.06,
+    "acierto": 61.2,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 42,
+      "prob": 36.3,
+      "real": 21.4
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 295,
+      "prob": 50.0,
+      "real": 53.9
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 353,
+      "prob": 70.0,
+      "real": 60.9
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 175,
+      "prob": 84.3,
+      "real": 81.7
+     }
+    ]
+   },
+   "abajo": {
+    "n": 865,
+    "prob": 65.3,
+    "real": 63.4,
+    "brier": 0.2389,
+    "brier_const": 0.2322,
+    "ventaja": -2.88,
+    "acierto": 63.2,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 35,
+      "prob": 37.8,
+      "real": 57.1
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 293,
+      "prob": 51.0,
+      "real": 56.3
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 372,
+      "prob": 70.3,
+      "real": 68.3
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 165,
+      "prob": 85.5,
+      "real": 66.1
+     }
+    ]
+   },
+   "primero": {
+    "n": 828,
+    "prob": 48.6,
+    "real": 48.0,
+    "brier": 0.2474,
+    "brier_const": 0.2496,
+    "ventaja": 0.87,
+    "acierto": 52.0,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 26,
+      "prob": 38.4,
+      "real": 65.4
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 802,
+      "prob": 49.0,
+      "real": 47.4
+     }
+    ]
+   }
+  },
+  "15m|16": {
+   "tf": "15m",
+   "h": 16,
+   "horizonte": "4 horas",
+   "n": 1706,
+   "n_ef": 106.6,
+   "arriba": {
+    "n": 1706,
+    "prob": 65.8,
+    "real": 64.7,
+    "brier": 0.2093,
+    "brier_const": 0.2284,
+    "ventaja": 8.35,
+    "acierto": 70.0,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 50,
+      "prob": 32.7,
+      "real": 22.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 377,
+      "prob": 52.7,
+      "real": 45.4
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1124,
+      "prob": 69.2,
+      "real": 71.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 155,
+      "prob": 84.2,
+      "real": 74.2
+     }
+    ]
+   },
+   "abajo": {
+    "n": 1706,
+    "prob": 67.9,
+    "real": 70.6,
+    "brier": 0.216,
+    "brier_const": 0.2074,
+    "ventaja": -4.14,
+    "acierto": 69.1,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 15,
+      "prob": 36.4,
+      "real": 80.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 362,
+      "prob": 54.0,
+      "real": 68.5
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 1138,
+      "prob": 70.0,
+      "real": 71.5
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 191,
+      "prob": 84.3,
+      "real": 68.6
+     }
+    ]
+   },
+   "primero": {
+    "n": 1677,
+    "prob": 47.8,
+    "real": 47.9,
+    "brier": 0.2516,
+    "brier_const": 0.2495,
+    "ventaja": -0.84,
+    "acierto": 46.8,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 30,
+      "prob": 39.0,
+      "real": 50.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 1647,
+      "prob": 48.0,
+      "real": 47.8
+     }
+    ]
+   }
+  },
+  "1h|4": {
+   "tf": "1h",
+   "h": 4,
+   "horizonte": "4 horas",
+   "n": 433,
+   "n_ef": 108.2,
+   "arriba": {
+    "n": 433,
+    "prob": 65.7,
+    "real": 62.1,
+    "brier": 0.229,
+    "brier_const": 0.2353,
+    "ventaja": 2.67,
+    "acierto": 63.5,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 119,
+      "prob": 54.1,
+      "real": 49.6
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 286,
+      "prob": 68.8,
+      "real": 66.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 28,
+      "prob": 82.7,
+      "real": 67.9
+     }
+    ]
+   },
+   "abajo": {
+    "n": 433,
+    "prob": 67.0,
+    "real": 70.9,
+    "brier": 0.2142,
+    "brier_const": 0.2063,
+    "ventaja": -3.8,
+    "acierto": 70.4,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 95,
+      "prob": 54.7,
+      "real": 67.4
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 311,
+      "prob": 69.3,
+      "real": 72.7
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 27,
+      "prob": 83.3,
+      "real": 63.0
+     }
+    ]
+   },
+   "primero": {
+    "n": 427,
+    "prob": 49.9,
+    "real": 46.5,
+    "brier": 0.2491,
+    "brier_const": 0.2488,
+    "ventaja": -0.12,
+    "acierto": 47.4,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 427,
+      "prob": 49.9,
+      "real": 46.5
+     }
+    ]
+   }
+  },
+  "30m|8": {
+   "tf": "30m",
+   "h": 8,
+   "horizonte": "4 horas",
+   "n": 213,
+   "n_ef": 26.6,
+   "arriba": {
+    "n": 213,
+    "prob": 67.4,
+    "real": 49.8,
+    "brier": 0.2588,
+    "brier_const": 0.25,
+    "ventaja": -3.54,
+    "acierto": 54.5,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 49,
+      "prob": 53.5,
+      "real": 22.4
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 147,
+      "prob": 70.5,
+      "real": 55.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 17,
+      "prob": 81.4,
+      "real": 76.5
+     }
+    ]
+   },
+   "abajo": {
+    "n": 213,
+    "prob": 68.6,
+    "real": 85.0,
+    "brier": 0.1698,
+    "brier_const": 0.1277,
+    "ventaja": -32.99,
+    "acierto": 83.1,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 36,
+      "prob": 54.8,
+      "real": 94.4
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 153,
+      "prob": 69.2,
+      "real": 84.3
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 24,
+      "prob": 85.2,
+      "real": 75.0
+     }
+    ]
+   },
+   "primero": {
+    "n": 213,
+    "prob": 45.6,
+    "real": 35.2,
+    "brier": 0.2434,
+    "brier_const": 0.2281,
+    "ventaja": -6.69,
+    "acierto": 60.6,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 27,
+      "prob": 38.2,
+      "real": 59.3
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 186,
+      "prob": 46.6,
+      "real": 31.7
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "30m|16": {
+   "tf": "30m",
+   "h": 16,
+   "horizonte": "8 horas",
+   "n": 853,
+   "n_ef": 53.3,
+   "arriba": {
+    "n": 853,
+    "prob": 68.0,
+    "real": 62.0,
+    "brier": 0.2102,
+    "brier_const": 0.2356,
+    "ventaja": 10.77,
+    "acierto": 67.2,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 6,
+      "prob": 39.0,
+      "real": 0.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 248,
+      "prob": 52.9,
+      "real": 41.1
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 434,
+      "prob": 71.0,
+      "real": 66.6
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 165,
+      "prob": 83.7,
+      "real": 83.6
+     }
+    ]
+   },
+   "abajo": {
+    "n": 853,
+    "prob": 68.3,
+    "real": 74.7,
+    "brier": 0.2119,
+    "brier_const": 0.1891,
+    "ventaja": -12.05,
+    "acierto": 70.9,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 3,
+      "prob": 39.6,
+      "real": 0.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 258,
+      "prob": 52.4,
+      "real": 76.4
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 407,
+      "prob": 71.1,
+      "real": 76.4
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 185,
+      "prob": 84.5,
+      "real": 69.7
+     }
+    ]
+   },
+   "primero": {
+    "n": 837,
+    "prob": 48.8,
+    "real": 45.2,
+    "brier": 0.2489,
+    "brier_const": 0.2477,
+    "ventaja": -0.48,
+    "acierto": 53.0,
+    "calibracion": [
+     {
+      "desde": 0,
+      "hasta": 20,
+      "n": 2,
+      "prob": 14.9,
+      "real": 100.0
+     },
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 22,
+      "prob": 36.3,
+      "real": 45.5
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 813,
+      "prob": 49.2,
+      "real": 45.0
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "4h|3": {
+   "tf": "4h",
+   "h": 3,
+   "horizonte": "12 horas",
+   "n": 107,
+   "n_ef": 35.7,
+   "arriba": {
+    "n": 107,
+    "prob": 51.9,
+    "real": 52.3,
+    "brier": 0.2624,
+    "brier_const": 0.2495,
+    "ventaja": -5.17,
+    "acierto": 47.7,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 4,
+      "prob": 38.7,
+      "real": 75.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 85,
+      "prob": 49.7,
+      "real": 51.8
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 18,
+      "prob": 65.5,
+      "real": 50.0
+     }
+    ]
+   },
+   "abajo": {
+    "n": 107,
+    "prob": 56.9,
+    "real": 78.5,
+    "brier": 0.2245,
+    "brier_const": 0.1687,
+    "ventaja": -33.02,
+    "acierto": 67.3,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 56,
+      "prob": 49.7,
+      "real": 78.6
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 51,
+      "prob": 64.9,
+      "real": 78.4
+     }
+    ]
+   },
+   "primero": {
+    "n": 106,
+    "prob": 50.0,
+    "real": 36.8,
+    "brier": 0.25,
+    "brier_const": 0.2326,
+    "ventaja": -7.5,
+    "acierto": 36.8,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 106,
+      "prob": 50.0,
+      "real": 36.8
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "1h|24": {
+   "tf": "1h",
+   "h": 24,
+   "horizonte": "1 día",
+   "n": 413,
+   "n_ef": 17.2,
+   "arriba": {
+    "n": 413,
+    "prob": 64.5,
+    "real": 55.9,
+    "brier": 0.2081,
+    "brier_const": 0.2465,
+    "ventaja": 15.57,
+    "acierto": 69.0,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 4,
+      "prob": 38.6,
+      "real": 0.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 147,
+      "prob": 50.9,
+      "real": 25.9
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 232,
+      "prob": 71.2,
+      "real": 72.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 30,
+      "prob": 82.4,
+      "real": 80.0
+     }
+    ]
+   },
+   "abajo": {
+    "n": 413,
+    "prob": 67.7,
+    "real": 81.4,
+    "brier": 0.1899,
+    "brier_const": 0.1517,
+    "ventaja": -25.17,
+    "acierto": 72.4,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 145,
+      "prob": 52.9,
+      "real": 78.6
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 169,
+      "prob": 71.1,
+      "real": 85.8
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 99,
+      "prob": 83.8,
+      "real": 77.8
+     }
+    ]
+   },
+   "primero": {
+    "n": 406,
+    "prob": 47.6,
+    "real": 36.2,
+    "brier": 0.2386,
+    "brier_const": 0.231,
+    "ventaja": -3.28,
+    "acierto": 61.1,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 8,
+      "prob": 38.8,
+      "real": 0.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 398,
+      "prob": 47.8,
+      "real": 36.9
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "4h|6": {
+   "tf": "4h",
+   "h": 6,
+   "horizonte": "1 día",
+   "n": 104,
+   "n_ef": 17.3,
+   "arriba": {
+    "n": 104,
+    "prob": 49.3,
+    "real": 52.9,
+    "brier": 0.2207,
+    "brier_const": 0.2492,
+    "ventaja": 11.43,
+    "acierto": 68.3,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 30,
+      "prob": 34.1,
+      "real": 40.0
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 50,
+      "prob": 50.0,
+      "real": 50.0
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 24,
+      "prob": 66.9,
+      "real": 75.0
+     }
+    ]
+   },
+   "abajo": {
+    "n": 104,
+    "prob": 56.7,
+    "real": 81.7,
+    "brier": 0.2422,
+    "brier_const": 0.1493,
+    "ventaja": -62.21,
+    "acierto": 56.7,
+    "calibracion": [
+     {
+      "desde": 20,
+      "hasta": 40,
+      "n": 14,
+      "prob": 34.7,
+      "real": 85.7
+     },
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 42,
+      "prob": 50.7,
+      "real": 85.7
+     },
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 42,
+      "prob": 66.6,
+      "real": 81.0
+     },
+     {
+      "desde": 80,
+      "hasta": 100,
+      "n": 6,
+      "prob": 81.1,
+      "real": 50.0
+     }
+    ]
+   },
+   "primero": {
+    "n": 103,
+    "prob": 50.0,
+    "real": 35.9,
+    "brier": 0.25,
+    "brier_const": 0.2302,
+    "ventaja": -8.61,
+    "acierto": 35.9,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 103,
+      "prob": 50.0,
+      "real": 35.9
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "1d|3": {
+   "tf": "1d",
+   "h": 3,
+   "horizonte": "3 días",
+   "n": 17,
+   "n_ef": 5.7,
+   "arriba": {
+    "n": 17,
+    "prob": 68.6,
+    "real": 52.9,
+    "brier": 0.2856,
+    "brier_const": 0.2491,
+    "ventaja": -14.62,
+    "acierto": 52.9,
+    "calibracion": [
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 17,
+      "prob": 68.6,
+      "real": 52.9
+     }
+    ]
+   },
+   "abajo": {
+    "n": 17,
+    "prob": 64.4,
+    "real": 88.2,
+    "brier": 0.1578,
+    "brier_const": 0.1038,
+    "ventaja": -52.03,
+    "acierto": 88.2,
+    "calibracion": [
+     {
+      "desde": 60,
+      "hasta": 80,
+      "n": 17,
+      "prob": 64.4,
+      "real": 88.2
+     }
+    ]
+   },
+   "primero": {
+    "n": 17,
+    "prob": 50.0,
+    "real": 35.3,
+    "brier": 0.25,
+    "brier_const": 0.2284,
+    "ventaja": -9.47,
+    "acierto": 35.3,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 17,
+      "prob": 50.0,
+      "real": 35.3
+     }
+    ]
+   },
+   "pocos": true
+  },
+  "1d|7": {
+   "tf": "1d",
+   "h": 7,
+   "horizonte": "7 días",
+   "n": 13,
+   "n_ef": 1.9,
+   "arriba": {
+    "n": 13,
+    "prob": 51.5,
+    "real": 30.8,
+    "brier": 0.2575,
+    "brier_const": 0.213,
+    "ventaja": -20.87,
+    "acierto": 15.4,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 13,
+      "prob": 51.5,
+      "real": 30.8
+     }
+    ]
+   },
+   "abajo": {
+    "n": 13,
+    "prob": 52.1,
+    "real": 84.6,
+    "brier": 0.228,
+    "brier_const": 0.1302,
+    "ventaja": -75.12,
+    "acierto": 84.6,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 13,
+      "prob": 52.1,
+      "real": 84.6
+     }
+    ]
+   },
+   "primero": {
+    "n": 13,
+    "prob": 50.1,
+    "real": 23.1,
+    "brier": 0.2489,
+    "brier_const": 0.1775,
+    "ventaja": -40.19,
+    "acierto": 23.1,
+    "calibracion": [
+     {
+      "desde": 40,
+      "hasta": 60,
+      "n": 13,
+      "prob": 50.1,
+      "real": 23.1
+     }
+    ]
+   },
+   "pocos": true
+  }
+ }
 }
