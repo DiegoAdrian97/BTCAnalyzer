@@ -25,7 +25,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
           git add JavascriptVersion/track.json 2>/dev/null || exit 0
-          git diff --cached --quiet || { git commit -qm "track.json: aciertos reales del análisis"; git pull -q --rebase; git push -q; }
+          git diff --cached --quiet || { git commit -qm "track.json: aciertos reales del análisis"; for i in 1 2 3; do git pull --rebase -q || { git rebase --abort; false; } && git push -q && break; [ $i = 3 ] && exit 1; sleep 10; done; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: medicion-central, path: central.txt }

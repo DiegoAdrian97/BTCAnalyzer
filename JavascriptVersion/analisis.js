@@ -308,7 +308,7 @@
   }
   const nivelesPerfil = (plazoRow) => { const pf = plazoRow && plazoRow.perfil; return pf ? PERFIL_NIVELES.map(([k, nombre]) => ({ nombre, precio: pf[k] })) : []; };
   const ESTIRADO = ['Indicadores ', 'Precio arriba de la banda', 'Precio debajo de la banda', 'Posible reversión', 'Posible rebote'];
-  function central(rows, price, candles, now) {
+  function central(rows, price, candles, now, moneda = 'BTC') {
     const pick = (t) => rows.filter((r) => r.tabla === t);
     const mv = pick('movimiento')[0] || null, hs = pick('horas')[0] || null, tm = pick('termometro')[0] || null;
     const liq = pick('liquidacion'), libros = pick('libro'), niveles = pick('nivel');
@@ -374,9 +374,13 @@
         const tit = rows.find((e) => e.tabla === 'explicacion' && e.plazo === nombrePlazo && e.tipo === 'titular');
         const sesgo = tit ? tit.sesgo : 'neutral';
         if (sesgo !== 'neutral') {
-          const w = p.sin_ventaja || p.factor === 0 ? 1 : 3, pu = nz(p.primero_arriba);
+          const pu = nz(p.primero_arriba);
           const txt = `Casos parecidos y aprendizaje: ${sesgo === 'alcista' ? 'sube' : 'baja'}` + (pu !== null ? ` (${roundEven(sesgo === 'alcista' ? pu : 100 - pu)}% toca primero ese lado)` : '');
-          cf('direccion', sesgo === 'alcista' ? 1 : -1, w, txt);
+          if (p.sin_ventaja || p.factor === 0) {
+            // sin ventaja medida no es una prediccion (explain() lo dice): no suma, pero se registra con su peso de siempre
+            cf('direccion', sesgo === 'alcista' ? 1 : -1, 0, txt + ' · sin ventaja medida: no suma');
+            F[F.length - 1].push(1);
+          } else cf('direccion', sesgo === 'alcista' ? 1 : -1, 3, txt);
         }
         rows.forEach((e) => {
           if (e.tabla === 'explicacion' && e.plazo === nombrePlazo && e.tipo === 'senal' && (e.sesgo === 'alcista' || e.sesgo === 'bajista')
@@ -459,18 +463,37 @@
         else if (le) cf('direccion', le, 1, `Estado del ciclo: ${ESTADO_NOMBRE[est]} (a 1 mes ${le > 0 ? 'subió 67–68% contra 55–57% normal' : 'subió solo 42–50% contra 55–57% normal'})` + (lz ? ` · termómetro: ${zl}` : ''));
         else if (lz) cf('direccion', lz, 1, `Ciclo: ${zl}`);
       }
-      // precio estirado (indicadores al reves, fuera de Bollinger, RSI extremo): dicen lo mismo, cuentan juntas (_estirado en Python)
+      // lo medido en vivo (medir_central.py): las señales que fallan en vivo pesan menos o nada (solo BTC). El peso de siempre queda de 5.º
+      // elemento (historial.anotar_central lo registra igual). Orden: primero se apagan las de m == 0 (no dividen el peso del grupo "precio
+      // estirado"), despues estirado y al final se escalan las de 0 < m < 1 sobre el peso ya resuelto. Igual que en Python
+      const parciales = [];
+      if (nombrePlazo && moneda === 'BTC') {
+        const pesos = pesosActuales();
+        F.forEach((f) => {
+          if (f[0] !== 'direccion' || f.length > 4) return;          // (los casos parecidos sin ventaja ya salen en 0)
+          const m = pesos[`${nombrePlazo}|${claveSenal(f[3])}`];
+          if (m === undefined || m >= 1) return;
+          if (m === 0) { f.push(f[2]); f[2] = 0; f[3] += ' · en vivo no está acertando: no suma'; }
+          else parciales.push([f, m]);
+        });
+      }
+      // precio estirado (indicadores al reves, fuera de Bollinger, RSI extremo): dicen lo mismo, cuentan juntas (_estirado en Python); las apagadas no cuentan
       if (!(tf === '1d' || tf === '1w' || tf === '1M')) {
         [1, -1].forEach((ld) => {
-          const g = F.filter((f) => f[0] === 'direccion' && f[1] === ld && ESTIRADO.some((x) => f[3].startsWith(x)) && (f[3].includes('suele ') || !f[3].startsWith('Indicadores ')));
+          const g = F.filter((f) => f[0] === 'direccion' && f[1] === ld && f[2] > 0 && ESTIRADO.some((x) => f[3].startsWith(x)) && (f[3].includes('suele ') || !f[3].startsWith('Indicadores ')));
           if (g.length >= 2) g.forEach((f) => { f[2] = 0.5; f[3] += ' · mismo motivo (precio estirado): cuentan juntas'; });
         });
       }
+      parciales.forEach(([f, m]) => { f.push(f[2]); f[2] = rnd(f[2] * m, 2); f[3] += ` · en vivo pesa ${roundEven(m * 100)}%`; });
       // ----- totales -----
       let fz = 0, dr = 0, aFavor = 0, enContra = 0;
       F.forEach((f) => { if (f[0] === 'fuerza') fz += f[1] * f[2]; else { dr += f[1] * f[2]; if (f[1] > 0) aFavor += f[2]; else enContra += f[2]; } });
       const fuerza = fz >= 4 ? 'alta' : fz >= 2 ? 'media' : 'baja';
-      const lado = dr >= 2.5 ? 'sube' : dr <= -2.5 ? 'baja' : 'neutral';
+      const ladoCrudo = dr >= 2.5 ? 'sube' : dr <= -2.5 ? 'baja' : 'neutral';
+      // el plazo entero no le gano a lo normal en vivo (retorno neto <= 0 con casos de sobra): no se marca direccion; la cruda se
+      // registra igual. Igual que en Python
+      const sinVen = nombrePlazo && moneda === 'BTC' ? plazosActuales()[nombrePlazo] : undefined;
+      const lado = ladoCrudo !== 'neutral' && sinVen ? 'neutral' : ladoCrudo;
       // ----- alcance y niveles -----
       // soporte y resistencia de cada temporalidad: los mas cercanos a media vela tipica (ATR) o mas; si no hay, el mas
       // lejano que haya (como central() de Python)
@@ -492,8 +515,9 @@
       if ((lado === 'sube' && enContra >= 0.6 * aFavor) || (lado === 'baja' && aFavor >= 0.6 * enContra)) R.push('Hay señales en contra casi tan fuertes: dirección poco firme');
       // el titular sale de los puntos; si la probabilidad del mismo plazo (la que muestra la pagina) dice lo contrario, avisarlo
       if (p && ok(p.sube) && ok(p.base) && ((lado === 'sube' && p.sube < p.base) || (lado === 'baja' && p.sube > p.base))) R.push(`${p.fuente_sube === 'modelo' ? 'El modelo estadístico dice' : 'Los casos parecidos dicen'} lo contrario: cierra arriba ${ar(p.sube, 0)}% (normal ${ar(p.base, 0)}%)`);
+      if (ladoCrudo !== lado) R.push(`En vivo, los puntos a ${nombrePlazo} no tuvieron ventaja (${ar(sinVen.acierto, 1)}% en ${ar(sinVen.n_ef, 0)} casos, ${ar(sinVen.retorno_neto_pb, 1)} pb netos): no marcan dirección`);
       out.push({ tabla: 'central', tf, plazo: p ? nombrePlazo : null, fuerza, fuerza_puntos: fz, prob_fuerte: nz(prob), prob_normal: nz(base),
-        direccion: lado, direccion_puntos: dr, a_favor: aFavor, en_contra: enContra, primero_arriba: p ? nz(p.primero_arriba) : null,
+        direccion: lado, direccion_cruda: ladoCrudo, direccion_silenciada: ladoCrudo !== lado, direccion_puntos: dr, a_favor: aFavor, en_contra: enContra, primero_arriba: p ? nz(p.primero_arriba) : null,
         rango_min: p ? p.min : null, rango_max: p ? p.max : null, hasta: p ? p.hora : null, obj_arriba: p ? p.obj_arriba : null, obj_abajo: p ? p.obj_abajo : null,
         toca_arriba: p ? nz(p.toca_arriba) : null, toca_abajo: p ? nz(p.toca_abajo) : null, esperado_usd: mv && corto ? mv.esperado_usd : null,
         elliott_objetivo: nz(marco.elliott_objetivo), soporte: sop, resistencia: res, invalida: inv ? inv.texto : null, riesgo: R, factores: F });
@@ -760,7 +784,8 @@
   }
 
   const NO_CLOSE = { mediana: null, p25: null, p75: null, obj_arriba: null, obj_abajo: null, distancia: null, toca_arriba: null,
-    toca_abajo: null, primero_arriba: null, primero_crudo: null, margen_primero: null, ninguno: null };
+    toca_abajo: null, primero_arriba: null, primero_crudo: null, margen_primero: null, ninguno: null,
+    toca_arriba_sin_vivo: null, toca_abajo_sin_vivo: null, primero_sin_vivo: null, toca_ajuste_vivo: false };
 
   /** Lo aprendido para predecir h velas de esta temporalidad, y los casos parecidos segun la receta aprendida. */
   function tune(tf, s, h) {
@@ -850,11 +875,151 @@
     Object.keys(info).forEach((k) => { if (info[k].factor !== null) out[k] = info[k].factor; });
     return out;
   }
-  let trackVisto = null, trackFactores = {}, trackInfo = {};
-  function actualizarTrack() {
-    if (root.TRACK !== trackVisto) { trackVisto = root.TRACK; trackInfo = infoVivo(trackVisto); trackFactores = {}; Object.keys(trackInfo).forEach((k) => { if (trackInfo[k].factor !== null) trackFactores[k] = trackInfo[k].factor; }); }
+  // Peso vivo de cada señal de direccion del central (medir_central.py -> "senales" del track): lo esperado del backtest cuenta como un
+  // previo de SEN_K casos efectivos y se mezcla con el acierto en vivo; m = cuanto de la ventaja esperada queda (0 a 1). Igual que
+  // pesos_senales de analisis_btc.py. Clave "plazo|clave"; solo las que valen menos de 1
+  const SEN_K = 100, SEN_N_MIN = 100;
+  function pesosSenales(track) {
+    const out = {}, filas = track && typeof track === 'object' && Array.isArray(track.senales) ? track.senales : [];
+    filas.forEach((r) => {
+      if (!r || typeof r !== 'object' || !r.plazo || !r.clave) return;
+      const esp = fin(r.esperado), ac = fin(r.acierto), n = fin(r.n_ef);
+      let m;
+      if (r.estado === 'deriva') m = 0;
+      else if (esp !== null && esp > 50) {
+        if (ac === null || n === null) return;
+        m = Math.min(1, Math.max(0, ((esp * SEN_K + ac * n) / (SEN_K + n) - 50) / (esp - 50)));
+      } else m = n !== null && ac !== null && n >= SEN_N_MIN && ac < 50 ? 0 : 1;
+      if (r.estado !== 'deriva' && (n === null || n < SEN_N_MIN)) m = 1;   // con menos de SEN_N_MIN casos efectivos no se ajusta (salvo deriva)
+      m = rnd(m, 2);
+      if (m < 1) out[`${r.plazo}|${r.clave}`] = m;
+    });
+    return out;
   }
+  /** {plazo: {acierto, n_ef, retorno_neto_pb}} de los plazos que en vivo, con VIVO_N_VENTAJA casos efectivos o mas, no dieron retorno
+   *  neto positivo: ahi no se marca direccion. Igual que plazos_sin_ventaja de analisis_btc.py */
+  function plazosSinVentaja(track) {
+    const out = {}, filas = track && typeof track === 'object' && Array.isArray(track.plazos) ? track.plazos : [];
+    filas.forEach((r) => {
+      if (!r || typeof r !== 'object' || !r.plazo) return;
+      const n = fin(r.n_ef), neto = fin(r.retorno_neto_pb), ac = fin(r.acierto);
+      if (n !== null && n >= VIVO_N_VENTAJA && neto !== null && neto <= 0 && ac !== null) out[r.plazo] = { acierto: ac, n_ef: n, retorno_neto_pb: neto };
+    });
+    return out;
+  }
+  // "Que toca primero" recalibrado con lo medido en vivo (medir_vivo.py -> "toca" de track.json): por tramo de la calibracion, lo que dijo el
+  // modelo (prob) contra lo que paso (real), suavizado hacia la identidad con un previo de TOCA_K casos efectivos. Igual que toca_vivo,
+  // calibrar_toca y aplicar_toca_vivo de analisis_btc.py
+  const TOCA_K = 50, TOCA_MAX = 10;
+  /** {"tf|h": {arriba, abajo, primero}}, cada serie = [[prob, real_s], ...] ordenado por prob (uno por tramo; las filas se pisan: los casos
+   *  efectivos de un tramo son n / h). Solo combinaciones sin `pocos` y con VIVO_N_EF casos efectivos o mas; sin tramos no hay ajuste. */
+  /** [[x, y, peso]] ordenado por x -> [[x, y']] con y' no decreciente (pool adjacent violators: los bloques que violan el orden se juntan con
+   *  su promedio ponderado); un punto por x original con el valor de su bloque. Igual que _isotonica de analisis_btc.py */
+  function isotonica(pts) {
+    const bl = [];
+    pts.forEach(([, y, w]) => {
+      bl.push([y * w, w, 1]);
+      while (bl.length > 1 && bl[bl.length - 2][0] / bl[bl.length - 2][1] > bl[bl.length - 1][0] / bl[bl.length - 1][1]) {
+        const u = bl.pop(), t = bl[bl.length - 1]; t[0] += u[0]; t[1] += u[1]; t[2] += u[2];
+      }
+    });
+    const out = []; let i = 0;
+    bl.forEach(([sw, w, k]) => { for (let j = 0; j < k; j++) out.push([pts[i + j][0], sw / w]); i += k; });
+    return out;
+  }
+  function tocaVivo(track) {
+    const out = {}, datos = track && typeof track === 'object' && track.toca && typeof track.toca === 'object' && !Array.isArray(track.toca) ? track.toca : {};
+    Object.values(datos).forEach((r) => {
+      if (!r || typeof r !== 'object' || r.pocos) return;
+      const ne = fin(r.n_ef), h = fin(r.h);
+      if (ne === null || ne < VIVO_N_EF || h === null || h < 1 || !Number.isInteger(h)) return;
+      const ajuste = {};
+      ['arriba', 'abajo', 'primero'].forEach((lado) => {
+        const serie = r[lado], tramos = serie && typeof serie === 'object' && Array.isArray(serie.calibracion) ? serie.calibracion : [];
+        const pts = [];
+        tramos.forEach((t) => {
+          if (!t || typeof t !== 'object') return;
+          const prob = fin(t.prob), real = fin(t.real), n = fin(t.n);
+          if (prob === null || real === null || n === null || n <= 0) return;
+          const nEf = n / h;
+          pts.push([prob, (real * nEf + prob * TOCA_K) / (nEf + TOCA_K), nEf + TOCA_K]);      // [prob, real_s, peso]
+        });
+        let q = pts;
+        if (lado === 'primero' && pts.length) {
+          // "Primero" es simetrico (arriba = 100 - abajo): cada tramo suma su espejo (100 - prob, 100 - real_s) con el mismo peso; mapa por (50, 50),
+          // solo cambia la confianza, no el lado. Los x iguales se juntan con el promedio ponderado. Igual que toca_vivo de analisis_btc.py
+          const porX = new Map();
+          pts.concat(pts.map(([x, y, w]) => [100 - x, 100 - y, w])).forEach(([x, y, w]) => { const a = porX.get(x) || [0, 0]; porX.set(x, [a[0] + y * w, a[1] + w]); });
+          q = [...porX.entries()].map(([x, [sw, w]]) => [x, sw / w, w]);
+        }
+        if (q.length) ajuste[lado] = isotonica(q.sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+      });
+      if (Object.keys(ajuste).length) out[`${String(r.tf)}|${h}`] = ajuste;
+    });
+    return out;
+  }
+  /** p (en %) llevada a lo que paso en vivo: sin pts, p; un punto, p + (real_s - prob); varios: en los extremos se desplaza como el extremo y
+   *  en el medio se interpola real_s entre los vecinos. Ajuste a +-TOCA_MAX y resultado en [1, 99]. */
+  function calibrarToca(p, pts) {
+    if (!pts || !pts.length || p === null || p === undefined) return p;
+    let v;
+    if (pts.length === 1 || p <= pts[0][0] || p >= pts[pts.length - 1][0]) {
+      const [x0, y0] = pts.length === 1 || p <= pts[0][0] ? pts[0] : pts[pts.length - 1];
+      v = p + (y0 - x0);
+    } else {
+      let i = 0;
+      while (!(p < pts[i + 1][0])) i++;
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+      v = y0 + ((y1 - y0) * (p - x0)) / (x1 - x0);
+    }
+    return rnd(Math.min(99, Math.max(1, p + Math.min(TOCA_MAX, Math.max(-TOCA_MAX, v - p)))), 1);
+  }
+  /** El `close` de targets con toca y primero recalibrados con lo medido en vivo: reemplaza toca_arriba, toca_abajo y primero_arriba y deja lo de
+   *  antes en *_sin_vivo (null si no hubo ajuste). Lo que se REGISTRA en el historial es lo `_sin_vivo` (si existe): medir_vivo sigue midiendo
+   *  lo previo al ajuste y la calibracion no oscila. */
+  function aplicarTocaVivo(tf, h, close, ajustes) {
+    const aj = (ajustes || tocaActual())[`${tf}|${h}`];
+    const out = { ...close, toca_arriba_sin_vivo: null, toca_abajo_sin_vivo: null, primero_sin_vivo: null, toca_ajuste_vivo: false };
+    if (!aj) return out;
+    [['arriba', 'toca_arriba', 'toca_arriba_sin_vivo'], ['abajo', 'toca_abajo', 'toca_abajo_sin_vivo'], ['primero', 'primero_arriba', 'primero_sin_vivo']].forEach(([lado, campo, sin]) => {
+      if (close[campo] !== null && close[campo] !== undefined && aj[lado]) { out[sin] = close[campo]; out[campo] = calibrarToca(close[campo], aj[lado]); }
+    });
+    out.toca_ajuste_vivo = true;
+    return out;
+  }
+  /** Los campos extra de una fila del historial: ta/tb/pa = toca y primero MOSTRADOS (con el ajuste en vivo, si hubo; lo que muestra "Reproducir");
+   *  ta0/tb0/pa0 = los de antes del ajuste (*_sin_vivo; sin ajuste, el mismo mostrado). medir_vivo mide los *0. Igual que extra_registro */
+  function extraRegistro(prob) {
+    const out = { m: prob.mediana, a: prob.obj_arriba, b: prob.obj_abajo, ta: prob.toca_arriba, tb: prob.toca_abajo, pa: prob.primero_arriba };
+    [['ta0', 'toca_arriba_sin_vivo', 'toca_arriba'], ['tb0', 'toca_abajo_sin_vivo', 'toca_abajo'], ['pa0', 'primero_sin_vivo', 'primero_arriba']]
+      .forEach(([c, k, mostrado]) => { out[c] = prob[k] !== null && prob[k] !== undefined ? prob[k] : prob[mostrado]; });
+    return out;
+  }
+  // La clave de cada señal, a partir de su texto. Igual que historial.clave_senal
+  const CLAVES = [['Casos parecidos', 'casos'], ['Modelo estadístico', 'modelo'], ['Indicadores', 'indicadores'], ['Precio arriba de la banda', 'bollinger'],
+    ['Precio debajo de la banda', 'bollinger'], ['Posible reversión', 'rsi'], ['Posible rebote', 'rsi'],
+    ['RSI de', 'rsi_sigue'], ['MACD de', 'macd'], ['Divergencia de CVD', 'cvd'], ['En spot se', 'absorcion'],
+    ['Barrida de liquidez', 'barrida'], ['Elliott', 'elliott'], ['Más liquidaciones', 'liquidaciones'],
+    ['Estado del ciclo:', 'estado_ciclo'], ['Ciclo:', 'ciclo'], ['Fed el ', 'fed_esperada'], ['15 min, 1 hora y 4 horas', 'coinciden'], ['Divergencia', 'divergencia'],
+    ['En el Fibonacci', 'fibonacci'], ['Arriba de la media simple', 'sma200'], ['Debajo de la media simple', 'sma200'],
+    ['Wyckoff', 'wyckoff'], ['Open interest', 'oi'], ['Long/short', 'cuentas'], ['Ruptura', 'patron'],
+    ['SuperTrend', 'supertrend'], ['Nube de Ichimoku', 'ichimoku'], ['VWAP', 'vwap'], ['OBV', 'obv'],
+    ['Chaikin', 'chaikin'], ['Parabolic SAR', 'sar']];
+  function claveSenal(texto) {
+    for (const [ini, k] of CLAVES) if (texto.startsWith(ini)) return k;
+    return texto.includes(' en ') && texto.includes('→') ? 'patron' : 'otra';
+  }
+  let trackVisto = null, trackFactores = {}, trackInfo = {}, trackPesos = {}, trackPlazos = {}, trackToca = {};
+  function actualizarTrack() {
+    if (root.TRACK !== trackVisto) {
+      trackVisto = root.TRACK; trackInfo = infoVivo(trackVisto); trackFactores = {}; Object.keys(trackInfo).forEach((k) => { if (trackInfo[k].factor !== null) trackFactores[k] = trackInfo[k].factor; });
+      trackPesos = pesosSenales(trackVisto); trackPlazos = plazosSinVentaja(trackVisto); trackToca = tocaVivo(trackVisto);
+    }
+  }
+  function pesosActuales() { actualizarTrack(); return trackPesos; }
+  function plazosActuales() { actualizarTrack(); return trackPlazos; }
   function factoresActuales() { actualizarTrack(); return trackFactores; }
+  function tocaActual() { actualizarTrack(); return trackToca; }
   /** Los campos de lo medido en vivo de una fila de plazo: cobertura_vivo (% de veces que el rango MOSTRADO quedo adentro: con factor si
    *  se aplico el ajuste, sin factor si no), cobertura_n (casos efectivos), ventaja_vivo (pts contra lo normal, puede ser negativa) y
    *  ventaja_vivo_n; null donde no hay datos. `sinVentaja` va aparte (no es de la fila). Igual que vivo_fila de analisis_btc.py */
@@ -997,7 +1162,9 @@
     let sinVentaja = L.habilidad !== undefined && L.habilidad !== null && L.habilidad <= 0;
     const whenMs = s.bars[s.bars.length - 1][0] + (h + 1) * s.tfMs;
     const when = fmtLocal(whenMs);
-    const [tg, close] = targets(s.bars, sample, price, h, when, f, L.distancia === undefined ? null : L.distancia, fit.p_primero === undefined ? null : fit.p_primero, F);
+    const [tg, close0] = targets(s.bars, sample, price, h, when, f, L.distancia === undefined ? null : L.distancia, fit.p_primero === undefined ? null : fit.p_primero, F);
+    // toca y primero con lo medido en vivo (track.json mide solo BTC)
+    const close = close0 && s.mon === 'BTC' ? aplicarTocaVivo(tf, h, close0) : close0 ? aplicarTocaVivo(tf, h, close0, {}) : null;
     const cal = calibracion(s, fit.receta, h), k = cal.k;
     const rango = rango80(tf, h, o, k, price);
     // track.json mide solo BTC: en las demas monedas no hay medicion en vivo (ni cobertura, ni ventaja, ni sin_ventaja por vivo)
@@ -1428,12 +1595,14 @@
 
     const up = main.obj_arriba, dn = main.obj_abajo, mg = main.margen_primero || 0;
     const pu = main.sin_ventaja ? null : main.primero_arriba;     // sin ventaja medida, "que toca primero" tampoco es una prediccion
+    // el lado lo decide "primero" SIN el ajuste en vivo (si lo hubo): lo medido cambia la confianza que se muestra, no la direccion
+    const pd = main.primero_sin_vivo === null || main.primero_sin_vivo === undefined ? pu : main.primero_sin_vivo;
     const nUp = signals.filter((s) => s[1] === 'alcista').length, nDn = signals.length - nUp;
     let bias, head;
-    if (pu !== null && pu - 50 > Math.max(5, mg)) {
+    if (pu !== null && pd - 50 > Math.max(5, mg)) {
       bias = 'alcista';
       head = `Hasta las ${hh} h, es más probable que BTC suba a ${ap(up)} (${ar(pu)}%) antes que baje a ${ap(dn)}.`;
-    } else if (pu !== null && 50 - pu > Math.max(5, mg)) {
+    } else if (pu !== null && 50 - pd > Math.max(5, mg)) {
       bias = 'bajista';
       head = `Hasta las ${hh} h, es más probable que BTC baje a ${ap(dn)} (${ar(100 - pu)}%) antes que suba a ${ap(up)}.`;
     } else {
@@ -1547,8 +1716,9 @@
       const rsi = Ind.rsi(closes);
       const [ml, ms, mh] = Ind.macd(closes);
       const warmup = Math.min(200, Math.floor(bars.length / 3));
-      const feats = Apr.rasgos(bars, tfMin, e50, e200, rsi, mh);
-      const X = Apr.continuos(bars, tfMin, e50, e200, rsi, mh, partial);
+      const atr = Ind.atrDe(bars), boll = Ind.bollinger(closes);     // una vez para los dos (atrDe: el mismo ATR que usan ict y zigzag)
+      const feats = Apr.rasgos(bars, tfMin, e50, e200, rsi, mh, atr, boll);
+      const X = Apr.continuos(bars, tfMin, e50, e200, rsi, mh, partial, atr, boll);
       const base = [];
       for (let j = warmup; j < bars.length - 1 - Math.max(...horizons); j++) base.push(j);
       series[tf] = { bars, closes, base, tfMs, tfMin, days, closed: candles[tf], feats, combo: Apr.combos(feats), X, warmup,
@@ -1582,7 +1752,7 @@
         aplicarModelo(prob, tf, h, v1h);
         rows.push({ tabla: 'probabilidad', ...prob });
         tg.forEach((t) => rows.push({ tabla: 'objetivo', tf, horizonte: prob.horizonte, hora: prob.hora, ...t }));
-        entries.push([bars[i][0] + tfMs, tf, h, closes[i], prob.sube, prob.min_crudo, prob.max_crudo, { m: prob.mediana, a: prob.obj_arriba, b: prob.obj_abajo, ta: prob.toca_arriba, tb: prob.toca_abajo, pa: prob.primero_arriba }]);
+        entries.push([bars[i][0] + tfMs, tf, h, closes[i], prob.sube, prob.min_crudo, prob.max_crudo, extraRegistro(prob)]);
       });
 
       // escenarios y cono del futuro: la pagina ya no los dibuja (SIN_FUTURO); la app los pide sin escenarios y se ahorra
@@ -1613,7 +1783,7 @@
       tg.forEach((t) => rows.push({ tabla: 'objetivo_plazo', plazo: name, ...t }));
       if (!entries.some((e) => e[1] === tf && e[2] === h)) {
         const s = series[tf];
-        entries.push([s.bars[s.bars.length - 1][0] + s.tfMs, tf, h, s.closes[s.closes.length - 1], prob.sube, prob.min_crudo, prob.max_crudo, { m: prob.mediana, a: prob.obj_arriba, b: prob.obj_abajo, ta: prob.toca_arriba, tb: prob.toca_abajo, pa: prob.primero_arriba }]);
+        entries.push([s.bars[s.bars.length - 1][0] + s.tfMs, tf, h, s.closes[s.closes.length - 1], prob.sube, prob.min_crudo, prob.max_crudo, extraRegistro(prob)]);
       }
     });
     // rango de "1 día" mezclado con el DVOL (solo BTC; va ANTES de la coherencia para que 1 semana siga >= 1 día)
@@ -1743,7 +1913,7 @@
     PLAZOS.forEach((spec) => explain(rows, price, spec).forEach((e) => explanation.push(e)));
     explanation.forEach((e) => rows.push(e));
     if (input.flujoRaw) { const f = Ind.flujoSenales(input.flujoRaw.perp, input.flujoRaw.spot, now); if (f) rows.push({ tabla: 'flujo', ...f }); }
-    central(rows, price, candles, now).forEach((e) => rows.push(e));
+    central(rows, price, candles, now, input.moneda || 'BTC').forEach((e) => rows.push(e));
     // al registro (para "Reproducir"): lo que decia del movimiento fuerte de la proxima hora. Fuerte = el rango de la
     // hora siguiente pasa el doble del normal (umbral u, en %). Mismo objeto que ya quedo en el registro: solo se completa
     { const c1 = rows.find((r) => r.tabla === 'central' && r.plazo === '1 hora'), mv = rows.find((r) => r.tabla === 'movimiento');
@@ -1757,7 +1927,7 @@
     return { rows, log };
   }
 
-  const Analisis = { ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -28,11 +28,15 @@ CARPETA = "historial/BTC"
 SUBIR_CADA = 1800                     # s entre dos subidas (48 commits por dia en la rama, como mucho)
 DIAS_EN_MEMORIA = 3
 COLUMNAS = ["t", "h", "precio", "sube", "min", "max", "mediana", "obj_arriba", "obj_abajo", "toca_arriba", "toca_abajo",
-            "primero_arriba", "fuerte", "prob_fuerte", "prob_normal", "umbral_fuerte"]
+            "primero_arriba", "fuerte", "prob_fuerte", "prob_normal", "umbral_fuerte",
+            "toca_arriba_sin_vivo", "toca_abajo_sin_vivo", "primero_sin_vivo"]
 # lo de cada prediccion que va despues del rango (las del movimiento fuerte: de la proxima hora, el mismo para todas las
 # del mismo analisis; fuerte = alta / media / baja, umbral_fuerte = % de rango de la hora que cuenta como fuerte)
 EXTRA = [("mediana", "m"), ("obj_arriba", "a"), ("obj_abajo", "b"), ("toca_arriba", "ta"), ("toca_abajo", "tb"),
-         ("primero_arriba", "pa"), ("f", "f"), ("pf", "pf"), ("pn", "pn"), ("u", "u")]
+         ("primero_arriba", "pa"), ("f", "f"), ("pf", "pf"), ("pn", "pn"), ("u", "u"),
+         ("toca_arriba_sin_vivo", "ta0"), ("toca_abajo_sin_vivo", "tb0"), ("primero_sin_vivo", "pa0")]
+# toca_arriba / toca_abajo / primero_arriba son lo MOSTRADO (con el ajuste en vivo, si hubo); las tres _sin_vivo son lo de antes del
+# ajuste (o lo mismo si no hubo): medir_vivo mide estas. Van al final para no mover las columnas de antes (los CSV viejos no las tienen)
 
 _datos = {}            # (tf, dia) -> {(t, h): fila (lista de textos)}
 _sucios = set()        # (tf, dia) que cambiaron desde la ultima subida
@@ -233,6 +237,9 @@ def _traer_libro(dia):
 # historial/BTC/central/<dia>.csv:  t, plazo, precio, direccion, puntos, a_favor, en_contra, fuerza, senales, t_real
 # t = la hora redondeada (la clave); precio y t_real (ms) son del momento real del analisis (las filas viejas no tienen t_real).
 # senales = "clave:puntos;clave:puntos;..." (puntos = lado x peso; la clave sale del texto de cada señal).
+# Se registra lo CRUDO: la direccion antes de silenciar el plazo (direccion_cruda) y el peso de siempre de cada señal (5.º
+# elemento del factor, si central() la apagó o la achicó por lo medido en vivo). Si se registrara lo que se ve, lo apagado
+# dejaria de medirse (medir_central.py cuenta una señal solo si puntos != 0) y nunca podria volver a sumar.
 # medir_central.py lo lee y dice cuanto acerto cada plazo y cada señal.
 CENTRAL_COL = "t,plazo,precio,direccion,puntos,a_favor,en_contra,fuerza,senales,t_real"
 _CLAVES = (("Casos parecidos", "casos"), ("Modelo estadístico", "modelo"), ("Indicadores", "indicadores"), ("Precio arriba de la banda", "bollinger"),
@@ -272,8 +279,8 @@ def anotar_central(rows, ahora_ms=None):
             for f in c.get("factores") or []:
                 if f[0] == "direccion":
                     k = clave_senal(f[3])
-                    sen[k] = round(sen.get(k, 0) + f[1] * f[2], 2)
-            filas[(str(t), c["plazo"])] = ",".join([str(t), c["plazo"], _txt(precio), c.get("direccion") or "", _txt(c.get("direccion_puntos")),
+                    sen[k] = round(sen.get(k, 0) + f[1] * (f[4] if len(f) > 4 else f[2]), 2)
+            filas[(str(t), c["plazo"])] = ",".join([str(t), c["plazo"], _txt(precio), c.get("direccion_cruda") or c.get("direccion") or "", _txt(c.get("direccion_puntos")),
                                                     _txt(c.get("a_favor")), _txt(c.get("en_contra")), c.get("fuerza") or "",
                                                     ";".join(f"{k}:{_txt(v)}" for k, v in sorted(sen.items())), str(int(ahora_ms))])
             _sucios.add(("central", dia))

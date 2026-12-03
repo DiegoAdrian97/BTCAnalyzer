@@ -7,6 +7,7 @@ historial/BTC/central/<dia>.csv). Aca se cruza con lo que hizo el precio despues
 Con pocos dias no dice nada: sirve desde unas semanas (100 casos o mas por fila; se marca con * lo que no llega).
 Hay una fila por hora: con plazos de mas de 1 hora las filas comparten resultado, asi que se cuenta n efectivo = n / horas del plazo.
 Ademas (medir_vivo.py) baja las predicciones de historial/BTC/<tf> y mide si las probabilidades y los rangos sirven.
+La `direccion` que registra historial.py es la cruda (antes de que el analisis la apague por falta de ventaja en vivo) y las señales se registran con su peso original: asi lo apagado se sigue midiendo.
 Uso: python medir_central.py [track.json]
 """
 import json, math, os, sys, time, urllib.request
@@ -14,6 +15,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import medir_vivo
+from estadistica import z_prop
 
 REPO, RAMA = "DiegoAdrian97/BTCAnalyzer", "historial"
 CAB = {"User-Agent": "analista-btc-medicion"}
@@ -84,9 +86,7 @@ def n_ef(plazo, n):
     return n / max(1, HORAS.get(plazo, 1))
 
 
-def z_de(ok, n, ne, esp=0.5):
-    """z de la proporcion ok/n contra lo esperado (esp), con el error calculado sobre los casos efectivos ne."""
-    return (ok / n - esp) / math.sqrt(0.25 / ne) if n else 0.0
+z_de = z_prop     # z_de(ok, n, ne, esp=0.5): proporcion ok/n contra esp, error sobre los casos efectivos ne (estadistica.py)
 
 
 def evaluar(F, P, ahora):
@@ -166,7 +166,8 @@ def main():
 def escribir(ruta, F, por, sen, plata, cal, vivo=None, extra=None):
     """track.json: lo que muestra la pagina (aciertos reales) y la deriva de cada señal contra lo medido (mediciones.json)."""
     try:
-        M = json.load(open(os.path.join(os.path.dirname(ruta), "mediciones.json")))["senales"]
+        with open(os.path.join(os.path.dirname(ruta), "mediciones.json"), encoding="utf-8") as f:
+            M = json.load(f)["senales"]
     except Exception:
         M = {}
     pl = []
@@ -191,7 +192,9 @@ def escribir(ruta, F, por, sen, plata, cal, vivo=None, extra=None):
     probs, rangos = vivo or ([], [])
     out["probabilidades"], out["rangos"] = probs, rangos
     out.update({k: v for k, v in (extra or {}).items() if v})     # por_horizonte, toca
-    json.dump(out, open(ruta, "w"), ensure_ascii=False, indent=1)
+    with open(ruta + ".tmp", "w", encoding="utf-8") as f:       # atomico: un corte a mitad no deja un track.json cortado
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    os.replace(ruta + ".tmp", ruta)
     print(f"\n{ruta}: {len(pl)} plazos, {len(se)} señales; en deriva: {[x['clave'] + ' (' + x['plazo'] + ')' for x in se if x['estado'] == 'deriva'] or 'ninguna'}")
 
 

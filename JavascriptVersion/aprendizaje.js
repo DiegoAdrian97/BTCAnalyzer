@@ -60,11 +60,12 @@
     return `Refuerza sus probabilidades al ${Math.trunc(f * 100)}%: venían tímidas`;
   }
 
-  /** Los rasgos de cada vela (enteros) o null mientras arrancan los indicadores. */
-  function rasgos(bars, tfMin, e50, e200, rsi, mh) {
+  /** Los rasgos de cada vela (enteros) o null mientras arrancan los indicadores. atr0 y boll0 (= Ind.bollinger(c)): opcionales, para no
+   *  recalcularlos si quien llama ya los tiene. */
+  function rasgos(bars, tfMin, e50, e200, rsi, mh, atr0 = null, boll0 = null) {
     const n = bars.length, c = bars.map((b) => b[4]);
-    const atr = Ind.atrW(bars.map((b) => b[2]), bars.map((b) => b[3]), c);
-    const [mid, bu, bl] = Ind.bollinger(c);
+    const atr = atr0 || Ind.atrW(bars.map((b) => b[2]), bars.map((b) => b[3]), c);
+    const [mid, bu, bl] = boll0 || Ind.bollinger(c);
     const look = Math.max(1, Math.floor(1440 / tfMin));
     const vol = new Array(n).fill(null);
     let acc = 0;
@@ -87,12 +88,13 @@
 
   const corte = (x, a = 4) => (x < -a ? -a : x > a ? a : x);
 
-  /** Lo que mira el modelo en cada vela: 20 numeros chicos (o null mientras arrancan los indicadores). */
-  function continuos(bars, tfMin, e50, e200, rsi, mh, parcial = false) {
+  /** Lo que mira el modelo en cada vela: 20 numeros chicos (o null mientras arrancan los indicadores). parcial: la ultima vela todavia no
+   *  cerro: su volumen y su rango (los dos crecen con el tiempo de la vela) van neutros. atr0 y boll0: opcionales, como en rasgos. */
+  function continuos(bars, tfMin, e50, e200, rsi, mh, parcial = false, atr0 = null, boll0 = null) {
     const n = bars.length;
     const o = bars.map((b) => b[1]), h = bars.map((b) => b[2]), l = bars.map((b) => b[3]), c = bars.map((b) => b[4]), v = bars.map((b) => b[5]);
-    const atr = Ind.atrW(h, l, c);
-    const [mid, bu] = Ind.bollinger(c);
+    const atr = atr0 || Ind.atrW(h, l, c);
+    const [mid, bu] = boll0 || Ind.bollinger(c);
     const look = Math.max(1, Math.floor(1440 / tfMin));
     let raiz = 1;
     while ((raiz + 1) * (raiz + 1) <= look) raiz += 1;
@@ -122,7 +124,7 @@
         bu[i] > mid[i] ? corte((c[i] - mid[i]) / (bu[i] - mid[i])) : 0,
         avgA > 0 ? corte(a / avgA - 1) : 0,
         (parcial && i === n - 1) || avgV <= 0 ? 0 : corte(v[i] / avgV - 1, 3),
-        corte(rango / a - 1),
+        parcial && i === n - 1 ? 0 : corte(rango / a - 1),
         rango > 0 ? ((c[i] - l[i]) / rango - 0.5) * 2 : 0,
         corte((c[i] - o[i]) / a)];
       for (let k = 0; k < 6; k++) x.push(franja === k ? 1 : 0);

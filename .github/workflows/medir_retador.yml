@@ -25,4 +25,4 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
           git add resultados/ JavascriptVersion/modelo_direccion.json 2>/dev/null || exit 0
-          git diff --cached --quiet || { git commit -qm "resultados: laboratorio retador"; git pull -q --rebase; git push -q; }
+          git diff --cached --quiet || { git commit -qm "resultados: laboratorio retador"; for i in 1 2 3; do git pull --rebase -q || { git rebase --abort; false; } && git push -q && break; [ $i = 3 ] && exit 1; sleep 10; done; }

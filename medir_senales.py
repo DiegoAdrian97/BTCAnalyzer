@@ -16,6 +16,7 @@ import math
 from collections import defaultdict
 
 import indicadores as ind
+from estadistica import z_prop
 import medir_nuevo as mn
 
 CORTE = mn.CORTE
@@ -77,8 +78,7 @@ def senales(win):
     return out
 
 
-def z_de(ok, n):
-    return (ok / n - 0.5) / math.sqrt(0.25 / n) if n else 0.0
+z_de = z_prop     # z de la proporcion contra 0,5 (estadistica.py)
 
 
 def main():

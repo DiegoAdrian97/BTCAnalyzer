@@ -10,6 +10,7 @@ import csv, io, json, math, os, time, urllib.request, zipfile
 from datetime import date
 
 import indicadores as ind
+from estadistica import z_prop
 
 CABEZAS = {"User-Agent": "analista-btc-medicion"}
 DIR = os.path.join("datos_medicion", "flujo")
@@ -45,8 +46,7 @@ def serie(base):
     return out
 
 
-def z_de(ok, n):
-    return (ok / n - 0.5) / math.sqrt(0.25 / n) if n else 0.0
+z_de = z_prop     # z de la proporcion contra 0,5 (estadistica.py)
 
 
 def ind_perfil(bars, nb=24):

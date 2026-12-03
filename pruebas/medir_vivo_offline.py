@@ -143,7 +143,23 @@ f = mv.leer(csv, "30m")
 chequear("leer: filas validas", len(f), 1)
 chequear("leer: campos", (f[0]["tf"], f[0]["h"], f[0]["sube"], f[0]["min"], f[0]["max"]), ("30m", 2, 55.2, 99.0, 102.0))
 chequear("leer: mediana", (f[0]["mediana"]), 100.6)
-chequear("horizonte 30m x2", mv.horizonte_txt("30m", 2), "1 hora")
+# toca: se mide lo de ANTES del ajuste en vivo (columnas *_sin_vivo -> ta0/tb0/pa0); sin ellas (filas viejas), lo mostrado (ta/tb/pa)
+csv_t = ("t,h,precio,sube,min,max,mediana,obj_arriba,obj_abajo,toca_arriba,toca_abajo,primero_arriba,fuerte,prob_fuerte,prob_normal,umbral_fuerte,"
+         "toca_arriba_sin_vivo,toca_abajo_sin_vivo,primero_sin_vivo\n"
+         "1700000000000,12,100,50,95,105,100,110,90,60,40,70,,,,,50,30,55\n"        # nueva: mostrado 60/40/70, sin ajuste 50/30/55
+         "1700003600000,12,100,50,95,105,100,110,90,31.5,28,55.5\n")                  # vieja: sin las columnas nuevas
+ft = mv.leer(csv_t, "5m")
+chequear("leer toca: columnas nuevas", [(r["ta"], r["tb"], r["pa"], r["ta0"], r["tb0"], r["pa0"]) for r in ft],
+         [(60.0, 40.0, 70.0, 50.0, 30.0, 55.0), (31.5, 28.0, 55.5, None, None, None)])
+tt = ft[0]["t"]
+Kt = {tt + i * V: (111.0, 95.0) for i in range(12)}                        # toca arriba (sin tocar abajo) desde la primera vela
+Kt.update({ft[1]["t"] + i * V: (111.0, 95.0) for i in range(12)})
+et = mv.evaluar_toca(ft, Kt, ft[1]["t"] + 12 * V)["5m|12"]
+chequear("evaluar_toca: usa las *0 si existen y si no lo mostrado (prob media arriba, abajo, primero)",
+         (et["arriba"]["prob"], et["abajo"]["prob"], et["primero"]["prob"]), (40.8, 29.0, 55.2))
+chequear("evaluar_toca: la calibracion de arriba sale de 50 (la *0) y 31,5 (fila vieja), no de 60",
+         sorted(c["prob"] for c in et["arriba"]["calibracion"]), [31.5, 50.0])
+chequear("horizonte 30m x2",mv.horizonte_txt("30m", 2), "1 hora")
 chequear("horizonte 1d x7", mv.horizonte_txt("1d", 7), "7 días")
 
 if fallas:

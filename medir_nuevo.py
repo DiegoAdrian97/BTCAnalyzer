@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 
 import noticias
+from estadistica import z_prop
 
 CAB = {"User-Agent": "analista-btc-medicion"}
 DIR = os.path.join("datos_medicion", "nuevo")
@@ -112,8 +113,7 @@ def calendario():
     return out
 
 
-def z_de(ok, n):
-    return (ok / n - 0.5) / math.sqrt(0.25 / n) if n else 0.0
+z_de = z_prop     # z de la proporcion contra 0,5 (estadistica.py)
 
 
 def linea(nombre, eventos, resultado, horizontes):

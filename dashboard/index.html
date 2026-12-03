@@ -2571,6 +2571,7 @@
   .ab-es-peso { margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .9; }
   .ab-es-res { margin: 0; font-size: 13px; line-height: 1.4; color: var(--t2-ink); cursor: help; } .ab-es-res b { font-weight: 650; }
   .ab-es-nota { margin: 0; font-size: 12px; line-height: 1.4; color: var(--t2-mute); }
+  .ab-apag { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--t2-mute); }
   .ab-s-aviso { margin: 0; flex-basis: 100%; font-size: 12.5px; font-weight: 600; color: var(--hero-warn); }
   /* escritorio con la vista completa: el grafico acompaña (queda a la vista debajo de la barra) en vez de dejar la columna vacia */
   @media (min-width: 1000px) {
@@ -3908,10 +3909,11 @@
     if (!c) return;
     document.getElementById('ce-k').textContent = `${MON()} · ${TF_TXT[c.tf] || c.tf}${hastaTxt(c)}`;
     const lista = (punto) => {
-      const fs = c.factores.filter((f) => f[0] === punto).slice().sort((a, b) => b[2] - a[2]);
-      if (!fs.length) return null;
+      const todas = c.factores.filter((f) => f[0] === punto), fs = todas.filter((f) => !apagada(f)).sort((a, b) => b[2] - a[2]), ap = todas.filter(apagada);
+      if (!todas.length) return null;
       const d = el('details'), ul = el('ul', 'ab-ce-f');
       d.append(el('summary', '', `${punto === 'fuerza' ? 'Qué pesa en el movimiento' : 'Por qué'} (${fs.length} ${fs.length === 1 ? 'señal' : 'señales'})`), ul);
+      if (ap.length) d.append(apagadasLinea(ap));
       fs.forEach(([, lado, peso, txt]) => { const li = el('li', punto === 'fuerza' ? (lado > 0 ? 'fuerte' : '') : lado > 0 ? 'sube' : 'baja'); li.append(el('span', '', txt), el('i', '', `${lado > 0 ? '+' : '−'}${String(peso).replace('.', ',')}`)); ul.append(li); });
       return d;
     };
@@ -4290,6 +4292,13 @@
     let cal = pick(src, 'calendario'); if (!cal.length) cal = pick(src, 'evento').map((e) => ({ ...e, importancia: 3 }));
     return cal.map((e) => ({ ...e, t: num(e.t), fed: FED.test(e.original || '') })).filter((e) => e.t > now && calFuerte(e)).sort((a, b) => a.t - b.t)[0] || null;
   }
+  // las señales de direccion que central() apago (peso 0) porque en vivo no estan acertando (o sin ventaja medida): no cuentan como
+  // "suman"; van aparte, en una sola linea discreta. Se siguen registrando para medirlas (historial.anotar_central)
+  const apagada = (f) => f[0] === 'direccion' && Number(f[2]) === 0;
+  function apagadasLinea(fs) {
+    const nombres = [...new Set(fs.map((f) => corto_(porQueNombre(String(f[3]).replace(/ · (en vivo|sin ventaja medida)[^·]*$/, ''))).trim()))];
+    return nombres.length ? el('p', 'ab-apag', `No suman (sin ventaja medida): ${nombres.join(' · ')}`) : null;
+  }
   // nombre de una señal para "Por qué": el indicador que se lee al reves (a 4 h o menos suele corregir/rebotar) lleva el aviso en el
   // nombre, para que "Indicadores alcistas" no parezca una señal alcista cuando cuenta para la baja
   function porQueNombre(t) {
@@ -4307,7 +4316,7 @@
     // El resumen dice lo mismo que el veredicto del plazo; los puntos son contexto, no un segundo veredicto
     {
       const rf = resultadoFinal(rows, c), tmr = pick(rows, 'termometro')[0], conCiclo = rf.conCiclo && tmr && okv(tmr.medidor);
-      const fs = (c.factores || []).filter((f) => f[0] === 'direccion' && !(conCiclo && /^(Estado del ciclo|Ciclo):/.test(f[3]))).slice().sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]));
+      const fs0 = (c.factores || []).filter((f) => f[0] === 'direccion' && !(conCiclo && /^(Estado del ciclo|Ciclo):/.test(f[3]))), fs = fs0.filter((f) => !apagada(f)).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]));
       const pw = (x) => String(x).replace('.', ',');
       const vistos = new Set();
       const unicos = fs.map((f) => ({ lado: f[1] > 0 ? 'alcista' : 'bajista', peso: f[2], nombre: porQueNombre(f[3]), texto: f[3] }))
@@ -4327,7 +4336,7 @@
       const resumen = el('p', 'ab-es-res'); resumen.append(`${/^(5|15|30) min$|^1 hora$|^4 horas$/.test(plz) ? 'Corto plazo' : plazoCap(plz)}: `, el('b', '', `${nn(c.a_favor)} a favor de la suba · ${nn(c.en_contra)} en contra`), ` → ${dirTxt(vz.dir).toLowerCase()}`);
       const lado = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '';
       resumen.title = `Puntos de las señales de dirección (no son probabilidades). El veredicto sale de la probabilidad del plazo: ${vz.p && okv(vz.up) ? `${f0(num(vz.up))}% de cerrar arriba (lo normal: ${okv(vz.base) ? f0(num(vz.base)) : '—'}%)` : 'sin probabilidad medida'}.`;
-      const hijos = [h, resumen, g];
+      const hijos = [h, resumen, g, apagadasLinea(fs0.filter(apagada))].filter(Boolean);
       if (lado !== (vz.dir || '') && (vz.dir || lado)) hijos.push(el('p', 'ab-es-nota', 'Los puntos se inclinan para un lado, pero la probabilidad del plazo no se aparta lo bastante de lo normal: manda la probabilidad.'));
       $('es-porque').replaceChildren(...hijos);
     }
@@ -4559,11 +4568,10 @@
       if (ss.speaking || ss.pending) ss.cancel();
       if (enToque) hablar(); else setTimeout(hablar, 120);
     }
-    const hora = (ms) => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' });
     function estado() {
       const e = document.getElementById('vigilia-est'); if (!e) return;
       if (!R.on) { e.textContent = 'Pantalla prendida'; return; }
-      e.textContent = R.error ? `La voz no salió (${R.error})` : R.empezo ? 'Hablando…' : `Próxima: ${hora(R.ult + R.cada * 6e4)}`;
+      e.textContent = R.error ? `La voz no salió (${R.error})` : R.empezo ? 'Hablando…' : `Próxima: ${horaAR(R.ult + R.cada * 6e4)}`;
     }
     function anotar() {
       const rows = S.rows || [], c = rows.find((x) => x.tabla === 'central' && x.plazo === S.plazo) || {};
@@ -4881,7 +4889,7 @@
     const sec = document.getElementById('conclusion'), c = centralDe(rows || G.rows);
     if (!c || !c.direccion) { sec.hidden = true; return; }
     sec.hidden = false;
-    const fs = (c.factores || []).filter((f) => f[0] === 'direccion'), mas = fs.filter((f) => f[1] > 0).sort((a, b) => b[2] - a[2]), menos = fs.filter((f) => f[1] < 0).sort((a, b) => b[2] - a[2]);
+    const fs = (c.factores || []).filter((f) => f[0] === 'direccion'), mas = fs.filter((f) => f[1] > 0 && !apagada(f)).sort((a, b) => b[2] - a[2]), menos = fs.filter((f) => f[1] < 0 && !apagada(f)).sort((a, b) => b[2] - a[2]);
     const plz = c.plazo || S.plazo, rf0 = resultadoFinal(rows || G.rows, c), dTxt = dirTxt(rf0.vz.dir);
     const pon = (id, t, cls) => { const e = document.getElementById(id); e.textContent = t || '—'; e.className = cls || ''; };
     const rf = resultadoFinal(rows || G.rows, c);
@@ -8349,7 +8357,8 @@
       return pick(S.rows, 'vela', tf).map((r) => ({ t: num(r.t), o: num(r.o), h: num(r.h), l: num(r.l), c: num(r.c) }))
         .filter((b) => b.t >= desde - m && b.t <= hasta).sort((a, b) => a.t - b.t);
     }
-    // historial del servidor: un archivo por temporalidad y dia (UTC). Columnas: t,h,precio,sube,min,max,mediana,obj_arriba,obj_abajo,toca_arriba,toca_abajo,primero_arriba,fuerte,prob_fuerte,prob_normal,umbral_fuerte
+    // historial del servidor: un archivo por temporalidad y dia (UTC). Columnas: t,h,precio,sube,min,max,mediana,obj_arriba,obj_abajo,toca_arriba,toca_abajo,primero_arriba,fuerte,prob_fuerte,prob_normal,umbral_fuerte,toca_arriba_sin_vivo,toca_abajo_sin_vivo,primero_sin_vivo
+    // (toca_arriba, toca_abajo y primero_arriba son lo MOSTRADO, con el ajuste en vivo: es lo que se reproduce; las _sin_vivo las usa medir_vivo.py)
     async function historial(tf, desde, hasta) {
       if (MON() !== 'BTC') return [];
       const dias = [];

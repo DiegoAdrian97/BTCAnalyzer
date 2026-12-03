@@ -670,6 +670,13 @@ VIVO_N_VENTAJA = 100                      # casos efectivos minimos para decir q
 TF_MIN = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440}
 FACTORES_VIVOS = {}                       # {(tf, h): factor_80}
 INFO_VIVO = {}                            # {(tf, h): lo medido en vivo de esa combinacion o, si le faltan casos, de su horizonte}
+SEN_K = 100                               # casos efectivos del previo (lo esperado del backtest) al mezclar con lo medido en vivo
+SEN_N_MIN = 100                           # casos efectivos minimos para apagar una señal sin ventaja esperada
+PESOS_SENALES = {}                        # {(plazo, clave): m}: cuanto pesa en vivo cada señal de direccion (solo m < 1)
+PLAZOS_SIN_VENTAJA = {}                   # {plazo: {acierto, n_ef, retorno_neto_pb}}: plazos sin ventaja en vivo
+TOCA_K = 50                               # casos efectivos del previo (la identidad: lo que dice el modelo) al mezclar con lo medido en vivo
+TOCA_MAX = 10                             # puntos maximos que el ajuste en vivo puede mover un "toca" / "primero"
+TOCA_VIVO = {}                            # {(tf, h): {"arriba": pts, "abajo": pts, "primero": pts}}, pts = [(prob, real suavizado)]
 _TRACK_LEIDO = False
 
 
@@ -760,10 +767,150 @@ def vivo_fila(tf, h, aplicado, info=None):
     return {"cobertura_vivo": cob, "cobertura_n": n, "ventaja_vivo": i["ventaja"], "ventaja_vivo_n": i["ventaja_n"]}, i["sin_ventaja"]
 
 
+def pesos_senales(track):
+    """{(plazo, clave): m} con cuanto pesa en vivo cada señal de direccion del central (m en [0, 1]; solo las que valen menos de 1).
+    Lo medido en vivo (medir_central.py -> "senales" del track.json) se mezcla con lo esperado del backtest como un previo de
+    SEN_K casos efectivos: post = (esperado*K + acierto*n_ef) / (K + n_ef), y m = (post - 50) / (esperado - 50) (cuanto de la
+    ventaja esperada queda). Estado "deriva": 0. Si no hay ventaja esperada (<= 50 o falta), solo se apaga con SEN_N_MIN casos
+    efectivos y acierto < 50. Igual que pesosSenales de analisis.js"""
+    out = {}
+    filas = track.get("senales") if isinstance(track, dict) else None
+    for r in filas if isinstance(filas, list) else []:
+        if not isinstance(r, dict) or not r.get("plazo") or not r.get("clave"):
+            continue
+        esp, ac, n = _fin(r.get("esperado")), _fin(r.get("acierto")), _fin(r.get("n_ef"))
+        if r.get("estado") == "deriva":
+            m = 0.0
+        elif esp is not None and esp > 50:
+            if ac is None or n is None:
+                continue
+            post = (esp * SEN_K + ac * n) / (SEN_K + n)
+            m = min(1.0, max(0.0, (post - 50) / (esp - 50)))
+        else:
+            m = 0.0 if n is not None and ac is not None and n >= SEN_N_MIN and ac < 50 else 1.0
+        if r.get("estado") != "deriva" and (n is None or n < SEN_N_MIN):
+            m = 1.0                                  # con menos de SEN_N_MIN casos efectivos no se ajusta (salvo deriva, que ya implica >= 100)
+        m = round(m, 2)
+        if m < 1:
+            out[(r["plazo"], r["clave"])] = m
+    return out
+
+
+def plazos_sin_ventaja(track):
+    """{plazo: {acierto, n_ef, retorno_neto_pb}} de los plazos que en vivo, con VIVO_N_VENTAJA casos efectivos o mas, no dieron
+    retorno neto positivo (medir_central.py -> "plazos" del track.json): ahi no se marca direccion. Igual que plazosSinVentaja"""
+    out = {}
+    filas = track.get("plazos") if isinstance(track, dict) else None
+    for r in filas if isinstance(filas, list) else []:
+        if not isinstance(r, dict) or not r.get("plazo"):
+            continue
+        n, neto, ac = _fin(r.get("n_ef")), _fin(r.get("retorno_neto_pb")), _fin(r.get("acierto"))
+        if n is not None and n >= VIVO_N_VENTAJA and neto is not None and neto <= 0 and ac is not None:
+            out[r["plazo"]] = {"acierto": ac, "n_ef": n, "retorno_neto_pb": neto}
+    return out
+
+
+def _isotonica(pts):
+    """[(x, y, peso)] ordenado por x -> [(x, y')] con y' no decreciente: "pool adjacent violators" (los bloques que violan el orden se
+    juntan con su promedio ponderado). Queda un punto por x original, cada uno con el valor de su bloque. Igual que isotonica de analisis.js."""
+    bloques = []                                     # [suma de y * peso, peso, cantidad de puntos]
+    for _, y, w in pts:
+        bloques.append([y * w, w, 1])
+        while len(bloques) > 1 and bloques[-2][0] / bloques[-2][1] > bloques[-1][0] / bloques[-1][1]:
+            u = bloques.pop()
+            bloques[-1] = [bloques[-1][0] + u[0], bloques[-1][1] + u[1], bloques[-1][2] + u[2]]
+    out, i = [], 0
+    for sw, w, k in bloques:
+        out += [(pts[i + j][0], sw / w) for j in range(k)]
+        i += k
+    return out
+
+
+def toca_vivo(track):
+    """{(tf, h): {"arriba": pts, "abajo": pts, "primero": pts}} de lo medido en vivo de "que toca" (medir_vivo.evaluar_toca ->
+    "toca" del track.json). pts = [(prob, real_s)] ordenado por prob, uno por tramo de la calibracion: prob es lo que decia el
+    modelo y real_s lo que paso, suavizado hacia la identidad con un previo de TOCA_K casos efectivos (las filas se pisan: los
+    casos efectivos de un tramo son n / h). Solo combinaciones sin `pocos` y con VIVO_N_EF casos efectivos o mas; una serie
+    sin tramos no tiene ajuste. Cada serie queda no decreciente (isotonica, ponderada por n_ef + TOCA_K). "primero" es simetrico: cada tramo suma su espejo (100 - prob, 100 - real_s) con el mismo n y los
+    x iguales se promedian, asi el mapa pasa por (50, 50) y lo medido solo cambia la confianza, no el lado (la tendencia de unas
+    semanas no es un sesgo fijo). Arriba y abajo quedan como estan. Igual que tocaVivo de analisis.js."""
+    out = {}
+    datos = track.get("toca") if isinstance(track, dict) else None
+    for r in datos.values() if isinstance(datos, dict) else []:
+        if not isinstance(r, dict) or r.get("pocos"):
+            continue
+        ne, h = _fin(r.get("n_ef")), _fin(r.get("h"))
+        if ne is None or ne < VIVO_N_EF or h is None or h < 1 or h != int(h):
+            continue
+        ajuste = {}
+        for lado in ("arriba", "abajo", "primero"):
+            serie = r.get(lado)
+            tramos = serie.get("calibracion") if isinstance(serie, dict) else None
+            pts = []
+            for t in tramos if isinstance(tramos, list) else []:
+                if not isinstance(t, dict):
+                    continue
+                prob, real, n = _fin(t.get("prob")), _fin(t.get("real")), _fin(t.get("n"))
+                if prob is None or real is None or n is None or n <= 0:
+                    continue
+                n_ef = n / h
+                pts.append((prob, (real * n_ef + prob * TOCA_K) / (n_ef + TOCA_K), n_ef + TOCA_K))      # (prob, real_s, peso)
+            if lado == "primero" and pts:
+                # "Primero" es simetrico (arriba = 100 - abajo): cada tramo suma su espejo (100 - prob, 100 - real_s) con el mismo peso, asi el
+                # mapa pasa por (50, 50) y lo medido solo cambia la confianza, no el lado (una tendencia de pocas semanas no es un sesgo).
+                # Los x iguales se juntan con el promedio ponderado
+                por_x = {}
+                for x, y, w in pts + [(100.0 - x, 100.0 - y, w) for x, y, w in pts]:
+                    a_, b_ = por_x.get(x, (0.0, 0.0))
+                    por_x[x] = (a_ + y * w, b_ + w)
+                pts = [(x, sw / w, w) for x, (sw, w) in por_x.items()]
+            pts = _isotonica(sorted(pts))
+            if pts:
+                ajuste[lado] = pts
+        if ajuste:
+            out[(str(r.get("tf")), int(h))] = ajuste
+    return out
+
+
+def calibrar_toca(p, pts):
+    """La probabilidad p (en %) llevada a lo que paso en vivo: sin pts, p; con un punto, p + (real_s - prob); con varios, por debajo
+    del primero o arriba del ultimo se desplaza como el extremo y en el medio se interpola real_s entre los vecinos. El ajuste
+    queda en +-TOCA_MAX y el resultado en [1, 99]. Igual que calibrarToca de analisis.js."""
+    if not pts or p is None:
+        return p
+    if len(pts) == 1 or p <= pts[0][0] or p >= pts[-1][0]:
+        x0, y0 = pts[0] if len(pts) == 1 or p <= pts[0][0] else pts[-1]
+        v = p + (y0 - x0)
+    else:
+        i = next(k for k in range(len(pts) - 1) if p < pts[k + 1][0])
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        v = y0 + (y1 - y0) * (p - x0) / (x1 - x0)
+    return round(min(99.0, max(1.0, p + min(float(TOCA_MAX), max(-float(TOCA_MAX), v - p)))), 1)
+
+
+def aplicar_toca_vivo(tf, h, close, ajustes=None):
+    """El `close` de targets con "toca" y "primero" recalibrados con lo medido en vivo (TOCA_VIVO): reemplaza toca_arriba, toca_abajo
+    y primero_arriba y deja lo de antes en *_sin_vivo (None si no hubo ajuste). Lo que se REGISTRA en el historial es lo
+    `_sin_vivo` (si existe), para que medir_vivo siga midiendo lo previo al ajuste y la calibracion no oscile."""
+    aj = (TOCA_VIVO if ajustes is None else ajustes).get((tf, h))
+    out = {**close, "toca_arriba_sin_vivo": None, "toca_abajo_sin_vivo": None, "primero_sin_vivo": None, "toca_ajuste_vivo": False}
+    if not aj:
+        return out
+    for lado, campo, sin in (("arriba", "toca_arriba", "toca_arriba_sin_vivo"), ("abajo", "toca_abajo", "toca_abajo_sin_vivo"),
+                             ("primero", "primero_arriba", "primero_sin_vivo")):
+        if close.get(campo) is not None and aj.get(lado):
+            out[sin], out[campo] = close[campo], calibrar_toca(close[campo], aj[lado])
+    out["toca_ajuste_vivo"] = True
+    return out
+
+
 def usar_track(track):
-    global FACTORES_VIVOS, INFO_VIVO
+    global FACTORES_VIVOS, INFO_VIVO, PESOS_SENALES, PLAZOS_SIN_VENTAJA, TOCA_VIVO
     INFO_VIVO = info_vivo(track)
     FACTORES_VIVOS = {k: v["factor"] for k, v in INFO_VIVO.items() if v["factor"] is not None}
+    PESOS_SENALES = pesos_senales(track)
+    PLAZOS_SIN_VENTAJA = plazos_sin_ventaja(track)
+    TOCA_VIVO = toca_vivo(track)
 
 
 def leer_track_local():
@@ -973,6 +1120,17 @@ def rango_80(tf, h, o, k, price, factores=None):
     return out
 
 
+def extra_registro(prob):
+    """Los campos extra de una fila del historial. ta/tb/pa = "toca" y "primero" MOSTRADOS (con el ajuste en vivo, si hubo: es lo
+    que "Reproducir" muestra); ta0/tb0/pa0 = los de antes del ajuste (*_sin_vivo; si no hubo ajuste, el mismo mostrado).
+    medir_vivo mide los *0: si midiera lo ya ajustado la calibracion oscilaria."""
+    sin = {"ta0": ("toca_arriba_sin_vivo", "toca_arriba"), "tb0": ("toca_abajo_sin_vivo", "toca_abajo"), "pa0": ("primero_sin_vivo", "primero_arriba")}
+    out = {c: prob.get(k) for c, k in (("m", "mediana"), ("a", "obj_arriba"), ("b", "obj_abajo"), ("ta", "toca_arriba"), ("tb", "toca_abajo"), ("pa", "primero_arriba"))}
+    for c, (k, mostrado) in sin.items():
+        out[c] = prob[k] if prob.get(k) is not None else prob.get(mostrado)
+    return out
+
+
 def horizon_stats(tf, s, h, price, fit):
     """Todo lo que se puede decir de las proximas h velas a partir de las situaciones parecidas.
 
@@ -998,6 +1156,7 @@ def horizon_stats(tf, s, h, price, fit):
     when_ms = bars[-1][0] + (h + 1) * s["tf_ms"]
     when = datetime.fromtimestamp(when_ms / 1000, LOCAL_TZ).strftime("%d/%m %H:%M")
     tg, close = targets(bars, sample, price, h, when, f, L.get("distancia"), fit.get("p_primero"), F)
+    close = aplicar_toca_vivo(tf, h, close) if close else None      # "toca" y "primero" con lo medido en vivo
     cal = calibracion(s, fit["receta"], h)
     k = cal["k"]
     rango = rango_80(tf, h, o, k, price)
@@ -1018,7 +1177,8 @@ def horizon_stats(tf, s, h, price, fit):
              "rango_casos": cal["casos"],
              **(close or {"mediana": None, "p25": None, "p75": None, "obj_arriba": None, "obj_abajo": None,
                           "distancia": None, "toca_arriba": None, "toca_abajo": None,
-                          "primero_arriba": None, "primero_crudo": None, "margen_primero": None, "ninguno": None})}, tg)
+                          "primero_arriba": None, "primero_crudo": None, "margen_primero": None, "ninguno": None,
+                          "toca_arriba_sin_vivo": None, "toca_abajo_sin_vivo": None, "primero_sin_vivo": None, "toca_ajuste_vivo": False})}, tg)
 
 
 # ---------- contexto actual ----------
@@ -1704,11 +1864,12 @@ def _estirado(F, largo_tf):
     estirado y suele corregir. Medido (medir_conjunto.py, 25.000 momentos 2022-2026): con 1 o 2 de las tres acierta
     igual (52-54%) y contarlas como una sola mejora el acuerdo con el resto (netos >= 2: 54,7-55,7% a 4 h contra
     54,3-54,6%); las tres juntas, un poco mas (55-56% a 1 h). Por lado: 2 → suman 1 punto entre las dos; 3 → 1,5.
-    Antes sumaban 3 y alcanzaban solas para marcar direccion. Igual que estirado() en analisis.js."""
+    Antes sumaban 3 y alcanzaban solas para marcar direccion. Las señales apagadas (peso 0, en vivo no aciertan) no cuentan
+    en el grupo. Igual que estirado() en analisis.js."""
     if largo_tf:
         return
     for lado in (1, -1):
-        g = [f for f in F if f[0] == "direccion" and f[1] == lado and f[3].startswith(_ESTIRADO)
+        g = [f for f in F if f[0] == "direccion" and f[1] == lado and f[2] > 0 and f[3].startswith(_ESTIRADO)
              and ("suele " in f[3] or not f[3].startswith("Indicadores "))]
         if len(g) >= 2:
             w = 0.5
@@ -1828,10 +1989,14 @@ def central(rows, price, candles, now_ms):
             tit = next((e for e in rows if e.get("tabla") == "explicacion" and e["plazo"] == nombre_plazo and e["tipo"] == "titular"), None)
             sesgo = tit["sesgo"] if tit else "neutral"
             if sesgo != "neutral":
-                w = 1 if p.get("sin_ventaja") or p.get("factor") == 0 else 3
                 pu = p.get("primero_arriba")
                 txt = f"Casos parecidos y aprendizaje: {'sube' if sesgo == 'alcista' else 'baja'}" + (f" ({round(pu if sesgo == 'alcista' else 100 - pu)}% toca primero ese lado)" if pu is not None else "")
-                _cf(F, "direccion", 1 if sesgo == "alcista" else -1, w, txt)
+                if p.get("sin_ventaja") or p.get("factor") == 0:
+                    # sin ventaja medida no es una prediccion (explain() lo dice): no suma, pero se registra con su peso de siempre
+                    _cf(F, "direccion", 1 if sesgo == "alcista" else -1, 0, txt + " · sin ventaja medida: no suma")
+                    F[-1].append(1)
+                else:
+                    _cf(F, "direccion", 1 if sesgo == "alcista" else -1, 3, txt)
             for e in rows:
                 if e.get("tabla") == "explicacion" and e["plazo"] == nombre_plazo and e["tipo"] == "senal" and e["sesgo"] in ("alcista", "bajista") \
                         and not e["texto"].startswith(("Indicadores de", "Casos parecidos", "Modelo estadístico")):
@@ -1945,7 +2110,29 @@ def central(rows, price, candles, now_ms):
                 _cf(F, "direccion", le, 1, f"Estado del ciclo: {ESTADO_NOMBRE[est]} (a 1 mes {med})" + (f" · termómetro: {z}" if lz else ""))
             elif lz:
                 _cf(F, "direccion", lz, 1, f"Ciclo: {z}")
+        # lo medido en vivo (medir_central.py): las señales que fallan en vivo pesan menos o nada (solo BTC). El peso de
+        # siempre queda de 5.º elemento: historial.anotar_central lo registra igual, para que se siga midiendo y, si
+        # vuelve a acertar, vuelva a sumar. Orden: primero se apagan las de m == 0 (para que no dividan el peso del grupo
+        # "precio estirado"), despues _estirado, y al final se escalan las de 0 < m < 1 sobre el peso ya resuelto
+        parciales = []
+        if nombre_plazo:
+            for f in F:
+                if f[0] != "direccion" or len(f) > 4:           # (los casos parecidos sin ventaja ya salen en 0)
+                    continue
+                m = PESOS_SENALES.get((nombre_plazo, historial.clave_senal(f[3])), 1)
+                if m >= 1:
+                    continue
+                if m == 0:
+                    f.append(f[2])
+                    f[2] = 0
+                    f[3] += " · en vivo no está acertando: no suma"
+                else:
+                    parciales.append((f, m))
         _estirado(F, largo_tf)
+        for f, m in parciales:
+            f.append(f[2])                                       # el peso post-estirado
+            f[2] = round(f[2] * m, 2)
+            f[3] += f" · en vivo pesa {round(m * 100)}%"
         # ----- totales -----
         fz = sum(f[1] * f[2] for f in F if f[0] == "fuerza")
         dr = sum(f[1] * f[2] for f in F if f[0] == "direccion")
@@ -1953,6 +2140,11 @@ def central(rows, price, candles, now_ms):
         en_contra = sum(f[2] for f in F if f[0] == "direccion" and f[1] < 0)
         fuerza = "alta" if fz >= 4 else "media" if fz >= 2 else "baja"
         lado = "sube" if dr >= 2.5 else "baja" if dr <= -2.5 else "neutral"
+        # el plazo entero no le gano a lo normal en vivo (retorno neto <= 0 con casos de sobra): no se marca direccion. La cruda
+        # se registra igual (historial.anotar_central) para que se siga midiendo
+        lado_crudo, sv = lado, PLAZOS_SIN_VENTAJA.get(nombre_plazo) if nombre_plazo else None
+        if lado != "neutral" and sv:
+            lado = "neutral"
         # ----- alcance y niveles -----
         # el soporte y la resistencia de cada temporalidad: los mas cercanos que esten al menos a media vela tipica
         # (ATR) de esa temporalidad. Antes eran los mas cercanos a secas: en la semanal y la mensual quedaba un muro
@@ -1976,9 +2168,12 @@ def central(rows, price, candles, now_ms):
         # el titular sale de los puntos; si la probabilidad del mismo plazo (la que muestra la pagina) dice lo contrario, avisarlo
         if p and p.get("sube") is not None and p.get("base") is not None and ((lado == "sube" and p["sube"] < p["base"]) or (lado == "baja" and p["sube"] > p["base"])):
             R.append(f"{'El modelo estadístico dice' if p.get('fuente_sube') == 'modelo' else 'Los casos parecidos dicen'} lo contrario: cierra arriba {ar(p['sube'], 0)}% (normal {ar(p['base'], 0)}%)")
+        if lado_crudo != lado:
+            R.append(f"En vivo, los puntos a {nombre_plazo} no tuvieron ventaja ({ar(sv['acierto'], 1)}% en {ar(sv['n_ef'], 0)} casos, {ar(sv['retorno_neto_pb'], 1)} pb netos): no marcan dirección")
         out.append({"tabla": "central", "tf": tf, "plazo": nombre_plazo if p else None,
                     "fuerza": fuerza, "fuerza_puntos": fz, "prob_fuerte": prob, "prob_normal": base,
-                    "direccion": lado, "direccion_puntos": dr, "a_favor": a_favor, "en_contra": en_contra,
+                    "direccion": lado, "direccion_cruda": lado_crudo, "direccion_silenciada": lado_crudo != lado,
+                    "direccion_puntos": dr, "a_favor": a_favor, "en_contra": en_contra,
                     "primero_arriba": p.get("primero_arriba") if p else None,
                     "rango_min": p["min"] if p else None, "rango_max": p["max"] if p else None, "hasta": p["hora"] if p else None,
                     "obj_arriba": p["obj_arriba"] if p else None, "obj_abajo": p["obj_abajo"] if p else None,
@@ -2071,10 +2266,13 @@ def explain(rows, price, spec):
     n_dn = len(signals) - n_up
     if main["sin_ventaja"]:
         pu = None       # sin ventaja medida, "que toca primero" tampoco es una prediccion
-    if pu is not None and pu - 50 > max(5, mg):
+    # el lado lo decide "primero" SIN el ajuste en vivo (si lo hubo): lo medido cambia la confianza que se muestra, no la direccion
+    pd = main.get("primero_sin_vivo")
+    pd = pu if pd is None else pd
+    if pu is not None and pd - 50 > max(5, mg):
         bias = "alcista"
         head = f"Hasta las {hh} h, es más probable que BTC suba a {ap(up)} ({ar(pu)}%) antes que baje a {ap(dn)}."
-    elif pu is not None and 50 - pu > max(5, mg):
+    elif pu is not None and 50 - pd > max(5, mg):
         bias = "bajista"
         head = f"Hasta las {hh} h, es más probable que BTC baje a {ap(dn)} ({ar(100 - pu)}%) antes que suba a {ap(up)}."
     else:
@@ -2242,8 +2440,9 @@ def analyze():
         rsi = ind.rsi(closes)
         ml, ms, mh = ind.macd(closes)
         warmup = min(200, len(bars) // 3)
-        feats = apr.rasgos(bars, tf_min, e50, e200, rsi, mh)
-        X = apr.continuos(bars, tf_min, e50, e200, rsi, mh, partial)
+        atr_, boll = ind.atr_w([b[2] for b in bars], [b[3] for b in bars], closes), ind.bollinger(closes)     # una vez para los dos
+        feats = apr.rasgos(bars, tf_min, e50, e200, rsi, mh, atr_, boll)
+        X = apr.continuos(bars, tf_min, e50, e200, rsi, mh, partial, atr_, boll)
         base = range(warmup, len(bars) - 1 - max(horizons))
         series[tf] = {"bars": bars, "closes": closes, "base": list(base), "tf_ms": tf_ms, "tf_min": tf_min, "days": days,
                       "closed": candles[tf], "feats": feats, "combo": apr.combos(feats), "X": X, "warmup": warmup,
@@ -2286,7 +2485,7 @@ def analyze():
             aplicar_modelo(prob, tf, h, v1h)
             rows.append({"tabla": "probabilidad", **prob})
             rows += [{"tabla": "objetivo", "tf": tf, "horizonte": prob["horizonte"], "hora": prob["hora"], **t} for t in tg]
-            entries.append((bars[-1][0] + tf_ms, tf, h, closes[-1], prob["sube"], prob["min_crudo"], prob["max_crudo"], {c: prob.get(k) for c, k in (("m", "mediana"), ("a", "obj_arriba"), ("b", "obj_abajo"), ("ta", "toca_arriba"), ("tb", "toca_abajo"), ("pa", "primero_arriba"))}))
+            entries.append((bars[-1][0] + tf_ms, tf, h, closes[-1], prob["sube"], prob["min_crudo"], prob["max_crudo"], extra_registro(prob)))
 
         sc, cone = scenarios(bars, idxs, price, tf_ms, vol_factor(series[tf], SCENARIO_STEPS),
                              calibracion(series[tf], main_fit["receta"], SCENARIO_STEPS)["k"])
@@ -2317,7 +2516,7 @@ def analyze():
         rows += [{"tabla": "objetivo_plazo", "plazo": name, **t} for t in tg]
         if not any(e[1] == tf and e[2] == h for e in entries):
             entries.append((series[tf]["bars"][-1][0] + series[tf]["tf_ms"], tf, h, series[tf]["closes"][-1], prob["sube"],
-                            prob["min_crudo"], prob["max_crudo"], {c: prob.get(k) for c, k in (("m", "mediana"), ("a", "obj_arriba"), ("b", "obj_abajo"), ("ta", "toca_arriba"), ("tb", "toca_abajo"), ("pa", "primero_arriba"))}))
+                            prob["min_crudo"], prob["max_crudo"], extra_registro(prob)))
     # rango de "1 día" mezclado con el DVOL (solo BTC; va ANTES de la coherencia para que 1 semana siga >= 1 día)
     opc = None
     if SYMBOL.startswith("BTC"):

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
-import analisis_btc as A, aprendizaje as apr, fuerte, indicadores as ind, termometro  # noqa: E402
+import analisis_btc as A, aprendizaje as apr, fuerte, historial, indicadores as ind, termometro  # noqa: E402
 
 random.seed(7)
 
@@ -25,6 +25,11 @@ FC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fi
 ALT = [[b[0], b[1] / 50000, b[2] / 50000, b[3] / 50000, b[4] / 50000, b[5]] for b in D1]
 AHORA = D1[-1][0] + 3_600_000
 LIQ = [[AHORA - k * 41_000, "long" if k % 3 else "short", 1000 + 37.5 * k] for k in range(300)]
+
+
+def _ind_apr(bars):
+    c = [b[4] for b in bars]
+    return ind.ema(c, 50), ind.ema(c, 200), ind.rsi(c), ind.macd(c)[2]
 
 
 def entrada_apr(bars, tf_min=60):
@@ -231,6 +236,119 @@ def rango_vivo_py():
     return out
 
 
+# el central con lo medido en vivo (medir_central.py): peso vivo de cada señal (pesos_senales) y plazo sin ventaja (plazos_sin_ventaja)
+TRACK_VIVO = {"senales": [
+    {"plazo": "1 hora", "clave": "indicadores", "nombre": "Resumen de indicadores", "n": 150, "n_ef": 150.0, "acierto": 41.0, "esperado": 53.0, "estado": "deriva"},
+    {"plazo": "1 hora", "clave": "liquidaciones", "nombre": "Liquidaciones", "n": 282, "n_ef": 282.0, "acierto": 44.7, "esperado": 52.5, "estado": "deriva"},
+    {"plazo": "1 hora", "clave": "bollinger", "nombre": "Bollinger", "n": 150, "n_ef": 150.0, "acierto": 50.0, "esperado": 56.0, "estado": "ok"},
+    # con menos de SEN_N_MIN (100) casos efectivos no se ajusta, por mal que le vaya (m = 1: no entra en los pesos)
+    {"plazo": "1 hora", "clave": "macd", "nombre": "MACD", "n": 42, "n_ef": 42.0, "acierto": 30.0, "esperado": 55.0, "estado": "pocos"}],
+    "plazos": [{"plazo": "1 hora", "n": 150, "n_ef": 143.0, "acierto": 47.6, "retorno_pb": -3.1, "retorno_neto_pb": -8.1},
+               {"plazo": "4 horas", "n": 90, "n_ef": 80.0, "acierto": 45.0, "retorno_pb": -3.1, "retorno_neto_pb": -8.1}]}      # 4 horas: pocos casos, no se silencia
+
+
+def _filas_vivo(sin_ventaja=False, boll_abajo=False):
+    """Filas donde la direccion cruda de 1 hora no es neutral: casos parecidos alcistas (+3) y el precio arriba de la banda de Bollinger.
+    boll_abajo: el precio debajo de la banda (suma al mismo lado que el resumen de indicadores al reves: grupo "precio estirado")."""
+    out = []
+    for r in FC["filas"]:
+        if r["tabla"] == "explicacion" and r["plazo"] == "1 hora" and r["tipo"] == "titular":
+            r = {**r, "sesgo": "alcista"}
+        elif r["tabla"] == "indicador" and r["tf"] == "1h" and r["indicador"] == "Bandas de Bollinger %B":
+            r = {**r, "valor": -5.0 if boll_abajo else 105.0}
+        elif r["tabla"] == "plazo" and r["plazo"] == "1 hora" and sin_ventaja:
+            r = {**r, "sin_ventaja": True}
+        out.append(r)
+    return out
+
+
+def central_vivo_py():
+    filas = [_filas_vivo(), _filas_vivo(True), _filas_vivo(boll_abajo=True)]
+    cen = lambda f: A.central(f, FC["precio"], {"1h": H1, "4h": H4}, FC["ahora"])
+    A.usar_track({})
+    sin = [cen(f) for f in filas]
+    A.usar_track(TRACK_VIVO)
+    pesos = A.pesos_senales(TRACK_VIVO)
+    con = [cen(f) for f in filas]
+    A.usar_track({})
+    textos = sorted({f[3] for cs in sin + con for c in cs for f in c["factores"]})
+    # (b) los pesos de las tres señales del track de prueba
+    esperado = {("1 hora", "indicadores"): 0, ("1 hora", "liquidaciones"): 0, ("1 hora", "bollinger"): 0.40}
+    if pesos != esperado:
+        raise SystemExit(f"central_vivo: pesos_senales dio {pesos}, esperaba {esperado}")
+    # (c) la cruda de 1 hora sube; con el plazo sin ventaja en vivo, la resuelta es neutral y queda marcada
+    h1 = lambda cs: next(c for c in cs if c["plazo"] == "1 hora")
+    h4 = lambda cs: next(c for c in cs if c["plazo"] == "4 horas")
+    for k in (0,):
+        s, v = h1(sin[k]), h1(con[k])
+        if not (s["direccion"] != "neutral" and not s["direccion_silenciada"]):
+            raise SystemExit(f"central_vivo: sin track la 1 hora deberia marcar direccion ({s['direccion']})")
+        if not (v["direccion_cruda"] != "neutral" and v["direccion"] == "neutral" and v["direccion_silenciada"]):
+            raise SystemExit(f"central_vivo: con el plazo sin ventaja la 1 hora deberia quedar neutral ({v['direccion_cruda']} -> {v['direccion']})")
+        if h4(con[k])["direccion_silenciada"] or h4(con[k])["direccion"] != h4(sin[k])["direccion"]:
+            raise SystemExit("central_vivo: la de 4 horas (pocos casos) no deberia tocarse")
+    # lo apagado sigue registrado con su peso de siempre (5.º elemento) y no suma
+    f1 = [f for f in h1(con[0])["factores"] if f[0] == "direccion"]
+    for k, m in (("Indicadores", 0), ("Más liquidaciones", 0), ("Precio arriba de la banda", 0.4)):
+        f = next(f for f in f1 if f[3].startswith(k))
+        if len(f) != 5 or f[4] != 1 or f[2] != m:
+            raise SystemExit(f"central_vivo: el factor '{k}' deberia tener peso {m} y 5.º elemento 1: {f}")
+    if not any(f[3].startswith("Casos parecidos") and f[2] == 0 and f[4] == 1 for f in [f for f in h1(con[1])["factores"] if f[0] == "direccion"]):
+        raise SystemExit("central_vivo: los casos parecidos sin ventaja deberian pesar 0 (5.º elemento 1)")
+    # (5) Indicadores apagado (deriva) + Bollinger debajo de la banda (mismo lado): el apagado no divide el peso del grupo "precio estirado"
+    # (antes Bollinger quedaba en 0.5); Bollinger queda con su peso solo escalado por su m (1 * 0.4), con el peso de antes (1) de 5.º elemento
+    fb = {k: [f for f in h1(cs[2])["factores"] if f[0] == "direccion" and f[3].startswith(("Precio debajo de la banda", "Indicadores"))] for k, cs in (("sin", sin), ("con", con))}
+    if [f[2] for f in fb["sin"]] != [0.5, 0.5]:
+        raise SystemExit(f"central_vivo: sin track, Indicadores y Bollinger deberian contar juntas (0.5 c/u): {fb['sin']}")
+    ind_, bol_ = fb["con"][0], fb["con"][1]
+    if not (ind_[3].startswith("Indicadores") and ind_[2] == 0 and ind_[4] == 1 and "mismo motivo" not in ind_[3]
+            and bol_[2] == 0.4 and bol_[4] == 1 and "mismo motivo" not in bol_[3] and bol_[3].endswith("en vivo pesa 40%")):
+        raise SystemExit(f"central_vivo: Bollinger no deberia compartir peso con una señal apagada: {fb['con']}")
+    return {"sin": sin, "con": con, "pesos": sorted([p, c, m] for (p, c), m in pesos.items()),
+            "plazos": sorted([p, v["acierto"], v["n_ef"], v["retorno_neto_pb"]] for p, v in A.plazos_sin_ventaja(TRACK_VIVO).items()),
+            "vacio": [A.pesos_senales(x) for x in ({}, None, [], {"senales": "x"}, {"senales": [None, 3, {"plazo": "1 hora"}]})] + [A.plazos_sin_ventaja(x) for x in ({}, None, {"plazos": [None, {"plazo": "1 hora", "n_ef": "x"}]})],
+            "claves": {t: historial.clave_senal(t) for t in textos}}
+
+
+# "que toca" recalibrado con lo medido en vivo (medir_vivo.evaluar_toca -> "toca" del track.json): toca_vivo, calibrar_toca y su aplicacion
+def _tr(prob, real, n):
+    return {"desde": 0, "hasta": 20, "n": n, "prob": prob, "real": real}
+
+
+TRACK_TOCA = {"toca": {
+    "5m|1": {"tf": "5m", "h": 1, "n": 1240, "n_ef": 1240.0,
+             "arriba": {"n": 1240, "calibracion": [_tr(84.3, 63.8, 47), _tr(30.0, 57.7, 267), _tr(50.0, 60.0, 493)]},     # 3 tramos (desordenados)
+             "abajo": {"n": 476, "calibracion": [_tr(50.0, 44.1, 476)]},                                                  # 1 tramo
+             "primero": {"n": 2000, "calibracion": [_tr(80.0, 10.0, 1000), _tr(20.0, 60.0, 1000)]}},                     # ajuste enorme: se recorta
+    "1h|4": {"tf": "1h", "h": 4, "n_ef": 300.0, "arriba": {"n": 1200, "calibracion": [_tr(40.0, 52.0, 1200)]}, "abajo": None},   # sin serie abajo ni primero
+    "15m|4": {"tf": "15m", "h": 4, "n_ef": 400.0, "pocos": True, "arriba": {"calibracion": [_tr(40.0, 52.0, 1600)]}},          # pocos: no se aplica
+    "30m|4": {"tf": "30m", "h": 4, "n_ef": 149.9, "arriba": {"calibracion": [_tr(40.0, 52.0, 600)]}},                          # n_ef < 150: no
+    "1h|2": {"tf": "1h", "h": 2, "n_ef": 300.0, "primero": {"calibracion": [_tr(40.0, 52.0, 600)]}},                       # 1 solo tramo de "primero": con su espejo
+    # real_s con violaciones de monotonia (45 -> 25 -> 70 -> 40): la isotonica junta los bloques con su promedio ponderado
+    "1d|3": {"tf": "1d", "h": 3, "n_ef": 800.0, "arriba": {"calibracion": [_tr(20.0, 45.0, 600), _tr(40.0, 25.0, 1800), _tr(60.0, 70.0, 600), _tr(80.0, 40.0, 1200)]},
+             "abajo": {"calibracion": [_tr(10.0, 30.0, 300), _tr(50.0, 20.0, 300)]}, "primero": {"calibracion": [_tr(30.0, 20.0, 900), _tr(45.0, 60.0, 300)]}},
+    "4h|2": {"tf": "4h", "h": 2, "n_ef": 500.0, "arriba": {"calibracion": []}, "abajo": {"calibracion": [None, {"prob": "x"}, _tr(None, 5, 9)]}},
+    "x": 5, "y": None}}
+TOCA_P = [0, 10, 33.3, 50, 70, 95, 100]
+TOCA_CASOS = [("5m", 1), ("1h", 4), ("15m", 4), ("30m", 4), ("4h", 2), ("1d", 1)]
+TOCA_MAL = [{}, None, [], {"toca": "x"}, {"toca": [1]}, {"toca": {"a": {"tf": "5m", "h": "uno", "n_ef": 900}, "b": {"tf": "5m", "h": 1.5, "n_ef": 900, "arriba": {"calibracion": [_tr(40.0, 52.0, 99)]}}}}]
+
+
+def toca_vivo_py():
+    tv = A.toca_vivo(TRACK_TOCA)
+    out = {"vivo": sorted([tf, h, v] for (tf, h), v in tv.items()), "malos": [sorted(A.toca_vivo(x).items()) for x in TOCA_MAL],
+           "calibrar": {f"{tf}|{h}|{lado}": [A.calibrar_toca(p, pts) for p in TOCA_P] for (tf, h), v in tv.items() for lado, pts in v.items()},
+           "sin_pts": [A.calibrar_toca(p, pts) for p in TOCA_P for pts in (None, [])]}
+    close = {"toca_arriba": 50.0, "toca_abajo": 33.3, "primero_arriba": 70.0, "mediana": 100.0}
+    out["sin_track"] = A.aplicar_toca_vivo("5m", 1, close)
+    A.usar_track(TRACK_TOCA)
+    out["aplicado"] = [A.aplicar_toca_vivo(tf, h, close) for tf, h in TOCA_CASOS]
+    out["extra"] = [A.extra_registro({**c, "obj_arriba": 1.0, "obj_abajo": 2.0}) for c in out["aplicado"] + [out["sin_track"]]]
+    A.usar_track({})
+    out["despues"] = A.aplicar_toca_vivo("5m", 1, close)
+    return out
+
+
 def rango_py():
     """Calibracion del rango del 80% (rango_puntajes / rango_factor) con la volatilidad prevista (vol_escala)."""
     c = [b[4] for b in H1]
@@ -304,6 +422,10 @@ def py():
         "registro": registro_py(),
         "rango": rango_py(),
         "rango_vivo": rango_vivo_py(),
+        "central_vivo": central_vivo_py(),
+        "toca_vivo": toca_vivo_py(),
+        "continuos_parcial": [apr.continuos(H1, 60, *_ind_apr(H1), True)[-3:], apr.continuos(H1, 60, *_ind_apr(H1), False)[-3:],
+                              apr.rasgos(H1, 60, *_ind_apr(H1))[-3:]],
         "opciones": A.opciones(OPC_LIBRO, OPC_DVOL, 61234.5, OPC_AHORA),
         "dvol_dia": dvol_dia_py(),
         "ict_h1": ind.ict(H1, ind.atr_w([b[2] for b in H1], [b[3] for b in H1], [b[4] for b in H1]), 60),
@@ -384,6 +506,29 @@ console.log(JSON.stringify({
     const out = { factores: Object.entries(fv).map(([k, v]) => { const [tf, h] = k.split('|'); return [tf, Number(h), v]; }).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])),
       vacio: [], con: f(fv), sin: f({}), sin_track: f(undefined) };
     globalThis.TRACK = d.TRACK; out.global = f(undefined); delete globalThis.TRACK; return out; })(),
+  central_vivo: (() => { const cen = (f) => A.central(f, d.FC.precio, { "1h": d.H1, "4h": d.H4 }, d.FC.ahora);
+    const sin = d.FC_VIVO.map(cen); globalThis.TRACK = d.TRACK_VIVO; const con = d.FC_VIVO.map(cen); delete globalThis.TRACK;
+    const textos = [...new Set([].concat(...sin, ...con).flatMap((c) => c.factores.map((f) => f[3])))].sort();
+    return { sin, con, pesos: Object.entries(A.pesosSenales(d.TRACK_VIVO)).map(([k, m]) => { const [p, c] = k.split('|'); return [p, c, m]; }).sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1)),
+      plazos: Object.entries(A.plazosSinVentaja(d.TRACK_VIVO)).map(([p, v]) => [p, v.acierto, v.n_ef, v.retorno_neto_pb]).sort(),
+      vacio: [{}, null, [], { senales: 'x' }, { senales: [null, 3, { plazo: '1 hora' }] }].map((x) => A.pesosSenales(x)).concat([{}, null, { plazos: [null, { plazo: '1 hora', n_ef: 'x' }] }].map((x) => A.plazosSinVentaja(x))),
+      claves: Object.fromEntries(textos.map((t) => [t, A.claveSenal(t)])) }; })(),
+  toca_vivo: (() => { const tv = A.tocaVivo(d.TRACK_TOCA), ent = (k) => { const [tf, h] = k.split('|'); return [tf, Number(h)]; };
+    const cmp = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
+    const out = { vivo: Object.entries(tv).map(([k, v]) => [...ent(k), v]).sort(cmp), malos: d.TOCA_MAL.map((x) => Object.entries(A.tocaVivo(x))),
+      calibrar: {}, sin_pts: [] };
+    Object.entries(tv).forEach(([k, v]) => Object.entries(v).forEach(([lado, pts]) => { out.calibrar[`${k}|${lado}`] = d.TOCA_P.map((p) => A.calibrarToca(p, pts)); }));
+    d.TOCA_P.forEach((p) => [null, []].forEach((pts) => out.sin_pts.push(A.calibrarToca(p, pts))));
+    const close = { toca_arriba: 50.0, toca_abajo: 33.3, primero_arriba: 70.0, mediana: 100.0 };
+    out.sin_track = A.aplicarTocaVivo('5m', 1, close);
+    globalThis.TRACK = d.TRACK_TOCA;
+    out.aplicado = d.TOCA_CASOS.map(([tf, h]) => A.aplicarTocaVivo(tf, h, close));
+    delete globalThis.TRACK;
+    out.despues = A.aplicarTocaVivo('5m', 1, close);
+    out.extra = out.aplicado.concat([out.sin_track]).map((c) => A.extraRegistro({ ...c, obj_arriba: 1.0, obj_abajo: 2.0 }));
+    return out; })(),
+  continuos_parcial: (() => { const c = d.H1.map((b) => b[4]), e50 = Ind.ema(c, 50), e200 = Ind.ema(c, 200), rsi = Ind.rsi(c), mh = Ind.macd(c)[2];
+    return [Apr.continuos(d.H1, 60, e50, e200, rsi, mh, true).slice(-3), Apr.continuos(d.H1, 60, e50, e200, rsi, mh, false).slice(-3), Apr.rasgos(d.H1, 60, e50, e200, rsi, mh).slice(-3)]; })(),
   aprender: (() => { const c = d.H1.map((b) => b[4]), e50 = Ind.ema(c, 50), e200 = Ind.ema(c, 200), rsi = Ind.rsi(c), mh = Ind.macd(c)[2];
     const r = Apr.aprender(d.H1, Apr.combos(Apr.rasgos(d.H1, 60, e50, e200, rsi, mh)), 4, 200, Apr.continuos(d.H1, 60, e50, e200, rsi, mh));
     delete r._estado; delete r.pesos; return r; })(),
@@ -439,7 +584,7 @@ def main():
     entrada = {"FC": FC, "H1": H1, "H4": H4, "D1": D1, "ALT": ALT, "AHORA": AHORA, "raw": raw, "LIQ": LIQ,
                "CASOS": CASOS, "SPEC_1H": SPEC_1H, "LOG_ENTRADAS": LOG_ENTRADAS, "LOG_CIERRES": LOG_CIERRES,
                "OPC_LIBRO": OPC_LIBRO, "OPC_DVOL": OPC_DVOL, "OPC_AHORA": OPC_AHORA, "DVOL_DIA": DVOL_DIA, "FLUJO": FLUJO, "CME": CME, "FC_FLUJO": FC_FLUJO, "FC_FED": FC_FED, "LIQ_OI": LIQ_OI, "LIQ_LS": LIQ_LS,
-               "ESTADO": ESTADO, "FC_ESTADO": [_filas_estado(e, z) for e, z in FC_ESTADO], "TRACK": TRACK, "RANGO_O": RANGO_O, "RANGO_CASOS": RANGO_CASOS,
+               "ESTADO": ESTADO, "FC_ESTADO": [_filas_estado(e, z) for e, z in FC_ESTADO], "TRACK": TRACK, "TRACK_VIVO": TRACK_VIVO, "TRACK_TOCA": TRACK_TOCA, "TOCA_MAL": TOCA_MAL, "TOCA_P": TOCA_P, "TOCA_CASOS": TOCA_CASOS, "FC_VIVO": [_filas_vivo(), _filas_vivo(True), _filas_vivo(boll_abajo=True)], "RANGO_O": RANGO_O, "RANGO_CASOS": RANGO_CASOS,
                "VA": VA, "M_C5": M_C5, "M_FUERA": M_FUERA, "M_PRECIO": M_PRECIO, "M_AHORA": M_AHORA, "MODELO": MODELO, "MODELO_MAL": MODELO_MAL, "M_SIN_VOL": M_SIN_VOL, "FC_PERFIL": FC_PERFIL, "PERFIL_VELAS": PERFIL_VELAS, "M_PROB": M_PROB, "M_CASOS": M_CASOS}
     out = subprocess.run(["node", "-e", JS, RAIZ], input=json.dumps(entrada), capture_output=True, text=True)
     if out.returncode:
@@ -456,6 +601,36 @@ def main():
             or not all(c["min"] < c["min_crudo"] and c["max"] > c["max_crudo"] for c in (rv["con"][0], rv["con"][3], rv["con"][6])) \
             or not (rv["con"][4]["min"] > rv["con"][4]["min_crudo"] and rv["con"][4]["max"] < rv["con"][4]["max_crudo"]):
         raise SystemExit(f"rango_vivo: el ajuste no se aplica como se espera: {aplicados}")
+    tv = p["toca_vivo"]
+    cal, ab = tv["calibrar"], A.toca_vivo(TRACK_TOCA)[("5m", 1)]["abajo"][0]
+    aj = lambda k: [round(c - x, 1) for c, x in zip(cal[k], TOCA_P)]
+    un_punto = round(50.0 + (ab[1] - ab[0]), 1)        # un solo punto: desplazamiento parejo (donde no se recorta ni toca los topes)
+    if tv["sin_track"] != {"toca_arriba": 50.0, "toca_abajo": 33.3, "primero_arriba": 70.0, "mediana": 100.0, "toca_arriba_sin_vivo": None,
+                           "toca_abajo_sin_vivo": None, "primero_sin_vivo": None, "toca_ajuste_vivo": False} or tv["despues"] != tv["sin_track"]             or any(c["toca_arriba"] != 50.0 or c["toca_ajuste_vivo"] for c in (tv["aplicado"][2], tv["aplicado"][3], tv["aplicado"][4], tv["aplicado"][5]))             or any(x != p_ for x, p_ in zip(tv["sin_pts"], [x for x in TOCA_P for _ in (0, 1)]))             or cal["5m|1|abajo"][3] != un_punto or cal["5m|1|abajo"][2] != round(33.3 + (ab[1] - ab[0]), 1)             or any(abs(a) > 10.0001 for k in cal for a in aj(k)) or any(not 1 <= x <= 99 for k in cal for x in cal[k])             or cal["5m|1|abajo"][0] != 1.0 or cal["1h|4|arriba"][-1] != 99.0 or cal["5m|1|primero"][0] != 10.0 or cal["5m|1|primero"][5] != 85.0             or tv["aplicado"][0]["toca_arriba"] != 59.1 or tv["extra"][0] != {"m": 100.0, "a": 1.0, "b": 2.0, "ta": 59.1, "tb": 28.0, "pa": 60.0, "ta0": 50.0, "tb0": 33.3, "pa0": 70.0}             or tv["extra"][1]["ta0"] != 50.0 or tv["extra"][1]["tb0"] != 33.3 or tv["extra"][1]["ta"] != 60.0 or tv["extra"][-1]["ta"] != tv["extra"][-1]["ta0"] or tv["extra"][-1]["pa"] != tv["extra"][-1]["pa0"] != 70.0:
+        raise SystemExit(f"toca_vivo: el ajuste no se comporta como se espera: {tv['calibrar']} {tv['aplicado'][0]}")
+    # "primero" es simetrico: lo medido solo cambia la confianza, no el lado (pasa por (50, 50) y p y 100 - p suman 100)
+    for pts in A.toca_vivo(TRACK_TOCA)[("5m", 1)]["primero"], A.toca_vivo(TRACK_TOCA)[("1h", 2)]["primero"]:
+        if A.calibrar_toca(50.0, pts) != 50.0 or any(abs(A.calibrar_toca(q, pts) + A.calibrar_toca(100.0 - q, pts) - 100.0) > 0.11 for q in (1, 10, 33.3, 40, 45, 60, 70, 95)):
+            raise SystemExit(f"toca_vivo: 'primero' no es simetrico con {pts}")
+    # isotonica: cada serie del track sintetico queda no decreciente (grilla 0..100 de a 0,5) y los puntos no violan el orden
+    for (tf_, h_), v_ in A.toca_vivo(TRACK_TOCA).items():
+        for lado_, pts_ in v_.items():
+            ys = [A.calibrar_toca(i / 2, pts_) for i in range(201)]
+            if any(b < a - 1e-9 for a, b in zip(ys, ys[1:])) or any(b[1] < a[1] - 1e-9 for a, b in zip(pts_, pts_[1:])):
+                raise SystemExit(f"toca_vivo: {tf_}|{h_}|{lado_} no es monotono: {pts_}")
+    # 5m|1 primero: el punto y su espejo (48,4 y 51,6) quedan en 50 (antes el mapa decrecia entre los dos y un 49 cambiaba de lado)
+    if [round(y, 6) for _, y in A.toca_vivo(TRACK_TOCA)[("5m", 1)]["primero"]] != [50.0, 50.0]:
+        raise SystemExit("toca_vivo: 5m|1 primero deberia quedar en [50, 50]")
+    # 1d|3 arriba: los pares (1.º y 2.º) y (3.º y 4.º) violaban el orden: quedan juntos, con el promedio ponderado de su bloque
+    ar_ = [round(y, 4) for _, y in A.toca_vivo(TRACK_TOCA)[("1d", 3)]["arriba"]]
+    if not (ar_[0] == ar_[1] < ar_[2] == ar_[3]) or ar_ != [30.0, 30.0, 52.8571, 52.8571]:
+        raise SystemExit(f"toca_vivo: la isotonica de 1d|3 arriba no da lo esperado: {ar_}")
+    # un tramo centrado en 50 exacto no desplaza nada (el original y su espejo se promedian en 50)
+    c50 = A.toca_vivo({"toca": {"a": {"tf": "5m", "h": 1, "n_ef": 900.0, "primero": {"calibracion": [_tr(50.0, 62.0, 900)]}}}})[("5m", 1)]["primero"]
+    if c50 != [(50.0, 50.0)] or any(A.calibrar_toca(q, c50) != q for q in (10, 40, 50, 60, 90)):
+        raise SystemExit(f"toca_vivo: un tramo en 50 deberia quedar sin desplazamiento: {c50}")
+    if any(v for v in tv["malos"]) or json.dumps(p["continuos_parcial"][0][-1][10:12]) != "[0.0, 0.0]" or p["continuos_parcial"][0][:2] != p["continuos_parcial"][1][:2]             or p["continuos_parcial"][0][-1][11] == p["continuos_parcial"][1][-1][11]:
+        raise SystemExit(f"toca_vivo / continuos: entradas raras o vela parcial no neutra: {tv['malos']} {p['continuos_parcial'][0][-1][10:12]}")
     dd = p["dvol_dia"]
     if dd[0][0] is None or not (59000.5 < dd[0][1][0] < 61234.5 < dd[0][1][1] < 63000.5) or dd[1] != [None, [59000.5, 63000.5]] \
             or dd[2] != [None, [59000.5, 63000.5]] or dd[3][1] != [None, None] or dd[4][1] == [0.4123, 0.4377]:

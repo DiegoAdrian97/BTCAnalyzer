@@ -27,6 +27,8 @@ import zlib
 from bisect import bisect_left, bisect_right, insort
 from datetime import date, datetime, timedelta
 
+from estadistica import pearson as pearson_r
+
 CAB = {"User-Agent": "analista-btc-medicion"}
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 PRUEBA = "--prueba" in sys.argv
@@ -253,13 +255,9 @@ def spearman(x, y):
     if len(x) < 6 or len(set(x)) < 2:
         return None, None
     rx, ry = rangos(x), rangos(y)
-    mx, my = statistics.mean(rx), statistics.mean(ry)
-    sxy = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
-    sx = math.sqrt(sum((a - mx) ** 2 for a in rx))
-    sy = math.sqrt(sum((b - my) ** 2 for b in ry))
-    if not sx or not sy:
+    r = pearson_r(rx, ry)
+    if r is None:
         return None, None
-    r = sxy / (sx * sy)
     return r, r * math.sqrt(len(x) - 1)                       # z aproximado
 
 
@@ -267,12 +265,9 @@ def pearson(x, y):
     n = len(x)
     if n < 10:
         return None, None
-    mx, my = sum(x) / n, sum(y) / n
-    sx = math.sqrt(sum((a - mx) ** 2 for a in x))
-    sy = math.sqrt(sum((b - my) ** 2 for b in y))
-    if not sx or not sy:
+    r = pearson_r(x, y)
+    if r is None:
         return None, None
-    r = sum((a - mx) * (b - my) for a, b in zip(x, y)) / (sx * sy)
     return r, r * math.sqrt(n - 1)
 
 

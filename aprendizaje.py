@@ -142,12 +142,14 @@ def sigmoide(z):
     return e / (1.0 + e)
 
 
-def rasgos(bars, tf_min, e50, e200, rsi, mh):
-    """Los rasgos de cada vela (enteros) o None mientras arrancan los indicadores. Solo usan datos hasta esa vela."""
+def rasgos(bars, tf_min, e50, e200, rsi, mh, atr_=None, boll=None):
+    """Los rasgos de cada vela (enteros) o None mientras arrancan los indicadores. Solo usan datos hasta esa vela.
+    atr_ y boll (= ind.bollinger(c)): opcionales, para no recalcularlos si quien llama ya los tiene (los mismos que se calculan aca)."""
     n = len(bars)
     c = [b[4] for b in bars]
-    atr_ = ind.atr_w([b[2] for b in bars], [b[3] for b in bars], c)
-    mid, bu, bl = ind.bollinger(c)
+    if atr_ is None:
+        atr_ = ind.atr_w([b[2] for b in bars], [b[3] for b in bars], c)
+    mid, bu, bl = boll if boll is not None else ind.bollinger(c)
     look = max(1, 1440 // tf_min)
     vol, acc = [None] * n, 0.0
     for i in range(1, n):
@@ -174,12 +176,14 @@ def _corte(x, a=4.0):
     return -a if x < -a else a if x > a else x
 
 
-def continuos(bars, tf_min, e50, e200, rsi, mh, parcial=False):
+def continuos(bars, tf_min, e50, e200, rsi, mh, parcial=False, atr_=None, boll=None):
     """Lo que mira el modelo en cada vela: 20 numeros chicos (o None mientras arrancan los indicadores).
 
     Movimientos medidos en ATR (asi valen igual con BTC a 20.000 o a 100.000), distancia a las medias, RSI, MACD,
     posicion en las Bollinger, volatilidad y volumen contra su promedio, rango y cierre de la vela, franja horaria
-    (UTC, de a 4 horas) y fin de semana. parcial: la ultima vela todavia no cerro (su volumen va neutro).
+    (UTC, de a 4 horas) y fin de semana. parcial: la ultima vela todavia no cerro: su volumen y su rango (los dos
+    crecen con el tiempo de la vela, no son comparables con los de velas cerradas) van neutros.
+    atr_ y boll (= ind.bollinger(c)): opcionales, para no recalcularlos si quien llama ya los tiene.
     """
     n = len(bars)
     o = [b[1] for b in bars]
@@ -187,8 +191,9 @@ def continuos(bars, tf_min, e50, e200, rsi, mh, parcial=False):
     l = [b[3] for b in bars]
     c = [b[4] for b in bars]
     v = [b[5] for b in bars]
-    atr_ = ind.atr_w(h, l, c)
-    mid, bu, bl = ind.bollinger(c)
+    if atr_ is None:
+        atr_ = ind.atr_w(h, l, c)
+    mid, bu, bl = boll if boll is not None else ind.bollinger(c)
     look = max(1, 1440 // tf_min)
     raiz = 1.0
     while (raiz + 1.0) * (raiz + 1.0) <= look:
@@ -221,7 +226,7 @@ def continuos(bars, tf_min, e50, e200, rsi, mh, parcial=False):
              _corte((c[i] - mid[i]) / (bu[i] - mid[i])) if bu[i] > mid[i] else 0.0,
              _corte(a / avg_a - 1.0) if avg_a > 0 else 0.0,
              0.0 if (parcial and i == n - 1) or avg_v <= 0 else _corte(v[i] / avg_v - 1.0, 3.0),
-             _corte(rango / a - 1.0),
+             0.0 if parcial and i == n - 1 else _corte(rango / a - 1.0),
              ((c[i] - l[i]) / rango - 0.5) * 2.0 if rango > 0 else 0.0,
              _corte((c[i] - o[i]) / a)]
         x += [1.0 if franja == k else 0.0 for k in range(6)]

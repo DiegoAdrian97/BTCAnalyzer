@@ -57,7 +57,9 @@ def leer(texto, tf):
         out.append({"tf": tf, "t": int(t), "h": int(h), "precio": precio, "sube": sube, "min": g("min"), "max": g("max"),
                     "mediana": g("mediana"),
                     "obj_a": g("obj_arriba"), "obj_b": g("obj_abajo"), "ta": g("toca_arriba"), "tb": g("toca_abajo"),
-                    "pa": g("primero_arriba")})
+                    "pa": g("primero_arriba"),
+                    # lo de antes del ajuste en vivo (columnas nuevas): es lo que se mide; las filas viejas no tenian ajuste (= lo mostrado)
+                    "ta0": g("toca_arriba_sin_vivo"), "tb0": g("toca_abajo_sin_vivo"), "pa0": g("primero_sin_vivo")})
     return out
 
 
@@ -272,7 +274,9 @@ def evaluar_toca(F, K, ahora):
     for r in F:
         tm = TF_MS.get(r["tf"])
         a, b = r.get("obj_a"), r.get("obj_b")
-        if not tm or a is None or b is None or (r.get("ta") is None and r.get("tb") is None and r.get("pa") is None):
+        # se mide lo de ANTES del ajuste en vivo (ta0/tb0/pa0) si esta; si no (filas viejas, sin ajuste), lo mostrado
+        ta, tb, pa = (r.get(k + "0") if r.get(k + "0") is not None else r.get(k) for k in ("ta", "tb", "pa"))
+        if not tm or a is None or b is None or (ta is None and tb is None and pa is None):
             continue
         n_v = r["h"] * tm // V
         if r["t"] + r["h"] * tm > ahora:
@@ -282,15 +286,15 @@ def evaluar_toca(F, K, ahora):
             continue
         g = acum.setdefault((r["tf"], r["h"]), {"filas": 0, "arriba": _serie_toca(), "abajo": _serie_toca(), "primero": _serie_toca()})
         g["filas"] += 1
-        if r.get("ta") is not None:
-            _sumar_toca(g["arriba"], r["ta"], 1.0 if any(v[0] >= a for v in velas) else 0.0)
-        if r.get("tb") is not None:
-            _sumar_toca(g["abajo"], r["tb"], 1.0 if any(v[1] <= b for v in velas) else 0.0)
-        if r.get("pa") is not None:
+        if ta is not None:
+            _sumar_toca(g["arriba"], ta, 1.0 if any(v[0] >= a for v in velas) else 0.0)
+        if tb is not None:
+            _sumar_toca(g["abajo"], tb, 1.0 if any(v[1] <= b for v in velas) else 0.0)
+        if pa is not None:
             for v in velas:
                 su, ba = v[0] >= a, v[1] <= b
                 if su or ba:
-                    _sumar_toca(g["primero"], r["pa"], 0.5 if su and ba else 1.0 if su else 0.0)
+                    _sumar_toca(g["primero"], pa, 0.5 if su and ba else 1.0 if su else 0.0)
                     break
     out = {}
     for (tf, h), g in sorted(acum.items(), key=lambda kv: (TF_MS[kv[0][0]] * kv[0][1], kv[0][0])):

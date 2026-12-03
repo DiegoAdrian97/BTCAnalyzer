@@ -21,6 +21,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 import medir_fed
+from estadistica import pearson
 
 CAB = {"User-Agent": "analista-btc-medicion"}
 CORTE = sys.argv[1] if len(sys.argv) > 1 else "2022-01-01"
@@ -59,12 +60,9 @@ def spearman(x, y):
     if len(x) < 6 or len(set(x)) < 2:
         return None, None
     rx, ry = rangos(x), rangos(y)
-    mx, my = statistics.mean(rx), statistics.mean(ry)
-    sxy = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
-    sx = math.sqrt(sum((a - mx) ** 2 for a in rx)); sy = math.sqrt(sum((b - my) ** 2 for b in ry))
-    if not sx or not sy:
+    r = pearson(rx, ry)
+    if r is None:
         return None, None
-    r = sxy / (sx * sy)
     return r, r * math.sqrt(len(x) - 1)                       # z aproximado
 
 
