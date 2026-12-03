@@ -1594,6 +1594,13 @@
   .ab-lib-bar { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--color-bad) 55%, transparent); overflow: hidden; }
   .ab-lib-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--color-ok) 75%, transparent); }
   .ab-lib-k { color: var(--mute); line-height: 1.45; }
+  .ab-lib > .ab-tabla { justify-self: stretch; }
+  .ab-lib > .ab-tabla + .ab-lib-k { margin-top: 10px; }
+  .ab-tabla { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin: 0 0 4px; }
+  .ab-tabla th, .ab-tabla td { padding: 4px 0 4px 10px; text-align: right; white-space: nowrap; font-weight: 500; border-bottom: 1px solid var(--t2-line, var(--line)); }
+  .ab-tabla thead th { font-size: 11.5px; font-weight: 600; color: var(--t2-mute, var(--mute)); }
+  .ab-tabla tbody th, .ab-tabla thead th:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+  .ab-tabla tbody tr:last-child :is(th, td) { border-bottom: 0; }
   /* ---------- pulido final: estados, profundidad y movimiento (una sola capa, al final, para toda la app) ----------
      Un solo lenguaje de movimiento: rapido al responder (lo que se toca), medio al mostrar (lo que aparece), lento solo
      para lo que cuenta algo (los datos). Con "reducir movimiento" del sistema, nada se mueve. */
@@ -1651,7 +1658,7 @@
     --vidrio-hi: rgba(255, 255, 255, .75); --vidrio-lo: rgba(16, 20, 18, .07);
     --vidrio-in: rgba(255, 255, 255, .8); --vidrio-glow: rgba(255, 255, 255, .5); --vidrio-sh: 0 10px 34px rgba(40, 60, 55, .14); --vidrio-bd: rgba(255, 255, 255, .7); --vidrio-sep: rgba(16, 20, 18, .1);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(0, 0, 0, .04); --vidrio-sombra: 0 6px 22px -8px rgba(16, 20, 18, .16);
-    --hero-fg: #101412; --hero-up: #045a4a; --hero-dn: #a8101f; --cds-chart-grid: rgba(16, 20, 18, .07);
+    --hero-fg: #101412; --hero-up: #045a4a; --hero-dn: #a8101f; --hero-warn: #8a5a00; --cds-chart-grid: rgba(16, 20, 18, .07);
     --clima-up-1: #a6e3cc; --clima-up-2: #a9d8ef; --clima-up-3: #d3f0e6; --clima-up-base: linear-gradient(#e6f6ef, #f3f6f7 75%);
     --clima-dn-1: #f7b9c4; --clima-dn-2: #d6bdf2; --clima-dn-3: #fbd9de; --clima-dn-base: linear-gradient(#fbeaee, #f6f3f6 75%);
     --clima-nd-1: #c5d3e4; --clima-nd-2: #d4d9ea; --clima-nd-3: #dfe6ee; --clima-nd-base: linear-gradient(#eef2f7, #f4f5f7 75%);
@@ -1666,7 +1673,7 @@
     --vidrio-hi: rgba(255, 255, 255, .22); --vidrio-lo: rgba(255, 255, 255, .05);
     --vidrio-in: rgba(255, 255, 255, .18); --vidrio-glow: rgba(255, 255, 255, .12); --vidrio-sh: 0 10px 40px rgba(0, 0, 0, .25); --vidrio-bd: rgba(255, 255, 255, .16); --vidrio-sep: rgba(255, 255, 255, .12);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25); --vidrio-sombra: 0 8px 28px -8px rgba(0, 0, 0, .65);
-    --hero-fg: #ffffff; --hero-up: #3ddc97; --hero-dn: #ff8f99; --cds-chart-grid: rgba(255, 255, 255, .06);
+    --hero-fg: #ffffff; --hero-up: #3ddc97; --hero-dn: #ff8f99; --hero-warn: #f0b90b; --cds-chart-grid: rgba(255, 255, 255, .06);
     --clima-up-1: #1a7b60; --clima-up-2: #0e5e7a; --clima-up-3: #0b3b33; --clima-up-base: linear-gradient(#0a2a26, #020707 75%);
     --clima-dn-1: #8a2a3a; --clima-dn-2: #5a1f6e; --clima-dn-3: #3b0f17; --clima-dn-base: linear-gradient(#1a0a0d, #070203 75%);
     --clima-nd-1: #2f4a66; --clima-nd-2: #213a57; --clima-nd-3: #16263a; --clima-nd-base: linear-gradient(#0d1620, #030507 75%);
@@ -1679,7 +1686,7 @@
     --vidrio-hi: rgba(255, 255, 255, .22); --vidrio-lo: rgba(255, 255, 255, .05);
     --vidrio-in: rgba(255, 255, 255, .18); --vidrio-glow: rgba(255, 255, 255, .12); --vidrio-sh: 0 10px 40px rgba(0, 0, 0, .25); --vidrio-bd: rgba(255, 255, 255, .16); --vidrio-sep: rgba(255, 255, 255, .12);
     --vidrio-brillo: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .25); --vidrio-sombra: 0 8px 28px -8px rgba(0, 0, 0, .65);
-    --hero-fg: #ffffff; --hero-up: #3ddc97; --hero-dn: #ff8f99; --cds-chart-grid: rgba(255, 255, 255, .06);
+    --hero-fg: #ffffff; --hero-up: #3ddc97; --hero-dn: #ff8f99; --hero-warn: #f0b90b; --cds-chart-grid: rgba(255, 255, 255, .06);
     --clima-up-1: #1a7b60; --clima-up-2: #0e5e7a; --clima-up-3: #0b3b33; --clima-up-base: linear-gradient(#0a2a26, #020707 75%);
     --clima-dn-1: #8a2a3a; --clima-dn-2: #5a1f6e; --clima-dn-3: #3b0f17; --clima-dn-base: linear-gradient(#1a0a0d, #070203 75%);
     --clima-nd-1: #2f4a66; --clima-nd-2: #213a57; --clima-nd-3: #16263a; --clima-nd-base: linear-gradient(#0d1620, #030507 75%);
@@ -1969,7 +1976,7 @@
   .ab-viv-svg { width: 100%; max-width: 380px; height: auto; display: block; overflow: visible; }
   .ab-viv-svg .g { stroke: var(--color-border-line); stroke-width: 1; }
   .ab-viv-svg .dg { stroke: var(--mute); stroke-width: 1.5; stroke-dasharray: 4 3; }
-  .ab-viv-svg .t { font-size: 10px; fill: var(--mute); font-variant-numeric: tabular-nums; } .ab-viv-svg .t.e { font-size: 10.5px; font-weight: 600; }
+  .ab-viv-svg .t { font-size: 12.5px; fill: var(--mute); font-variant-numeric: tabular-nums; } .ab-viv-svg .t.e { font-size: 12.5px; font-weight: 600; }   /* el svg se achica a ~.9: los ejes quedan en ≥11 px reales */
   .ab-viv-svg .p { fill: var(--ink); fill-opacity: .82; stroke: var(--color-panel); stroke-width: 2; }
   .ab-viv-svg .p.ch { fill: none; stroke: var(--ink); stroke-width: 1.5; }
   .ab-viv-n, .ab-viv-vacio { margin: 0; font-size: 11.5px; color: var(--mute); line-height: 1.35; }
@@ -2050,7 +2057,7 @@
   #parte-mov #mov-txt { display: none; }
   #parte-mov .ab-mov-dato { font-size: 13px; align-items: center; cursor: help; }
   #parte-mov .ab-mov-dato > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  #parte-mov #first-mg, #parte-mov .ab-range-ends span:nth-child(2), #parte-mov #r-cal { display: none; }
+  #parte-mov .ab-range-ends span:nth-child(2), #parte-mov #r-cal { display: none; }
   #parte-mov .ab-tug-wrap, #parte-mov .ab-likely, #parte-mov .ab-range, #parte-mov .ab-range-ends { cursor: help; }
   /* 3. niveles: una sola escalera con la barra de probabilidad de tocar cada precio */
   .ab-mp { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 2px; }
@@ -2059,6 +2066,7 @@
   .ab-mp-r b { font-family: var(--font-cifras); font-weight: 800; font-size: 1rem; }
   .ab-mp-r.up b { color: var(--color-ok); } .ab-mp-r.dn b { color: var(--color-bad); } .ab-mp-r.borde b { color: var(--t2-mute); }
   .ab-mp-n { color: var(--t2-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  @media (max-width: 479px) { .ab-mp-n { white-space: normal; overflow-wrap: anywhere; } }
   .ab-mp-r.obj .ab-mp-n, .ab-mp-r.nivel .ab-mp-n { color: var(--t2-ink); }
   .ab-mp-d { font-style: normal; text-align: right; color: var(--t2-mute); }
   .ab-mp-p { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
@@ -2110,7 +2118,10 @@
   #parte-conf #creo-vivo { display: block; }
   #parte-conf .ab-viv-g { grid-template-columns: minmax(0, 1fr); }
   #parte-conf .ab-viv-f { padding: 0; gap: 4px; justify-items: start; }
-  #parte-conf .ab-viv-svg { max-width: 190px; }
+  #parte-conf .ab-viv-svg { max-width: 340px; }
+  #parte-conf .ab-viv-det > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--t2-mute); padding: 6px 0; list-style: none; min-height: 44px; display: flex; align-items: center; }
+  #parte-conf .ab-viv-det > summary::-webkit-details-marker { display: none; }
+  #parte-conf .ab-viv-det > summary::before { content: "▸ "; white-space: pre; } #parte-conf .ab-viv-det[open] > summary::before { content: "▾ "; }
   #parte-conf .ab-viv-n { display: none; }
   /* análisis completo corto: por qué · qué puede mover el precio · cuánto le creo. Lo demás, en el cajón "Detalle técnico" */
   html.ab-simple :is(#esencial, #detalle-tec) { display: none !important; }
@@ -2221,11 +2232,11 @@
     html:not(.ab-vigilia) .ab-escena .ab-pills .ab-pill:nth-child(-n+2) { font-size: 12px; text-transform: none; letter-spacing: 0; }
     /* plazos: pastilla de vidrio con la lente del activo (el fondo va en el boton; el thumb se oculta) */
     html:not(.ab-vigilia) .ab .ab-escena #grafico:not(.ab-fs) #tfs.ab-seg { padding: 3px; border: 1px solid transparent; border-radius: 999px;
-      background: var(--vidrio-v); border-color: var(--vidrio-bd); }
+      background: var(--vidrio-p); border-color: var(--vidrio-bd); }
     html:not(.ab-vigilia) .ab .ab-escena #grafico:not(.ab-fs) #tfs.ab-seg .ab-seg-thumb { display: none; }
-    html:not(.ab-vigilia) .ab .ab-escena #grafico:not(.ab-fs) #tfs.ab-seg button { padding-block: 6px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--t2-mute); background: transparent; }
+    html:not(.ab-vigilia) .ab .ab-escena #grafico:not(.ab-fs) #tfs.ab-seg button { padding-block: 6px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--t2-ink); background: transparent; }
     html:not(.ab-vigilia) .ab .ab-escena #grafico:not(.ab-fs) #tfs.ab-seg button[aria-pressed="true"] { color: var(--t2-ink); font-weight: 600;
-      background: var(--vidrio-t); border-color: var(--vidrio-bd); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), var(--vidrio-brillo); }
+      background: var(--t2-thumb); border-color: var(--vidrio-bd); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), var(--vidrio-brillo); }
     /* botones de ícono y chip de activo */
     html:not(.ab-vigilia) .ab .ab-escena .ab-top .ab-iconbtn.ab-round { width: 36px; height: 36px; border: 1px solid transparent; border-radius: 999px; color: var(--t2-ink);
       background: var(--vidrio-v); border-color: var(--vidrio-bd); box-shadow: var(--vidrio-brillo) !important; }
@@ -2339,7 +2350,7 @@
     html:not(.ab-vigilia) .ab .ab-hoja > .ab-foot { margin: 6px 0 0; padding: 0; border: 0; text-align: center; color: var(--t2-mute); }
     /* rotulos de tarjeta: 12 px, 600, mayuscula suave, separador fino */
     html:not(.ab-vigilia) .ab .ab-hoja > .ab-card :is(.ab-rs-h h2, .ab-card-head h2, .ab-es-h h3) {
-      font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: color-mix(in srgb, var(--t2-ink) 80%, transparent); }
+      font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--t2-mute); }
     html:not(.ab-vigilia) .ab .ab-hoja > #respuesta .ab-rs-h, html:not(.ab-vigilia) .ab .ab-hoja > .ab-card > .ab-card-head { padding-bottom: 10px; border-bottom: 1px solid var(--vidrio-sep); }
     html:not(.ab-vigilia) .ab .ab-hoja > #respuesta { gap: 12px; }
     html:not(.ab-vigilia) .ab .ab-hoja > #respuesta .ab-rs-card { gap: 10px; }
@@ -2436,9 +2447,141 @@
   /* titulo "Analista BTC": fuera de la vista, queda en el DOM (lectores de pantalla y JS) */
   .ab .ab-title { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
   .ab .ab-title::before { display: none !important; }
+
+  /* ======================= respuesta clara y simple (dic 2026) =======================
+     Titular = direccion del plazo elegido; el ciclo, en una linea aparte; plazos como chips sincronizados con #tfs; eje con
+     extremos y "ahora" arriba y soporte/resistencia en su renglon; texto de color AA (--hero-up/--hero-dn/--hero-warn:
+     el verde y rojo de marca solo en barras y rellenos). */
+  .ab-rs-plz { display: flex; gap: 6px; }
+  .ab-rs-plz button { flex: 1 1 0; min-width: 0; position: relative; min-height: 34px; padding: 0 6px; border: 1px solid var(--vidrio-bd); border-radius: 999px; background: transparent; color: var(--t2-ink);
+    font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .ab-rs-plz button::after { content: ""; position: absolute; inset: -5px -2px; }   /* area tactil de 44 px */
+  .ab-rs-plz button[aria-pressed="true"] { color: var(--t2-ink); background: var(--t2-thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), var(--vidrio-brillo); }
+  .ab-rs-plz button:focus-visible { outline: 2px solid var(--t2-ink); outline-offset: 2px; }
+  .ab-rs-sub { font-weight: 600; color: var(--t2-mute); font-variant-numeric: tabular-nums; }
+  .ab-rs-dir.sube { color: var(--hero-up); } .ab-rs-dir.baja { color: var(--hero-dn); }
+  .ab-rs-ciclo { display: block; padding: 7px 12px; border-radius: 10px; border-top: 0; background: var(--t2-sunk); color: var(--t2-ink); font-size: 13px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .ab-rs-ciclo.up { color: var(--hero-up); } .ab-rs-ciclo.dn { color: var(--hero-dn); }
+  html.ab-simple .ab-rs-ciclo { display: block !important; }
+  .ab-rs-ciclo[hidden] { display: none !important; }
+  .ab-rs-aviso { color: var(--hero-warn); }
+  .ab-pbar-pts { color: var(--t2-mute); }
+  /* eje: soporte (verde) y resistencia (rojo) en su renglon, con la distancia al precio de ahora */
+  .ab-eje-sr { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; margin-top: 8px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ab-eje-sr > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ab-eje-sr i { flex: none; width: 3px; height: 12px; border-radius: 2px; }
+  .ab-eje-sr small { font-size: inherit; font-weight: 500; color: var(--t2-mute); }
+  .ab-eje-sr .so { color: var(--hero-up); } .ab-eje-sr .so i { background: var(--color-ok); }
+  .ab-eje-sr .re { color: var(--hero-dn); } .ab-eje-sr .re i { background: var(--color-bad); }
+  .ab-eje-l { color: var(--t2-mute); } .ab-eje-l.ah { color: var(--t2-ink); }
+  .ab-rs-rg .ab-eje-cap { color: var(--t2-mute); }
+  /* escalera: niveles por rol (resistencia arriba en rojo, soporte abajo en verde); objetivos y bordes en tinta, con barra neutra */
+  .ab-mp-r.nivel.up b { color: var(--hero-dn); } .ab-mp-r.nivel.dn b { color: var(--hero-up); }
+  .ab-mp-r.obj b, .ab-mp-r.borde b { color: var(--t2-ink); }
+  .ab-mp-r.obj .ab-mp-p s, .ab-mp-r.obj.dn .ab-mp-p s { background: color-mix(in srgb, var(--t2-ink) 55%, transparent); }
+  /* texto de color con contraste AA (>= 4,5:1): fichas, pastillas y listas de señales */
+  .ab-v-ficha.up, .ab-sigchip.ab-compra, .ab-bias.up, .ab-es-ciclo.up, .ab-tm-mvrv.up, .ab-s-pill.up, .ab-cc-fondo.up b { color: var(--hero-up); }
+  .ab-v-ficha.dn, .ab-sigchip.ab-venta, .ab-bias.dn, .ab-es-ciclo.dn, .ab-tm-mvrv.dn, .ab-s-pill.dn, .ab-cc-fondo.dn b { color: var(--hero-dn); }
+  .ab-v-ficha.warn, .ab-inval, .ab-es-ciclo.warn { color: var(--hero-warn); }
+  .ab-sig-list li.ab-alcista, .ab-story-col li.ab-alcista, .ab-ce-f li.sube, #cc-hora.sube, #cc-ciclo.sube, .ab-v-tira b.up, .ab-apr-stat b.up { color: var(--hero-up); }
+  .ab-sig-list li.ab-bajista, .ab-story-col li.ab-bajista, .ab-ce-f li.baja, #cc-hora.baja, #cc-ciclo.baja, .ab-v-tira b.dn, .ab-apr-stat b.dn { color: var(--hero-dn); }
+  .ab-up-t { color: var(--hero-up); } .ab-down-t { color: var(--hero-dn); }
+  /* cola larga del texto de color (vista completa): se sube la especificidad con #analista para que gane a las reglas de cada parte */
+  #analista :is(.ab-sig-list li.ab-alcista, .ab-s-pill b.up, .ab-qp-v > b.up, .ab-apr-stat b.up, #apr-ap, .ab-sig-alcista .ab-tile-v, .ab-sig-alcista .ab-st-e, .ab-ic.ab-compra, .ab-ic.ab-compra > i, #ind-ley span.up,
+    .ab-ind-ley .up, .ab-v-med.up, .ab-pos-ok, .ab-qp-s.ab-alcista, .ab-cc-fondo.up, .ab-conclu p.ab-cc-fondo.up) { color: var(--hero-up); }
+  #analista :is(.ab-sig-list li.ab-bajista, .ab-s-pill b.dn, .ab-qp-v > b.dn, .ab-apr-stat b.dn, .ab-sig-bajista .ab-tile-v, .ab-sig-bajista .ab-st-e, .ab-ic.ab-venta, .ab-ic.ab-venta > i, #ind-ley span.dn,
+    .ab-ind-ley .dn, .ab-v-med.dn, .ab-pos-bad, .ab-qp-s.ab-bajista, .ab-cc-fondo.dn, .ab-conclu p.ab-cc-fondo.dn, .ab-tug-lab .d i) { color: var(--hero-dn); }
+  #analista :is(.ab-inval, #que-espero .ab-inval, .ab-calib-k b.lejos, .ab-cal-c time, .ab-s-pill b.warn, .ab-s-k b.warn) { color: var(--hero-warn); }
+  #analista :is(.ab-cc-fondo span, .ab-cc-fondo:not(.up):not(.dn) b, .ab-apr-stat small, .ab-chipbtn[aria-pressed="true"]) { color: var(--t2-ink); }
+  #analista .ab-mp-r .ab-mp-n, #analista .ab-mp-r .ab-mp-d { color: var(--t2-ink); }
+  #analista .ab-mp-r.ahora .ab-mp-n { color: var(--t2-panel); }
+  /* plazos del grafico: texto legible sobre el vidrio (escritorio oscuro quedaba en ~3:1) */
+  #tfs.ab-seg button { color: var(--t2-ink); }
+  /* plazos del analisis (lista #plazos): una sola direccion por plazo */
+  .ab-plazo.ab-alcista b { color: var(--hero-up); } .ab-plazo.ab-bajista b { color: var(--hero-dn); }
+  .ab-plazo b { font-size: .95rem; }
+  /* esqueleto de la respuesta: alto fijo */
+  @keyframes ab-rs-brillo { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  .ab-rs-skel { display: none; }
+  .ab-rs-sin { margin: 0; padding: 28px 16px; text-align: center; font-size: 14px; color: var(--t2-mute); }
+  .ab-rs-sin[hidden] { display: none; }
+  .ab-error #rs-skel { display: none !important; }
+  :is(.ab-cargando, .ab-sin-resp) #respuesta[hidden] + .ab-rs-skel { display: grid; align-content: start; gap: 14px; box-sizing: border-box; min-height: var(--rs-alto); }
+  .ab-rs-skel i { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--t2-line) 30%, var(--t2-line2) 50%, var(--t2-line) 70%) 0 0 / 250% 100%; animation: ab-rs-brillo 1.4s linear infinite; }
+  .ab-rs-skel .a { height: 16px; width: 46%; } .ab-rs-skel .b { height: 34px; width: 78%; } .ab-rs-skel .c { height: 64px; } .ab-rs-skel .d { height: 44px; }
+  @media (prefers-reduced-motion: reduce) { .ab-rs-skel i { animation: none; } }
+  #respuesta { min-height: var(--rs-alto); box-sizing: border-box; }
+  :root { --rs-alto: 460px; }
+  .ab-credito { opacity: 1; }
+  /* error: sin analisis no quedan el boton de la vista completa ni las herramientas del grafico; el aviso de la pastilla se lee entero */
+  .ab-error #vista-btn, .ab-error #grafico .ab-iconbtn, .ab-error #grafico .ab-capas, .ab-error #tabbar [data-tab="analisis"] { display: none !important; }
+  #estado-app.es-error { white-space: normal; width: max-content; border-radius: 18px; align-items: flex-start; }
+  #estado-app.es-error i { margin-top: 5px; }
+  #estado-app.es-error span { overflow: visible; text-overflow: clip; }
+  @media (max-width: 999.98px) {
+    html:not(.ab-vigilia) .ab .ab-hoja > #respuesta #rs-sub { display: none; }   /* en el celular la linea ya va debajo del titular, en el heroe */
+    html:not(.ab-vigilia) .ab-top .ab-hero-linea { opacity: 1; color: var(--hero-fg); }
+    html:not(.ab-vigilia) .ab-top .ab-hero-verd { margin-top: 8px; }
+    html:not(.ab-vigilia) .ab :is(.ab-rs-skel, .ab-rs-sin) { order: 2; }
+    html:not(.ab-vigilia) .ab .ab-hoja > #respuesta { gap: 12px; }
+  }
+  @media (min-width: 1000px) { :root { --rs-alto: 400px; } }
+  .ab-rs-h .ab-kicker { color: var(--t2-ink); }
+
+  /* ---------- vista completa, escritorio y accesibilidad (ronda 2) ---------- */
+  /* saltar al analisis: invisible hasta que recibe el foco con el teclado */
+  .ab-skip { position: fixed; top: 8px; left: 8px; z-index: 2000; transform: translateY(-300%); display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 12px;
+    font: inherit; font-weight: 600; text-decoration: none; color: var(--t2-bg); background: var(--t2-ink); }
+  .ab-skip:focus-visible { transform: none; outline: 2px solid var(--hero-up); outline-offset: 2px; }
+  /* el destello de los digitos del precio: con color AA (en claro, el verde/rojo puros no llegan a 4,5:1) */
+  @keyframes ab-rup { from { transform: translateY(.62em); opacity: 0; color: var(--hero-up); } 45% { opacity: 1; color: var(--hero-up); } }
+  @keyframes ab-rdn { from { transform: translateY(-.62em); opacity: 0; color: var(--hero-dn); } 45% { opacity: 1; color: var(--hero-dn); } }
+  /* contraste AA: lo que quedaba en --color-ok / --color-bad / --mute sobre claro */
+  #analista :is(.ab-tug-lab .u i, td.r.up, .ab-ind-ley .up) { color: var(--hero-up); }
+  #analista :is(.ab-cal-seg button small) { opacity: 1; color: inherit; }
+  #analista :is(#detalle-tec > summary small, #mov-vol) { color: var(--t2-ink); }
+  #analista .ab-parte-t i { background: var(--t2-ink) !important; color: var(--t2-bg) !important; }
+  #analista :is(.ab-ind-todas, .ab-mp-mas, .ab-ex-mas) { color: var(--t2-ink); }
+  /* areas tactiles de 44 px sin agrandar lo que se ve */
+  .ab-cal-seg button, .ab-ex-mas, .ab-qp-todas > summary { position: relative; }
+  .ab-cal-seg button::after { content: ""; position: absolute; inset: -9px -2px; }
+  .ab-ex-mas::after { content: ""; position: absolute; inset: -14px -10px; }
+  .ab-qp-todas > summary { min-height: 44px; display: flex; align-items: center; padding-block: 0; }
+  /* noticias: el titular entero y la fuente con la hora en una segunda linea */
+  #parte-ctx .ab-qp-n { grid-template-columns: 8px minmax(0, 1fr); grid-template-areas: "p t" ". s"; align-items: start; gap: 2px 8px; padding: 9px 8px; min-height: 44px; }
+  #parte-ctx .ab-qp-n > i { grid-area: p; margin-top: 6px; }
+  #parte-ctx .ab-qp-n b { grid-area: t; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+  #parte-ctx .ab-qp-n small { grid-area: s; white-space: normal; }
+  /* calendario: el nombre entero; el estado debajo cuando no hay lugar */
+  #parte-ctx .ab-cal-c { align-items: start; min-height: 44px; }
+  #parte-ctx .ab-cal-c b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+  @media (max-width: 479.98px) { #parte-ctx .ab-cal-c { grid-template-columns: 3.2em minmax(0, 1fr); } #parte-ctx .ab-cal-c > :nth-child(3) { grid-column: 2; justify-self: start; } }
+  #parte-ctx :is(#calendario, #senales) > summary { flex-wrap: wrap; gap: 2px 10px; }
+  /* resumen de la parte 1 sin cortar (antes: 2 lineas y "…") */
+  #parte-dir .ab-conclu p.ab-cc-fondo { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: normal; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  /* recuadros de datos: la cifra grande, el contexto chico abajo; una columna debajo de 400 px */
+  #tiles.ab-tiles .ab-tile-t span { white-space: normal; overflow: visible; text-overflow: clip; }
+  #tiles.ab-tiles .ab-st .ab-tile-v { display: block; -webkit-line-clamp: unset; overflow: visible; font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+  .ab-tile-c { font-size: 11.5px; line-height: 1.3; color: var(--t2-mute); overflow-wrap: anywhere; }
+  #tiles.ab-tiles .ab-st-e { white-space: normal; overflow: visible; text-overflow: clip; }
+  @media (max-width: 399.98px) { #tiles.ab-tiles { grid-template-columns: minmax(0, 1fr); } }
+  /* nombre de cada libro: con respaldo propio (sobre la mancha brillante del fondo Clima quedaba en 3:1) */
+  #analista .ab-book > span:first-child { align-self: center; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--t2-bg) 55%, transparent); color: var(--t2-ink); }
+  /* "Por qué": peso de cada señal, resumen y nota */
+  .ab-es-peso { margin-left: 6px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .9; }
+  .ab-es-res { margin: 0; font-size: 13px; line-height: 1.4; color: var(--t2-ink); cursor: help; } .ab-es-res b { font-weight: 650; }
+  .ab-es-nota { margin: 0; font-size: 12px; line-height: 1.4; color: var(--t2-mute); }
+  .ab-s-aviso { margin: 0; flex-basis: 100%; font-size: 12.5px; font-weight: 600; color: var(--hero-warn); }
+  /* escritorio con la vista completa: el grafico acompaña (queda a la vista debajo de la barra) en vez de dejar la columna vacia */
+  @media (min-width: 1000px) {
+    html:not(.ab-simple):not(.ab-multi):not(.ab-vigilia) .ab .ab-escena > #grafico:not(.ab-fs) { position: sticky; top: 80px; align-self: start; max-height: calc(100svh - 96px); overflow-y: auto; overscroll-behavior: contain; }
+  }
+  /* las partes de abajo se miden y pintan al llegar (la pagina completa pesa ~6.000 px): el IntersectionObserver y el sticky siguen andando */
+  .ab-parte:is(#parte-ctx, #parte-conf, #parte-herr) > .ab-parte-c { content-visibility: auto; contain-intrinsic-width: auto 0px; contain-intrinsic-height: auto 900px; }   /* el contenido, no el <summary>: el titulo siempre se pinta */
 </style>
 
 <div class="ab ab-first ab-cargando" id="analista" data-source="analisis">
+  <a class="ab-skip" href="#respuesta" id="saltar">Saltar al análisis</a>
   <div class="ab-amb" id="amb" aria-hidden="true"><i></i><i></i><b></b></div>
   <!-- escena: cabecera y grafico, quietos atras; la hoja con el analisis pasa por encima al subir -->
   <div class="ab-escena" id="escena">
@@ -2573,6 +2716,9 @@
   <!-- el analisis central: todos los calculos convergen en 5 puntos, en la temporalidad elegida (fila 'central') -->
   <section class="ab-card ab-resp" id="respuesta" aria-labelledby="rs-t" data-source="analisis" hidden>
     <div class="ab-rs-h"><h2 id="rs-t">En la próxima hora</h2><span class="ab-kicker" id="rs-k"></span></div>
+    <nav class="ab-rs-plz" id="rs-plz" aria-label="Plazo del análisis">
+      <button type="button" data-plazo="1 hora" aria-pressed="true">1 h</button><button type="button" data-plazo="4 horas" aria-pressed="false">4 h</button><button type="button" data-plazo="1 día" aria-pressed="false">1 día</button><button type="button" data-plazo="1 semana" aria-pressed="false">1 sem</button><button type="button" data-plazo="1 mes" aria-pressed="false">1 mes</button>
+    </nav>
     <div class="ab-rs-card">
       <b id="rs-dir" class="ab-rs-dir">—</b>
       <p id="rs-sub" class="ab-rs-sub" hidden></p>
@@ -2585,6 +2731,9 @@
     </div>
     <div class="ab-ce-riesgo" id="rs-riesgo" hidden></div>
   </section>
+  <!-- esqueleto de la respuesta: del mismo alto que la tarjeta, asi al llegar el analisis no empuja el grafico -->
+  <section class="ab-card ab-rs-skel" id="rs-skel" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="d"></i><i class="d"></i></section>
+  <p class="ab-card ab-rs-sin" id="rs-sin" hidden>Sin análisis para este plazo</p>
   <section class="ab-card ab-centro" id="centro" aria-labelledby="ce-t" data-source="analisis" hidden>
     <div class="ab-card-head"><h2 id="ce-t">Análisis</h2><span class="ab-kicker" id="ce-k"></span></div>
     <!-- las cuatro respuestas en una fila: es lo que se ve con la hoja abajo -->
@@ -2695,11 +2844,9 @@
   </section>
 
   <section class="ab-card ab-story" id="que-espero" aria-labelledby="story-t" data-source="analisis">
-    <div class="ab-card-head"><h2 id="story-t">Por qué</h2><span class="ab-kicker" id="story-chip"></span></div>
+    <div class="ab-card-head"><h2 id="story-t">Qué vigilar</h2><span class="ab-kicker" id="story-chip"></span></div>
     <p class="ab-note" id="porque"></p>
     <div class="ab-story-grid">
-      <div class="ab-story-col"><h3 id="favor-t">A favor</h3><ul class="ab-sig-list" id="favor"></ul></div>
-      <div class="ab-story-col"><h3 id="contra-t">En contra</h3><ul class="ab-sig-list" id="contra"></ul></div>
       <div class="ab-story-col"><h3>Niveles</h3><ul class="ab-sig-list" id="vigilar"></ul><p class="ab-inval" id="inval"></p></div>
     </div>
   </section>
@@ -2707,7 +2854,7 @@
   <h3 class="ab-subt" id="creo-h-vivo" hidden>En vivo (lo que pasó de verdad)</h3>
   <div class="ab-apr-top" id="creo-vivo" hidden></div>
   <div class="ab-viv-g" id="creo-graf" hidden></div>
-  <h3 class="ab-subt ab-subt-rep" id="creo-h-repaso">Repaso histórico</h3>
+  <h3 class="ab-subt ab-subt-rep" id="creo-h-repaso">Repaso histórico (backtest)</h3>
   <section class="ab-card" id="aprendizaje" aria-labelledby="apr-t" data-source="analisis">
     <div class="ab-card-head"><h2 id="apr-t">Cómo viene aprendiendo</h2><span class="ab-kicker" id="apr-k"></span></div>
     <div class="ab-apr-top">
@@ -2978,7 +3125,9 @@
   const PLAZO_VIEW = { '5 min': '5m', '15 min': '15m', '1 hora': '1h', '4 horas': '4h', '1 día': '1d', '1 semana': '1w', '1 mes': '1M' };
   const plazoTxt = (p) => ({ '1 hora': 'la próxima hora', '4 horas': 'las próximas 4 horas', '1 día': 'el próximo día', '1 semana': 'la próxima semana', '1 mes': 'el próximo mes' }[p] || `los próximos ${p}`);
   // "hasta las 13:00 h" o, en los plazos de dias, "hasta el 22/11" (hasta viene como "dd/mm hh:mm")
-  const hastaTxt = (c) => (!c.hasta ? '' : ['1 semana', '1 mes'].includes(c.plazo) ? ` · hasta el ${c.hasta.slice(0, 5)}` : c.plazo === '1 día' ? ` · hasta el ${c.hasta.slice(0, 5)}, ${c.hasta.slice(-5)}\u00a0h` : ` · hasta las ${c.hasta.slice(-5)}\u00a0h`);
+  // UN solo "hasta" para toda la app (el de la fila 'plazo'/'central'), con la hora sin "h": "hasta las 21:40"
+  const hastaFrase = (c) => (!c || !c.hasta ? '' : ['1 semana', '1 mes'].includes(c.plazo) ? `hasta el ${c.hasta.slice(0, 5)}` : c.plazo === '1 día' ? `hasta el ${c.hasta.slice(0, 5)}, ${c.hasta.slice(-5)}` : `hasta las ${c.hasta.slice(-5)}`);
+  const hastaTxt = (c) => (c && c.hasta ? ` · ${hastaFrase(c)}` : '');
   // grafico de velas (por defecto) o de linea: se recuerda en este navegador
   const LINEA_K = 'ab-grafico-linea';
   const lineaGuardada = (() => { try { return localStorage.getItem(LINEA_K) === '1'; } catch (e) { return false; } })();
@@ -2990,7 +3139,7 @@
   if (window.innerWidth < 600) Object.assign(S.layers, { bb: false, fvg: false, ondas: false, osc: false });
   const TF_MIN = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080, '1M': 43200 };
   const dur = (min) => (min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`);
-  const M = (v) => `${f1(v)} M USD`;
+  const M = (v) => `US$ ${f1(v)} M`;
   let ghostTimer = null, first = true, ghostK = 0;
   let liveBar = null, ws = null, wsTf = null, wsMon = null, ticks = 0;
   let wsTickAt = 0, wsOpenAt = 0, wsRetry = 0, wsPing = 0, wsVig = 0, wsEspera = 15000;   // hora del ultimo tick, de la ultima conexion, los timers (uno de cada uno) y cuanto silencio aguanta el vigilante
@@ -3160,7 +3309,7 @@
     const nc = Z.filter((e) => e.zona === 'compra').length, nv = Z.filter((e) => e.zona === 'venta').length;
     if (chip) {   // la ficha del ciclo en la respuesta: cuantos marcan zona
       chip.hidden = false;
-      chip.textContent = nc || nv ? `Zonas ${nc ? `▲${nc}` : ''}${nc && nv ? ' ' : ''}${nv ? `▼${nv}` : ''}` : 'Zonas: —';
+      chip.textContent = nc || nv ? [nc ? `${nc} ${nc === 1 ? 'zona a favor' : 'zonas a favor'}` : '', nv ? `${nv} en contra` : ''].filter(Boolean).join(' · ') : 'Zonas: —';
       chip.className = `ab-tm-mvrv ${nc > nv ? 'up' : nv > nc ? 'dn' : ''}`.trim();
       chip.title = `De ${Z.length} indicadores de ciclo medidos: ${nc} en zona de compra, ${nv} en zona de venta`;
     }
@@ -3446,6 +3595,7 @@
         S.estT = Date.now(); document.title = `${fp(liveBar.c)} · ${MON()}`;
         document.getElementById('live-state').textContent = `● en vivo · análisis #${f0(window.abAnalyses || 1)} · ${f0(ticks)} ticks`;
         if (MINI.classList.contains('on')) miniPintar();
+        rsAhoraVivo();
       }
       liveTick();
     };
@@ -3674,6 +3824,10 @@
   })();
   function fp(x) { return x === null || x === undefined ? '—' : Math.abs(x) >= 1000 ? f0(x) : Math.abs(x) >= 10 ? ar.format(',.2f')(x) : ar.format(',.4f')(x); }
 
+  // firma por seccion: si lo que la dibuja (filas + estado de la pagina) no cambio desde el analisis anterior, no se reconstruye.
+  // Solo se mira desde draw(): los clics que redibujan una seccion la llaman directo
+  const FIRMAS = {};
+  const cambio = (clave, ...partes) => { const f = JSON.stringify([S.plazo, S.tf, MON(), window.abOscuro ? window.abOscuro() : 0, window.innerWidth, partes]); if (FIRMAS[clave] === f) return false; FIRMAS[clave] = f; return true; };
   function draw() {
     const res = dash.data('analisis');
     const chart = document.getElementById('chart');
@@ -3702,7 +3856,7 @@
     const sum = pick(rows, 'resumen')[0];
     S.rows = rows; S.sum = sum;
     const nA = window.abAnalyses || 1;
-    if (S.lastA && nA !== S.lastA) { root.classList.remove('ab-fresh'); void root.offsetWidth; root.classList.add('ab-fresh'); }
+    if (S.lastA && nA !== S.lastA) { root.classList.remove('ab-fresh'); requestAnimationFrame(() => root.classList.add('ab-fresh')); }   // reinicia la animacion sin forzar un layout
     S.lastA = nA;
     document.querySelectorAll('#tfs button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tf === S.tf)));
     root.style.setProperty('--ab-c0', dash.colors[0]); root.style.setProperty('--ab-c2', dash.colors[2]);
@@ -3742,14 +3896,22 @@
   function drawCentro(rows, sum) {
     const sec = document.getElementById('centro'), todas = pick(rows, 'central');
     const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === S.tf) || todas.find((x) => x.tf === '1h');
-    drawRespuesta(rows, sum, c); drawPartes(rows, c); drawEsencial(rows, c);
-    sec.hidden = !c; if (!c) return;
+    drawRespuesta(rows, sum, c);
+    // "Por qué / qué mueve / cuánto le creo" solo se rehace si cambió algo de lo que lo arma (el calendario, con una suma de control: no se serializa entero)
+    { const suma = (xs) => xs.reduce((a, r) => a + (num(r.t) || 0) + (num(r.actual) || 0) + (num(r.previsto) || 0), 0);
+      const fz = [c, pick(rows, 'plazo').find((r) => r.plazo === S.plazo), pick(rows, 'termometro')[0], (pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'porque') || {}).texto, pick(rows, 'movimiento')[0],
+        suma(pick(rows, 'calendario')), suma(pick(rows, 'evento')), TRACK && TRACK.actualizado, MEDIC && MEDIC.actualizado, Math.floor(Date.now() / 6e4)];
+      drawPartes(rows, c); if (cambio('esencial', ...fz)) drawEsencial(rows, c); }
+    sec.hidden = !c;
+    { const parcial = !pick(rows, 'plazo').length;   // solo el grafico adelantado, sin analisis: esqueleto; con analisis completo sin fila central, un texto
+      root.classList.toggle('ab-sin-resp', !c && parcial); document.getElementById('rs-sin').hidden = !!c || parcial; }
+    if (!c) return;
     document.getElementById('ce-k').textContent = `${MON()} · ${TF_TXT[c.tf] || c.tf}${hastaTxt(c)}`;
     const lista = (punto) => {
       const fs = c.factores.filter((f) => f[0] === punto).slice().sort((a, b) => b[2] - a[2]);
       if (!fs.length) return null;
       const d = el('details'), ul = el('ul', 'ab-ce-f');
-      d.append(el('summary', '', `Por qué (${fs.length} ${fs.length === 1 ? 'señal' : 'señales'})`), ul);
+      d.append(el('summary', '', `${punto === 'fuerza' ? 'Qué pesa en el movimiento' : 'Por qué'} (${fs.length} ${fs.length === 1 ? 'señal' : 'señales'})`), ul);
       fs.forEach(([, lado, peso, txt]) => { const li = el('li', punto === 'fuerza' ? (lado > 0 ? 'fuerte' : '') : lado > 0 ? 'sube' : 'baja'); li.append(el('span', '', txt), el('i', '', `${lado > 0 ? '+' : '−'}${String(peso).replace('.', ',')}`)); ul.append(li); });
       return d;
     };
@@ -3762,7 +3924,7 @@
     const par = (a, b) => (a >= 10000 && b >= 10000 ? `${f1(a / 1000)}–${f1(b / 1000)}k` : `${fk(a)}–${fk(b)}`);
     const hs = pick(rows, 'horas')[0];
     // 0. la fila de respuestas
-    const tira = document.getElementById('ce-tira');
+    const tira = document.getElementById('ce-tira'), vzc = veredictoPlazo(rows, c);   // la direccion sale del plazo, no de los puntos
     const celda = (k, cls, lbl, val, nota) => {
       const d = el('div', `ab-ce-c ${cls}`.trim()); d.setAttribute('role', 'listitem'); d.dataset.k = k;
       const b = el('b', '', val); if (nota) b.append(el('i', '', nota));
@@ -3771,19 +3933,19 @@
     tira.replaceChildren(
       celda('fz', c.fuerza === 'alta' ? 'fuerte' : '', 'Mov. fuerte', c.fuerza === 'alta' ? 'Sí' : c.fuerza === 'media' ? 'Puede' : 'No',
         okv(c.prob_fuerte) ? `${f0(num(c.prob_fuerte))}%` : ''),
-      celda('dir', c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '', (fondoCiclo(rows) || {}).f && fondoCiclo(rows).f !== 'neutral' ? 'Corto plazo' : 'Dirección',
-        c.direccion === 'sube' ? '▲ Sube' : c.direccion === 'baja' ? '▼ Baja' : 'Neutral'),
+      celda('dir', vzc.dir === 'sube' ? 'sube' : vzc.dir === 'baja' ? 'baja' : '', 'Dirección',
+        vzc.dir === 'sube' ? '▲ Sube' : vzc.dir === 'baja' ? '▼ Baja' : 'Sin dirección'),
       celda('rng', '', 'Rango', okv(c.rango_min) ? par(num(c.rango_min), num(c.rango_max)) : '—'),
       celda('niv', '', 'Soporte–resist.', okv(c.soporte) && okv(c.resistencia) ? par(num(c.soporte), num(c.resistencia))
         : okv(c.soporte) ? `S ${fk(num(c.soporte))}` : okv(c.resistencia) ? `R ${fk(num(c.resistencia))}` : '—'));
     // 1. fuerza
     bloque('ce-fuerza', c.fuerza === 'alta' ? 'fuerte' : '', '¿Movimiento fuerte?', [
       okv(c.prob_fuerte) ? `Chance ${f0(num(c.prob_fuerte))}% (lo normal: ${f0(num(c.prob_normal))}%)` : 'Sin chance medida en este plazo',
-      hs && hs.max_f - hs.min_f >= 0.3 && ['5m', '15m', '30m', '1h'].includes(c.tf) ? `Suele moverse más a las ${horaAR(hs.max_t)} h` : null], [lista('fuerza')]);
+      hs && hs.max_f - hs.min_f >= 0.3 && ['5m', '15m', '30m', '1h'].includes(c.tf) ? `Suele moverse más a las ${horaAR(hs.max_t)}` : null], [lista('fuerza')]);
     // 2. direccion
-    bloque('ce-dir', c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '', '¿Para dónde?', [
-      vTira(c.a_favor, c.en_contra),
-      okv(c.primero_arriba) ? vMedidor(num(c.primero_arriba), 50, 'toca primero arriba', null, num(c.primero_arriba) >= 50 ? 'up' : 'dn') : null], [lista('direccion')]);
+    bloque('ce-dir', vzc.dir === 'sube' ? 'sube' : vzc.dir === 'baja' ? 'baja' : '', '¿Para dónde?', [
+      vTira(c.a_favor, c.en_contra), favorTxt(c.a_favor, c.en_contra),
+      okv(c.primero_arriba) ? vMedidor(num(c.primero_arriba), 50, (() => { const pp = pick(rows, 'plazo').find((r) => r.plazo === S.plazo); return pp && okv(pp.distancia) ? `llega antes a +US$ ${f0(num(pp.distancia))} que a −US$ ${f0(num(pp.distancia))}` : 'toca primero arriba'; })(), null, num(c.primero_arriba) >= 50 ? 'up' : 'dn') : null], [lista('direccion')]);
     // 3. UNA sola escalera de precios (ver drawEscalera): objetivos, rango, resistencia/soporte y niveles clave
     NIV_ULT = [rows, sum, c]; drawEscalera(rows, sum, c);
     // 5. riesgo
@@ -3822,11 +3984,13 @@
     pick(rows, 'nivel').forEach((r) => { if (ahora && Math.abs(num(r.distancia)) > 8) return; pon(r.precio, nivelTag(r.nombre), 'nivel', null, r.nombre); });
     pts.sort((a, b) => b.p - a.p);
     const ref = ahora || (pts.length ? pts[0].p : 1), filas = [];
+    // los objetivos NO se funden: cada probabilidad es la de SU precio. Solo se juntan niveles casi iguales, o un nivel sin
+    // probabilidad con el objetivo que tiene al lado (la fila toma el precio del objetivo, asi la probabilidad es la de lo que se rotula)
     pts.forEach((x) => {
       const u = filas[filas.length - 1];
-      if (u && Math.abs(u.p - x.p) / ref < 0.0004) {
+      if (u && Math.abs(u.p - x.p) / ref < 0.0004 && !(u.prob !== null && x.prob !== null && u.p !== x.p)) {
         x.tags.forEach((t) => { if (!u.tags.includes(t)) u.tags.push(t); }); u.noms.push(...x.noms);
-        if (x.prob !== null && (u.prob === null || x.prob > u.prob)) u.prob = x.prob;
+        if (u.prob === null && x.prob !== null) { u.prob = x.prob; u.p = x.p; }
         if (PRI[x.cls] > PRI[u.cls]) u.cls = x.cls;
       } else filas.push(x);
     });
@@ -3834,7 +3998,7 @@
     const vis = NIV_TODOS ? filas : arriba.slice(-5).concat(abajo.slice(0, 5)), ver = new Set(vis);
     const mapa = el('ol', 'ab-mp');
     const fila = (x) => {
-      const sube = ahora === null || x.p > ahora, li = el('li', `ab-mp-r ${sube ? 'up' : 'dn'} ${x.cls}`);
+      const sube = ahora === null || x.p > ahora, li = el('li', `ab-mp-r ${sube ? 'up' : 'dn'} ${x.cls}`);   // arriba del precio = resistencia (rojo), abajo = soporte (verde)
       li.append(el('b', '', fp(x.p)), el('span', 'ab-mp-n', x.tags.slice(0, 2).join(' · ')));
       li.append(el('i', 'ab-mp-d', ahora === null ? '' : sg((x.p / ahora - 1) * 100, Math.abs(x.p / ahora - 1) < 0.01 ? 2 : 1)));
       const pr = el('span', 'ab-mp-p');
@@ -3852,7 +4016,7 @@
     mas.addEventListener('click', () => { NIV_TODOS = !NIV_TODOS; if (NIV_ULT) drawEscalera(...NIV_ULT); });
     const fichas = el('div', 'ab-v-fichas');
     fichas.append(...[okv(c.rango_min) ? vFicha('▮ 8 de 10 cierran en el rango', 'rng', 'La franja: 8 de cada 10 veces el precio terminó entre el piso y el techo') : vFicha('sin rango medido'),
-      okv(c.esperado_usd) ? vFicha(`↕ ~${num(c.esperado_usd) >= 100 ? f0(num(c.esperado_usd)) : fp(num(c.esperado_usd))} USD`, '', 'Lo que suele moverse en el plazo') : null,
+      okv(c.esperado_usd) ? vFicha(`↕ ~US$ ${num(c.esperado_usd) >= 100 ? f0(num(c.esperado_usd)) : fp(num(c.esperado_usd))}`, '', 'Lo que suele moverse en el plazo') : null,
       c.invalida ? vFicha('⚑ cuándo cambia', 'warn', c.invalida) : null].filter(Boolean));
     const h3 = el('h3', '', '¿Hasta dónde? · niveles'); h3.title = 'Arriba, resistencias; abajo, soportes. Pivotes del día, Fibonacci de 90 días (con cuánto rebotó cada nivel), medias de 200 días, muros en los libros y zonas de liquidación estimadas. La barra es la probabilidad de que el precio toque ese nivel antes de que termine el plazo, según los casos parecidos.';
     mb.replaceChildren(h3, mapa, mas, fichas);
@@ -3874,7 +4038,7 @@
     const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
     nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu);
     if (base !== null) {   // cuanto se aparta la suba de "lo normal" (la misma marca que se ve en la barra)
-      const dp = u0 - Math.round(base), pts = el('div', 'ab-pbar-pts', `${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} pts vs. lo normal`); pts.dataset.k = 'pts'; box.append(pts);
+      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; box.append(pts);
     }
     box.append(wrap);
     if (base !== null) {
@@ -3882,38 +4046,60 @@
       const k = el('i', 'ab-pbar-m'); k.style.left = l.style.left = `${m}%`; wrap.append(k, l);
     }
   }
-  // mini eje de precios: banda del rango, precio de ahora, soporte y resistencia; los rotulos se reparten en carriles para no pisarse
+  // mini eje de precios. Sobre la barra solo van los extremos del rango (80 %) y "ahora" (el MISMO precio en vivo del heroe);
+  // soporte y resistencia, con su distancia, en un renglon aparte. Cada rotulo tiene su carril: ninguno se pisa ni desaparece.
+  let RS_EJE = null;
+  const precioAhora = (sum) => (S.lastTick !== undefined ? S.lastTick : sum && okv(sum.precio) ? num(sum.precio) : null);
+  function rsAhoraVivo() {          // con cada segundo en vivo, el "ahora" del eje sigue al precio del heroe
+    if (!RS_EJE || !RS_EJE.box.isConnected || RS_EJE.box.hidden || S.lastTick === undefined || S.lastTick === RS_EJE.v.ahora) return;
+    RS_EJE.v.ahora = S.lastTick; rsEje(RS_EJE.box, RS_EJE.v);
+  }
+  // cuanto del rango se cumple: lo medido en vivo (si la fila trae cobertura_vivo con 30 casos o mas) o la meta estimada
+  function rangoLeyenda(...filas) {
+    const f = filas.find((x) => x && okv(x.cobertura_vivo) && okv(x.cobertura_n) && num(x.cobertura_n) >= 30);
+    if (f) { const cv = num(f.cobertura_vivo); return `Rango · en vivo terminó dentro ${Math.round(cv > 1 ? cv / 10 : cv * 10)} de cada 10 (${f0(num(f.cobertura_n))} casos)`; }
+    return 'Rango · 8 de cada 10 (estimado)';
+  }
   function rsEje(box, v) {
+    RS_EJE = { box, v };
     box.replaceChildren();
     const mk = [], pon = (p, k, txt) => { if (p !== null) mk.push({ p, k, txt }); };
-    pon(v.ahora, 'ah', `ahora ${fp(v.ahora)}`); pon(v.so, 'so', `soporte ${v.so === null ? '' : fp(v.so)}`); pon(v.re, 're', `resistencia ${v.re === null ? '' : fp(v.re)}`);
-    pon(v.lo, 'lo', v.lo === null ? '' : fp(v.lo)); pon(v.hi, 'hi', v.hi === null ? '' : fp(v.hi));
-    if (!mk.length || (v.lo === null) !== (v.hi === null) && mk.length < 2) return false;
-    const mn = Math.min(...mk.map((x) => x.p)), mx = Math.max(...mk.map((x) => x.p)), sp = mx - mn || Math.abs(mn) * 0.002 || 1;
+    pon(v.ahora, 'ah', `ahora ${fp(v.ahora)}`); pon(v.lo, 'lo', v.lo === null ? '' : fp(v.lo)); pon(v.hi, 'hi', v.hi === null ? '' : fp(v.hi));
+    const marcas = mk.map((x) => x.p).concat(v.so !== null ? [v.so] : [], v.re !== null ? [v.re] : []);
+    if (!marcas.length || ((v.lo === null) !== (v.hi === null) && marcas.length < 2)) return false;
+    const mn = Math.min(...marcas), mx = Math.max(...marcas), sp = mx - mn || Math.abs(mn) * 0.002 || 1;
     const d0 = mn - sp * 0.16, d1 = mx + sp * 0.16, pos = (p) => ((p - d0) / (d1 - d0)) * 100;
-    const W = box.clientWidth || box.parentElement.clientWidth - 32 || 300;
-    const lanes = { up: [], dn: [], dn2: [] }, orden = { ah: ['up', 'dn', 'dn2'], so: ['dn', 'up', 'dn2'], re: ['dn', 'up', 'dn2'], lo: ['up', 'dn', 'dn2'], hi: ['up', 'dn', 'dn2'] };
-    mk.sort((a, b) => 'ah so re lo hi'.indexOf(a.k) - 'ah so re lo hi'.indexOf(b.k)).forEach((x) => {
-      const w = x.txt.length * 6.3 + 8, c = Math.max(w / 2, Math.min(W - w / 2, (pos(x.p) / 100) * W));
-      x.w = w; x.c = c; x.lane = orden[x.k].find((ln) => lanes[ln].every((o) => Math.abs(o.c - c) >= (o.w + w) / 2 + 4));
-      if (x.lane) lanes[x.lane].push(x);
+    if (!box.__ro && 'ResizeObserver' in window) { box.__ro = new ResizeObserver((en) => { const w = Math.round(en[0].contentRect.width); if (w && w !== box.__w) { box.__w = w; if (RS_EJE && RS_EJE.box === box && !box.hidden) rsEje(box, RS_EJE.v); } }); box.__ro.observe(box); }
+    const W = box.__w || box.clientWidth || box.parentElement.clientWidth - 32 || 300;   // cacheado: clientWidth despues de replaceChildren fuerza un layout
+    const lanes = { up: [], dn: [], dn2: [] }, orden = { ah: ['up', 'dn', 'dn2'], lo: ['dn', 'up', 'dn2'], hi: ['dn', 'up', 'dn2'] };
+    mk.sort((a, b) => 'ah lo hi'.indexOf(a.k) - 'ah lo hi'.indexOf(b.k)).forEach((x) => {
+      // el minimo, a la izquierda de la banda; el maximo, a la derecha: no se pisan entre si; "ahora", centrado sobre su punto
+      const w = x.txt.length * 6.6 + 8, px = (pos(x.p) / 100) * W, c = Math.max(w / 2, Math.min(W - w / 2, x.k === 'lo' ? px - w / 2 : x.k === 'hi' ? px + w / 2 : px));
+      x.w = w; x.c = c; x.lane = orden[x.k].find((ln) => lanes[ln].every((o) => Math.abs(o.c - c) >= (o.w + w) / 2 + 4)) || 'dn2';   // siempre hay carril: 3 rotulos, 3 carriles
+      lanes[x.lane].push(x);
     });
     const LH = 15, TH = 18, hayUp = lanes.up.length > 0, y0 = hayUp ? LH + 2 : 0, yTr = y0 + TH / 2;
     const ej = el('div', 'ab-eje'); box.append(ej);
     ej.style.height = `${y0 + TH + (lanes.dn.length ? LH + 2 : 0) + (lanes.dn2.length ? LH : 0)}px`;
     const tr = el('i', 'ab-eje-tr'); tr.style.top = `${yTr}px`; ej.append(tr);
     if (v.lo !== null && v.hi !== null) { const b = el('i', 'ab-eje-band'); b.style.top = `${y0 + 3}px`; b.style.left = `${pos(v.lo)}%`; b.style.width = `${pos(v.hi) - pos(v.lo)}%`; ej.append(b); }
+    const tick = (p, k) => { const t = el('i', `ab-eje-m ${k}`); t.style.left = `${pos(p)}%`; t.style.top = `${yTr}px`; ej.append(t); };
+    if (v.so !== null) tick(v.so, 'so'); if (v.re !== null) tick(v.re, 're'); if (v.ahora !== null) tick(v.ahora, 'ah');
     mk.forEach((x) => {
-      if (x.k === 'lo' || x.k === 'hi') return;
-      const t = el('i', `ab-eje-m ${x.k}`); t.style.left = `${pos(x.p)}%`; t.style.top = `${yTr}px`; ej.append(t);
-    });
-    mk.forEach((x) => {
-      if (!x.lane) return;
       const l = el('span', `ab-eje-l ${x.k}`, x.txt); l.style.left = `${(x.c / W) * 100}%`;
       l.style.top = `${x.lane === 'up' ? 0 : y0 + TH + 2 + (x.lane === 'dn2' ? LH : 0)}px`; ej.append(l);
     });
-    const hay = v.lo !== null && v.hi !== null;
-    if (hay) { const cap = el('small', 'ab-eje-cap'); cap.append(el('i', 'ab-eje-sw'), '8 de cada 10 veces termina dentro'); box.append(cap); }
+    // soporte (verde) y resistencia (rojo), en su renglon, con cuanto distan del precio de ahora
+    if (v.so !== null || v.re !== null) {
+      const sr = el('div', 'ab-eje-sr'), lado = (k, nombre, p) => {
+        const sp1 = el('span', k); sp1.append(el('i'), `${nombre} ${fp(p)}`);
+        if (v.ahora) sp1.append(el('small', '', sg((p / v.ahora - 1) * 100, Math.abs(p / v.ahora - 1) < 0.01 ? 2 : 1)));
+        return sp1;
+      };
+      if (v.so !== null) sr.append(lado('so', 'Soporte', v.so)); if (v.re !== null) sr.append(lado('re', 'Resistencia', v.re));
+      box.append(sr);
+    }
+    if (v.lo !== null && v.hi !== null && v.leyenda) { const cap = el('small', 'ab-eje-cap'); cap.append(el('i', 'ab-eje-sw'), v.leyenda); box.append(cap); }
     return true;
   }
   // ---------- el resultado final: UN solo titular por plazo ----------
@@ -3930,37 +4116,47 @@
     const a1 = lado && le === lado ? ESTADOS[es].a1 : lado && okv(t.m_sube_365) ? `${f0(num(t.m_sube_365))}%` : null;
     return { f: lado > 0 ? 'compra' : lado < 0 ? 'venta' : es === 'rally' ? 'rally' : 'neutral', a1 };
   }
-  // dir: 'sube'|'baja'|'neutral' (la del plazo elegido) · fondo: ver fondoCiclo · plazo: '1 hora', '1 día'... · x: { up: % de subir, a1 }
+  // UNA sola fuente de direccion por plazo: la fila 'plazo' (veredictoPlazo). Los puntos de 'central' solo se muestran como
+  // "X a favor · Y en contra" (por que), nunca como Sube/Baja.
+  const DIR_TXT = { sube: 'Más probable que suba', baja: 'Más probable que baje', neutral: 'Sin dirección clara' };
+  const dirTxt = (d) => DIR_TXT[d === 'sube' || d === 'baja' ? d : 'neutral'];
+  const favorTxt = (a, b) => { const n = (x) => String(Math.max(0, +x || 0)).replace('.', ','); return `${n(a)} a favor · ${n(b)} en contra`; };
+  const plazoCap = (plazo) => plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase());   // "Próxima hora"
+  // dir: 'sube'|'baja'|'neutral' (la del plazo elegido) · fondo: ver fondoCiclo · plazo: '1 hora', '1 día'... · x: { up: % de subir, a1, largo }
+  // El ciclo solo puede ser el titulo en 1 semana y 1 mes (x.largo); en los plazos cortos el titulo es la direccion del plazo.
   function veredicto(dir, fondo, plazo, x) {
     x = x || {};
     const d = dir === 'sube' || dir === 'baja' ? dir : 'neutral', pu = okv(x.up) ? num(x.up) : null;
-    const P = plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase());
+    const P = plazoCap(plazo);
     const p = pu === null ? '' : ` (${f0(d === 'baja' ? 100 - pu : pu)}%)`;   // el par ▲/▼ ya va en el rotulo de la barra
     const a1 = x.a1 ? `: a 1 año subió ${x.a1} de las veces que estuvo así` : '';
     const r = (label, cls, sub) => ({ label, cls, sub, corto: label });
-    if (fondo === 'compra') {
+    if (x.largo && fondo === 'compra') {
       if (d === 'sube') return r('Compra', 'sube', `${P}: sube${p}. Ciclo en zona de compra.`);
       if (d === 'baja') return r('Compra escalonada', 'sube', `${P}: puede bajar${p}. Ciclo en zona de compra: comprá de a partes, sin apurarte.`);
       return r('Momento de compra', 'sube', `${P}: sin dirección clara. Ciclo en zona de compra${a1}. Mejor de a partes.`);
     }
-    if (fondo === 'venta') {
+    if (x.largo && fondo === 'venta') {
       if (d === 'sube') return r('No comprar', 'baja', `${P}: puede subir algo${p}, pero el ciclo está en zona de venta.`);
       if (d === 'baja') return r('Venta', 'baja', `${P}: baja${p} y el ciclo está en zona de venta.`);
       return r('Momento de reducir', 'baja', `${P}: sin dirección clara. Ciclo en zona de venta${(x.a1 ? `: a 1 año subió solo ${x.a1} de las veces` : '')}.`);
     }
-    if (fondo === 'rally') {
+    if (x.largo && fondo === 'rally') {
       if (d === 'sube') return r('Sube', 'sube', `${P}: sube${p}; tendencia de fondo alcista.`);
       if (d === 'baja') return r('Baja en el corto plazo', 'baja', `${P}: baja${p}; la tendencia de fondo sigue alcista.`);
       return r('Mantener', 'sube', `${P}: sin dirección clara; tendencia de fondo alcista.`);
     }
-    return { label: d === 'sube' ? '▲ Más probable que suba' : d === 'baja' ? '▼ Más probable que baje' : 'Sin dirección clara', cls: d === 'neutral' ? '' : d,
-      sub: '', corto: d === 'sube' ? '▲ Suba probable' : d === 'baja' ? '▼ Baja probable' : 'Sin dirección clara' };
+    return { label: dirTxt(d), cls: d === 'neutral' ? '' : d, sub: '', corto: d === 'sube' ? '▲ Suba probable' : d === 'baja' ? '▼ Baja probable' : 'Sin dirección clara' };
   }
   // el resultado del plazo elegido, para la respuesta, la conclusion, la lista de plazos y la barra de arriba
   function resultadoFinal(rows, c) {
-    const vz = veredictoPlazo(rows, c), fo = fondoCiclo(rows), hay = !!vz.p && okv(vz.up);
-    const ve = veredicto(vz.dir || 'neutral', fo && fo.f, CE_PLAZO[c.tf] || S.plazo, { up: hay ? num(vz.up) : null, a1: fo && fo.a1 });
-    return { vz, fo, ve, conCiclo: !!fo && fo.f !== 'neutral' };
+    const vz = veredictoPlazo(rows, c), fo = fondoCiclo(rows), hay = !!vz.p && okv(vz.up), plz = CE_PLAZO[c.tf] || S.plazo;
+    const largo = /^1 (semana|mes)$/.test(plz), conCiclo = !!fo && fo.f !== 'neutral';
+    const ve = veredicto(vz.dir || 'neutral', fo && fo.f, plz, { up: hay ? num(vz.up) : null, a1: fo && fo.a1, largo });
+    // el ciclo, en una linea aparte (nunca en el titulo de un plazo corto)
+    const tmr = pick(rows, 'termometro')[0];
+    const ciclo = tmr && okv(tmr.medidor) && (largo || conCiclo) ? `Ciclo 6–12 meses: ${String(tmr.medidor_zona).toLowerCase()} · ${f0(num(tmr.medidor))}/100 (0 = barato)` : '';
+    return { vz, fo, ve, conCiclo, largo, tituloCiclo: largo && !!fo && fo.f !== 'neutral', ciclo, plz };
   }
   // heroe del celular: rotulo ("Bitcoin · BTC/USDT") y el mismo veredicto que #rs-dir, con su clase (sube/baja); en la compu esta oculto
   function heroPintar(ve, sub) {
@@ -3971,44 +4167,44 @@
     if (sub !== undefined) { const s = document.getElementById('hero-sub'); if (s) s.textContent = sub || ''; }
   }
   { const ct = document.getElementById('act-chip-t'); if (ct && 'MutationObserver' in window) new MutationObserver(() => heroPintar()).observe(ct, { childList: true, characterData: true, subtree: true }); }
+  document.getElementById('rs-plz').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.plazo !== S.plazo) setPlazo(b.dataset.plazo); });   // los mismos plazos que #tfs
   function drawRespuesta(rows, sum, c) {
     const sec = document.getElementById('respuesta'); sec.hidden = !c; if (!c) { heroPintar(null, ''); return; }
     const plazo = CE_PLAZO[c.tf];
     document.documentElement.classList.toggle('ab-plazo-largo', /^1 (semana|mes)$/.test(S.plazo));   // el ciclo, en la vista simple, solo a 1 semana o 1 mes
     document.getElementById('rs-t').textContent = plazo ? `En ${plazoTxt(plazo)}` : `Velas de ${TF_TXT[c.tf] || c.tf}`;
-    document.getElementById('rs-k').textContent = `${MON()}${hastaTxt(c)}`;
-    // veredicto: el de la probabilidad del plazo (lo medido); la direccion por puntos queda como linea secundaria
-    // UN solo resultado: corto plazo del plazo elegido + fondo del ciclo (BTC). La barra de abajo es solo la parte de corto plazo.
-    const { vz, fo, ve, conCiclo } = resultadoFinal(rows, c);
+    document.getElementById('rs-k').textContent = MON();
+    document.querySelectorAll('#rs-plz button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.plazo === S.plazo)));
+    // UN solo titular: la direccion del plazo elegido (fila 'plazo'); el ciclo solo es el titulo en 1 semana y 1 mes
+    const { vz, fo, ve, ciclo } = resultadoFinal(rows, c);
     const dw = document.getElementById('rs-dir'); dw.className = `ab-rs-dir ${ve.cls}`.trim();
     dw.dataset.corto = ve.corto; dw.textContent = ve.label;
-    // debajo del veredicto: el plazo y la probabilidad de ese veredicto (la misma de la tarjeta; sin direccion no hay cifra)
-    const hp = vz.p && okv(vz.up) && plazo && (vz.dir === 'sube' || vz.dir === 'baja') ? Math.round(vz.dir === 'baja' ? 100 - num(vz.up) : num(vz.up)) : null;
-    heroPintar(ve, hp === null ? '' : `${plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase())} · ${hp} %`);
-    const sb = document.getElementById('rs-sub'); sb.textContent = ve.sub; sb.hidden = !ve.sub;
-    const pr = document.getElementById('rs-prob');
-    pr.textContent = conCiclo && vz.p && okv(vz.up) ? `${plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase())}: ▲${Math.round(num(vz.up))}% / ▼${100 - Math.round(num(vz.up))}%` : '';   // sin ciclo, la barra partida ya dice sube/baja
+    // debajo: "Próxima hora · 49 % sube · hasta las 21:40" (la % es la de cerrar arriba, la misma de la barra y de la lista de plazos)
+    const hay = vz.p && okv(vz.up) && plazo;
+    const linea = [plazo ? plazoCap(plazo) : null, hay ? `${Math.round(num(vz.up))} % sube` : null, hastaFrase(c)].filter(Boolean).join(' · ');
+    heroPintar(ve, linea);
+    const sb = document.getElementById('rs-sub'); sb.textContent = linea; sb.hidden = !linea; sb.title = ve.sub || '';
+    document.getElementById('rs-prob').textContent = '';   // la barra partida ya dice sube/baja
     rsBarra(document.getElementById('rs-bar'), vz.p && okv(vz.up) ? num(vz.up) : null, vz.p && okv(vz.base) ? num(vz.base) : null);
     const lo = num(c.rango_min), hi = num(c.rango_max), so = num(c.soporte), re = num(c.resistencia);
     const rg = document.getElementById('rs-rango'), nv = document.getElementById('rs-niv');
-    const eje = rsEje(rg, { lo: okv(lo) ? lo : null, hi: okv(hi) ? hi : null, so: okv(so) ? so : null, re: okv(re) ? re : null, ahora: sum && okv(sum.precio) ? num(sum.precio) : null });
+    const eje = rsEje(rg, { lo: okv(lo) ? lo : null, hi: okv(hi) ? hi : null, so: okv(so) ? so : null, re: okv(re) ? re : null, ahora: precioAhora(sum), leyenda: rangoLeyenda(vz.p, c) });
     rg.hidden = !eje; nv.hidden = true; nv.replaceChildren();   // los niveles ya van en el eje
     const pf = num(c.prob_fuerte), pn = num(c.prob_normal), av = document.getElementById('rs-aviso');
     av.hidden = !(c.fuerza === 'alta' || (okv(pf) && okv(pn) && pn > 0 && pf >= 2 * pn));
     av.textContent = '⚡ Puede moverse fuerte (más del doble de lo normal)';
-    const tmr = pick(rows, 'termometro')[0], cl = document.getElementById('rs-ciclo');
-    cl.hidden = !(tmr && okv(tmr.medidor) && (/^1 (semana|mes)$/.test(S.plazo) || conCiclo));
-    if (!cl.hidden) cl.textContent = `Ciclo${fo ? ' · aporta' : ''}: ${tmr.medidor_zona} (${f0(num(tmr.medidor))}/100)`;
+    const cl = document.getElementById('rs-ciclo');
+    cl.hidden = !ciclo; cl.textContent = ciclo; cl.className = `ab-rs-ciclo ${fo && fo.f === 'compra' ? 'up' : fo && fo.f === 'venta' ? 'dn' : ''}`.trim();
     // el aviso si hay riesgo (el de "los casos parecidos dicen lo contrario" ya no hace falta: el veredicto de arriba es ese)
     const rz = document.getElementById('rs-riesgo'), rsk = c.riesgo.filter((t) => !/ lo contrario: /.test(t)); rz.hidden = !rsk.length;
     rz.replaceChildren(el('b', '', '⚠ Atención: '), rsk.join(' · '));
   }
-  // el veredicto de la probabilidad del plazo (fila 'plazo'): ▲ Sube / ▼ Baja solo con sesgo; si no, "Sin dirección clara"
+  // el veredicto de la probabilidad del plazo (fila 'plazo'): "más probable que suba/baje" solo con sesgo; si no, "sin dirección clara"
   function veredictoPlazo(rows, c) {
     const p = pick(rows, 'plazo').find((r) => r.plazo === S.plazo) || pick(rows, 'plazo').find((r) => r.tf === c.tf);
-    if (!p) { const d = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : ''; return { p: null, dir: d, txt: d === 'sube' ? '▲ Sube' : d === 'baja' ? '▼ Baja' : 'Sin dirección clara' }; }
-    const alc = p.veredicto === 'Sesgo alcista', baj = p.veredicto === 'Sesgo bajista';
-    return { p, dir: alc ? 'sube' : baj ? 'baja' : '', up: num(p.sube), base: num(p.base), txt: alc ? '▲ Sube' : baj ? '▼ Baja' : 'Sin dirección clara' };
+    if (!p) { const d = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : ''; return { p: null, dir: d, txt: dirTxt(d) }; }
+    const alc = p.veredicto === 'Sesgo alcista', baj = p.veredicto === 'Sesgo bajista', d = alc ? 'sube' : baj ? 'baja' : '';
+    return { p, dir: d, up: num(p.sube), base: num(p.base), txt: dirTxt(d) };
   }
   // ---------- el analisis completo: 6 partes, cada una con su resumen en una linea y el detalle al abrirla ----------
   const PARTES = [
@@ -4047,15 +4243,22 @@
     const ladoCls = (t) => (/sub|alcista|compra/i.test(t) ? 'up' : /baj|venta/i.test(t) ? 'dn' : '');
     const txt = (id) => { const e = document.getElementById(id); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
     if (c) {
-      res('parte-dir', [vFicha(c.direccion === 'sube' ? '▲ Sube' : c.direccion === 'baja' ? '▼ Baja' : '◆ Lateral', c.direccion === 'sube' ? 'up' : c.direccion === 'baja' ? 'dn' : ''), vTira(c.a_favor, c.en_contra)]);
+      const vzp = veredictoPlazo(rows, c);
+      res('parte-dir', [vFicha(vzp.dir === 'sube' ? '▲ Sube' : vzp.dir === 'baja' ? '▼ Baja' : '◆ Sin dirección', vzp.dir === 'sube' ? 'up' : vzp.dir === 'baja' ? 'dn' : ''), vFicha(favorTxt(c.a_favor, c.en_contra), '', 'Puntos de las señales: no son probabilidades')]);
       res('parte-mov', [okv(c.prob_fuerte) ? vFicha(`⚡ ${f0(num(c.prob_fuerte))}% fuerte`, num(c.prob_fuerte) > num(c.prob_normal) ? 'warn' : '', `Chance de movimiento fuerte (lo normal: ${f0(num(c.prob_normal))}%)`) : null,
-        okv(c.esperado_usd) ? vFicha(`↕ ~${num(c.esperado_usd) >= 100 ? f0(num(c.esperado_usd)) : fp(num(c.esperado_usd))} USD`, '', 'Lo que suele moverse en el plazo') : null]);
+        okv(c.esperado_usd) ? vFicha(`↕ ~US$ ${num(c.esperado_usd) >= 100 ? f0(num(c.esperado_usd)) : fp(num(c.esperado_usd))}`, '', 'Lo que suele moverse en el plazo') : null]);
       res('parte-niv', [okv(c.soporte) ? vFicha(`S ${fp(num(c.soporte))}`, 'up', 'Soporte') : null, okv(c.resistencia) ? vFicha(`R ${fp(num(c.resistencia))}`, 'dn', 'Resistencia') : null]);
     }
     const qp = txt('qp-res'), cal = document.querySelector('#calendario summary .ab-kicker');
     res('parte-ctx', [qp, cal ? cal.textContent.trim() : ''].filter(Boolean).join(' · '));
     const al = document.getElementById('apr-line');
-    res('parte-conf', al && al.dataset.pc ? [vFicha(`✓ acierta ${al.dataset.pc}%`, +al.dataset.pc >= 55 ? 'up' : +al.dataset.pc < 45 ? 'dn' : '', al.dataset.res || '')] : txt('apr-line').replace(/^Confianza ahora:?\s*/i, ''));
+    // "En vivo: 49 % en 128 casos · poco confiable": lo medido de verdad (casos efectivos); sin 100 casos, cuántos faltan
+    { const vv = vivoPlazo(S.plazo), pzf = pick(rows, 'plazo').find((r) => r.plazo === S.plazo);
+      if (vv) {
+        const cls = !vv.ok ? '' : vv.juicio === 'con ventaja' ? 'up' : vv.juicio === 'poco confiable' ? 'warn' : 'dn';
+        res('parte-conf', [vFicha(vv.ok ? `En vivo: ${f0(vv.a)} % en ${f0(vv.ne)} casos · ${vv.juicio}` : `En vivo: ${f0(vv.ne)}/100 casos · todavía sin medir`, cls, c ? vivoTxt(c, S.plazo) : ''),
+          sinVentajaVivo(pzf) ? vFicha('sin ventaja en vivo', 'dn', `En vivo no mostró ventaja (${f0(num(pzf.ventaja_vivo_n))} casos).`) : null]);
+      } else res('parte-conf', al && al.dataset.pc ? [vFicha(`✓ acierta ${al.dataset.pc}%`, +al.dataset.pc >= 55 ? 'up' : +al.dataset.pc < 45 ? 'dn' : '', al.dataset.res || '')] : txt('apr-line').replace(/^Confianza ahora:?\s*/i, '')); }
     res('parte-herr', 'Mapa de liquidaciones, figuras y todos los indicadores');
   }
 
@@ -4087,29 +4290,46 @@
     let cal = pick(src, 'calendario'); if (!cal.length) cal = pick(src, 'evento').map((e) => ({ ...e, importancia: 3 }));
     return cal.map((e) => ({ ...e, t: num(e.t), fed: FED.test(e.original || '') })).filter((e) => e.t > now && calFuerte(e)).sort((a, b) => a.t - b.t)[0] || null;
   }
+  // nombre de una señal para "Por qué": el indicador que se lee al reves (a 4 h o menos suele corregir/rebotar) lleva el aviso en el
+  // nombre, para que "Indicadores alcistas" no parezca una señal alcista cuando cuenta para la baja
+  function porQueNombre(t) {
+    t = String(t || '');
+    const m = /^(Indicadores[^:(]*?)\s*:\s*(?:suele|cuenta)/i.exec(t);
+    if (!m && !/^Indicadores .*suele (corregir|rebotar)/i.test(t)) return t;
+    const base = (m ? m[1] : t.split(',')[0]).replace(/\b(alcista|bajista|alcistas|bajistas)\b/i, (x) => (/s$/i.test(x) ? x : `${x}s`));
+    return `${base.trim()} (en ≤4 h suelen leerse al revés)`;
+  }
   function drawEsencial(rows = S.rows, c = rows && centralDe(rows)) {
     const sec = document.getElementById('esencial'); if (!sec || !rows) return;
     sec.hidden = !c; if (!c) return;
     const $ = (id) => document.getElementById(id), cab = (t, ...extra) => { const h = el('div', 'ab-es-h'); h.append(el('h3', '', t), ...extra.filter(Boolean)); return h; };
-    // 1. Por qué: 3 a favor y 3 en contra, por peso (la frase entera, en el tooltip) y el ciclo si aporta
+    // 1. Por qué: UNA sola lista (la de los puntos de la direccion), sin repetidos y con el peso de cada señal, del lado que suma (suba / baja).
+    // El resumen dice lo mismo que el veredicto del plazo; los puntos son contexto, no un segundo veredicto
     {
       const rf = resultadoFinal(rows, c), tmr = pick(rows, 'termometro')[0], conCiclo = rf.conCiclo && tmr && okv(tmr.medidor);
-      const bias = c.direccion === 'sube' ? 'alcista' : c.direccion === 'baja' ? 'bajista' : 'neutral', neutral = bias === 'neutral', favorSide = neutral ? 'alcista' : bias;
       const fs = (c.factores || []).filter((f) => f[0] === 'direccion' && !(conCiclo && /^(Estado del ciclo|Ciclo):/.test(f[3]))).slice().sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]));
+      const pw = (x) => String(x).replace('.', ',');
+      const vistos = new Set();
+      const unicos = fs.map((f) => ({ lado: f[1] > 0 ? 'alcista' : 'bajista', peso: f[2], nombre: porQueNombre(f[3]), texto: f[3] }))
+        .filter((f) => { const k = f.nombre.toLowerCase().split(/\s+/).slice(0, 5).join(' '); if (vistos.has(k)) return false; vistos.add(k); return true; });   // sin repetir la misma idea dicha dos veces
       const col = (titulo, lado) => {
-        const vistos = new Set(), clave = (t) => String(t).toLowerCase().split(/\s+/).slice(0, 5).join(' ');   // sin repetir la misma idea dicha dos veces
-        const items = fs.filter((f) => (f[1] > 0 ? 'alcista' : 'bajista') === lado).filter((f) => !vistos.has(clave(f[3])) && vistos.add(clave(f[3]))), ul = el('ul', 'ab-sig-list');
-        items.slice(0, 3).forEach((f) => { const li = el('li', `ab-${lado}`, chipNombre(f[3], 64)); li.title = `${f[3]} (${f[1] > 0 ? '+' : '−'}${String(f[2]).replace('.', ',')} puntos)`; ul.append(li); });
-        if (items.length > 3) { const li = el('li', 'ab-mas', `+${items.length - 3}`); li.title = items.slice(3).map((f) => `${f[3]} (${f[1] > 0 ? '+' : '−'}${String(f[2]).replace('.', ',')})`).join('\n'); ul.append(li); }
+        const items = unicos.filter((f) => f.lado === lado), ul = el('ul', 'ab-sig-list');
+        items.slice(0, 4).forEach((f) => { const li = el('li', `ab-${lado}`), n = el('span', '', f.nombre.includes('(en ≤4 h') ? f.nombre : chipNombre(f.nombre, 64)); li.append(n, el('b', 'ab-es-peso', `${lado === 'alcista' ? '+' : '−'}${pw(f.peso)}`)); li.title = `${f.texto} (${lado === 'alcista' ? '+' : '−'}${pw(f.peso)} puntos)`; ul.append(li); });
+        if (items.length > 4) { const li = el('li', 'ab-mas', `+${items.length - 4} más`); li.title = items.slice(4).map((f) => `${f.texto} (${pw(f.peso)})`).join('\n'); ul.append(li); }
         if (!items.length) ul.append(el('li', 'ab-empty', 'Ninguna por ahora.'));
         const w = el('div', 'ab-story-col'); w.append(el('h4', '', titulo), ul); return w;
       };
       const cic = conCiclo ? el('span', `ab-es-ciclo ${/compra/i.test(tmr.medidor_zona) ? 'up' : /venta|caro/i.test(tmr.medidor_zona) ? 'dn' : ''}`.trim(), `Ciclo: ${String(tmr.medidor_zona).toLowerCase()}`) : null;
       if (cic) cic.title = rf.ve.sub || `El ciclo mira de meses a un año: ${tmr.medidor_zona} (${f0(num(tmr.medidor))}/100).`;
-      const g = el('div', 'ab-es-cols'); g.append(col(neutral ? 'Señales alcistas' : 'A favor', favorSide), col(neutral ? 'Señales bajistas' : 'En contra', favorSide === 'alcista' ? 'bajista' : 'alcista'));
-      const por = ((pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'porque')) || {}).texto;
-      const h = cab('Por qué', cic); if (por) h.title = por;
-      $('es-porque').replaceChildren(h, g);
+      const g = el('div', 'ab-es-cols'); g.append(col('Suman a la suba', 'alcista'), col('Suman a la baja', 'bajista'));
+      const h = cab('Por qué', cic);   // sin title: la frase de explicacion.porque puede contradecir el titular del plazo
+      const vz = rf.vz, plz = c.plazo || S.plazo, nn = (x) => String(Math.max(0, +x || 0)).replace('.', ',');
+      const resumen = el('p', 'ab-es-res'); resumen.append(`${/^(5|15|30) min$|^1 hora$|^4 horas$/.test(plz) ? 'Corto plazo' : plazoCap(plz)}: `, el('b', '', `${nn(c.a_favor)} a favor de la suba · ${nn(c.en_contra)} en contra`), ` → ${dirTxt(vz.dir).toLowerCase()}`);
+      const lado = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '';
+      resumen.title = `Puntos de las señales de dirección (no son probabilidades). El veredicto sale de la probabilidad del plazo: ${vz.p && okv(vz.up) ? `${f0(num(vz.up))}% de cerrar arriba (lo normal: ${okv(vz.base) ? f0(num(vz.base)) : '—'}%)` : 'sin probabilidad medida'}.`;
+      const hijos = [h, resumen, g];
+      if (lado !== (vz.dir || '') && (vz.dir || lado)) hijos.push(el('p', 'ab-es-nota', 'Los puntos se inclinan para un lado, pero la probabilidad del plazo no se aparta lo bastante de lo normal: manda la probabilidad.'));
+      $('es-porque').replaceChildren(...hijos);
     }
     // 2. Qué puede mover el precio: el proximo dato fuerte y la chance de movimiento fuerte (una barra)
     {
@@ -4132,22 +4352,24 @@
       }
       $('es-mueve').replaceChildren(...hijos);
     }
-    // 3. Cuánto le creo: una pastilla con lo medido en vivo de este plazo
+    // 3. Cuánto le creo: una pastilla con lo medido en vivo de este plazo (casos efectivos, con su margen)
     {
       const plz = c.plazo || S.plazo, pz = pick(rows, 'plazo').find((r) => r.plazo === S.plazo);
-      const pb = pz && TRACK && (TRACK.probabilidades || []).find((x) => x.tf === pz.tf && x.h === pz.velas), rg = pz && TRACK && (TRACK.rangos || []).find((x) => x.tf === pz.tf && x.h === pz.velas);
-      const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === plz), coma = (v) => String(Math.abs(v).toFixed(1)).replace('.', ',');
+      const pb = pz && TRACK && MON() === 'BTC' && (TRACK.probabilidades || []).find((x) => x.tf === pz.tf && x.h === pz.velas);
+      const vv = vivoPlazo(plz), coma = (v) => String(Math.abs(v).toFixed(1)).replace('.', ',');
       let pill;
-      if (!(tp || pb || rg)) pill = vivoPill(c, plz);
+      if (!(vv || pb)) pill = vivoPill(c, plz);
       else {
-        pill = el('span', 'ab-s-pill'); const nn = tp ? tp.n : pb ? pb.n : rg.n;
+        pill = el('span', 'ab-s-pill'); const nn = vv ? vv.ne : pb ? (okv(pb.n_ef) ? num(pb.n_ef) : num(pb.n)) : 0;
         pill.append('En vivo: ');
-        if (tp && tp.n >= 100) pill.append(el('b', '', `${String(tp.acierto).replace('.', ',')}%`), ` acertó en ${f0(tp.n)} casos`);
-        else { pill.append(el('b', '', `${f0(nn)}${nn < 100 ? '/100' : ''}`), ' casos'); if (nn < 100) { const g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, nn)}%`); pill.append(g); } }
-        if (pb && !pb.pocos && pb.ventaja_normal != null) pill.append(' · ventaja ', el('b', pb.ventaja_normal >= 0.5 ? 'up' : pb.ventaja_normal <= -0.5 ? 'dn' : '', `${pb.ventaja_normal >= 0 ? '+' : '−'}${coma(pb.ventaja_normal)}%`));
-        if (rg && !rg.pocos && okv(rg.cobertura)) pill.append(' · rango adentro ', el('b', Math.abs(num(rg.cobertura) - 80) <= 7 ? 'up' : 'warn', `${f0(num(rg.cobertura))}%`), ' (meta 80%)');
+        if (vv && vv.ok) pill.append(el('b', '', `${coma(vv.a)}% ±${coma(vv.ic).replace(',0', '')} pts`), ` en ${f0(vv.ne)} casos efectivos · `, el('b', vv.juicio === 'con ventaja' ? 'up' : vv.juicio === 'poco confiable' ? 'warn' : 'dn', vv.juicio));
+        else { pill.append(el('b', '', `${f0(nn)}${nn < 100 ? '/100' : ''}`), ' casos efectivos'); if (nn < 100) { const g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, nn)}%`); pill.append(g); } }
+        if (vv && vv.ok && vv.neto !== null) pill.append(' · retorno neto ', el('b', vv.neto > 0 ? 'up' : 'dn', pbTxt(vv.neto)));
+        if (sinVentajaVivo(pz)) pill.append(' · ', el('b', 'dn', `en vivo no mostró ventaja (${f0(num(pz.ventaja_vivo_n))} casos)`));
+        else if (pb && !pb.pocos && pb.ventaja_normal != null) pill.append(' · ventaja ', el('b', pb.ventaja_normal >= 0.5 ? 'up' : pb.ventaja_normal <= -0.5 ? 'dn' : '', `${pb.ventaja_normal >= 0 ? '+' : '−'}${coma(pb.ventaja_normal)}%`));
+        if (pz && okv(pz.cobertura_vivo) && okv(pz.cobertura_n) && num(pz.cobertura_n) >= 30) pill.append(' · rango adentro ', el('b', Math.abs(num(pz.cobertura_vivo) - 80) <= 7 ? 'up' : 'warn', `${f0(num(pz.cobertura_vivo))}%`), ` (meta 80%, ${f0(num(pz.cobertura_n))} casos)`);
       }
-      const exp = 'Lo que pasó de verdad con las predicciones de este plazo, no con el pasado. Casos: con 100 o más se puede decir cuánto acierta. Ventaja: cuánto mejor que lo normal (0% = no sabe más que lo normal). Rango adentro: las veces que el precio terminó dentro del rango del 80% (la meta es 80%).';
+      const exp = 'Lo que pasó de verdad con las predicciones de este plazo, no con el pasado (backtest). Casos efectivos: con 100 o más se puede decir cuánto acierta, y el margen (±) dice cuánto puede errar esa cifra. Retorno neto: lo que rindió cada operación ya descontadas las comisiones. Ventaja: cuánto mejor que lo normal (0% = no sabe más que lo normal). Rango adentro: las veces que el precio terminó dentro del rango del 80% mostrado (la meta es 80%).';
       pill.title = [vivoTxt(c, plz), exp].filter(Boolean).join(' ');
       $('es-creo').replaceChildren(cab('Cuánto le creo'), pill);
     }
@@ -4171,11 +4393,12 @@
     vista(completa, true);
     if (completa) document.getElementById('esencial').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   });
+  { const sk = document.getElementById('saltar'); if (sk) sk.addEventListener('click', (e) => { const t = document.getElementById('respuesta'); if (!t || t.hidden) return; e.preventDefault(); t.tabIndex = -1; t.scrollIntoView({ behavior: 'auto', block: 'start' }); t.focus({ preventScroll: true }); }); }   // saltar la barra de arriba: foco a la respuesta
   // ---------- ordenar el analisis a gusto: el orden y lo oculto quedan guardados en este navegador (localStorage) ----------
   (function () {
     const $ = (id) => document.getElementById(id), hoja = $('hoja'), det = $('mas-detalle');
     // secciones de la hoja: algunas van juntas (el termometro con el resumen; los plazos con la prediccion)
-    const HOJA = [['respuesta', ['respuesta', 'tm-tab']], ['compras'], ['posiciones'], ['esencial'], ['detalle-tec']].map(([id, ns]) => ({ id, ns: ns || [id] }));
+    const HOJA = [['respuesta', ['respuesta', 'rs-skel', 'tm-tab']], ['compras'], ['posiciones'], ['esencial'], ['detalle-tec']].map(([id, ns]) => ({ id, ns: ns || [id] }));
     const COMPLETA = new Set(['esencial', 'detalle-tec']);      // lo que solo se ve con el analisis completo (despues del boton)
     const NOM = { respuesta: 'La respuesta (arriba)', compras: 'Plan de compras', posiciones: 'Posiciones', esencial: 'Análisis completo: por qué, qué mueve, cuánto le creo', 'detalle-tec': 'Detalle técnico (cajón de abajo)' };
     const DEF_H = HOJA.map((u) => u.id), DEF_D = [...det.children].filter((n) => n.id).map((n) => n.id);
@@ -4314,7 +4537,7 @@
       let t = `${motivo ? `${motivo}. ` : ''}${NOM[MON()] || MON()}, ${num(precio)} dólares.`;
       const ch = r ? Number(r.cambio_24h) : NaN;
       if (isFinite(ch)) t += Math.abs(ch) < 0.05 ? ' Igual que hace 24 horas.' : ` ${ch > 0 ? 'Sube' : 'Baja'} ${dec(ch)} por ciento en 24 horas.`;
-      if (c.direccion) t += ` Para ${plazoTxt(String(c.plazo || S.plazo))}, ${c.direccion === 'sube' ? 'más probable que suba' : c.direccion === 'baja' ? 'más probable que baje' : 'sin dirección clara'}.`;
+      if (c.direccion) t += ` Para ${plazoTxt(String(c.plazo || S.plazo))}, ${dirTxt(veredictoPlazo(rows, c).dir).toLowerCase()}.`;
       const lv = [[c.soporte, 'Soporte'], [c.resistencia, 'Resistencia']].filter(([p]) => p).map(([p, n]) => [Number(p), n]).filter(([p]) => isFinite(p)).sort((a, b) => Math.abs(a[0] - precio) - Math.abs(b[0] - precio));
       if (lv.length) t += ` ${lv[0][1]} más cerca en ${num(lv[0][0])}.`;
       return t;
@@ -4344,7 +4567,7 @@
     }
     function anotar() {
       const rows = S.rows || [], c = rows.find((x) => x.tabla === 'central' && x.plazo === S.plazo) || {};
-      R.dir = c.direccion || null; R.precio = (G.d && G.d.price) || null;
+      R.dir = c.direccion ? veredictoPlazo(rows, c).dir || null : null; R.precio = (G.d && G.d.price) || null;
     }
     // cada 15 s: si toca por tiempo, o cambio la direccion, o se movio 1 % desde lo ultimo que dijo
     function mirar() {
@@ -4353,7 +4576,8 @@
       const rows = S.rows || [], c = rows.find((x) => x.tabla === 'central' && x.plazo === S.plazo) || {};
       const p = G.d && G.d.price;
       let motivo = null;
-      if (R.dir && c.direccion && c.direccion !== R.dir) motivo = 'Cambió la dirección';
+      const dirAhora = c.direccion ? veredictoPlazo(rows, c).dir || null : null;
+      if (R.dir && dirAhora && dirAhora !== R.dir) motivo = 'Cambió la dirección';
       else if (R.precio && p && Math.abs(p / R.precio - 1) >= 0.01) motivo = p > R.precio ? 'Subió más de uno por ciento' : 'Bajó más de uno por ciento';
       else if (Date.now() - R.ult >= R.cada * 6e4) motivo = '';
       if (motivo === null) return;
@@ -4542,62 +4766,85 @@
   // mediciones.json: cuanto acierta la direccion segun los puntos netos (medido). Si no cargan, no se muestra nada
   let TRACK = null, MEDIC = null;
   const traerJson = (f) => fetch(f).then((r) => (r.ok ? r.json() : Promise.reject())).catch(() => fetch(`https://raw.githubusercontent.com/DiegoAdrian97/BTCAnalyzer/main/JavascriptVersion/${f}`).then((r) => r.json()));
-  traerJson('track.json').then((j) => { TRACK = j; if (G.rows) { drawConclusion(); if (detAbierto()) drawCreoVivo(); drawEsencial(); } }).catch(() => {});
+  traerJson('track.json').then((j) => { TRACK = j; if (G.rows) { drawConclusion(); if (detAbierto()) { drawCreoVivo(); drawPartes(G.rows, centralDe(G.rows)); } drawEsencial(); } }).catch(() => {});
   traerJson('mediciones.json').then((j) => { MEDIC = j; if (G.rows) { drawConclusion(); drawEsencial(); } }).catch(() => {});
+  // lo medido en vivo de un plazo, sin inflarlo: los contadores son casos EFECTIVOS (n_ef; los casos de plazos largos se solapan)
+  // y con 100 o más se muestra el acierto con su intervalo (±1,96·√(p(1−p)/n_ef), en puntos) y el retorno NETO de comisiones
+  function vivoPlazo(plz) {
+    if (MON() !== 'BTC') return null;   // track.json mide solo BTC
+    const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === plz); if (!tp) return null;
+    const n = num(tp.n) || 0, ne = okv(tp.n_ef) ? num(tp.n_ef) : n, ok = ne >= 100 && okv(tp.acierto), a = ok ? num(tp.acierto) : null;
+    const ic = ok ? 196 * Math.sqrt((a / 100) * (1 - a / 100) / ne) : null;
+    return { tp, n, ne, ok, a, ic, neto: okv(tp.retorno_neto_pb) ? num(tp.retorno_neto_pb) : null,
+      juicio: !ok ? '' : a - ic > 50 ? 'con ventaja' : a + ic < 50 ? 'peor que una moneda' : 'poco confiable' };
+  }
+  const coma1 = (v, d = 1) => String(Math.abs(v).toFixed(d)).replace('.', ',');
+  const pbTxt = (v) => `${v >= 0 ? '+' : '−'}${(Math.abs(v) / 100).toFixed(2).replace('.', ',')} %`;
+  // la fila 'plazo' dice que EN VIVO no mostro ventaja sobre lo normal (con casos de sobra)
+  const sinVentajaVivo = (p) => !!p && okv(p.ventaja_vivo) && okv(p.ventaja_vivo_n) && num(p.ventaja_vivo) <= 0 && num(p.ventaja_vivo_n) >= 100;
+  const senalesFloj = (plz) => (TRACK && TRACK.senales || []).filter((x) => x.plazo === plz && (x.estado === 'deriva' || x.estado === 'flojo'));
   function vivoTxt(c, plz) {
     const out = [], corto = !['1 día', '1 semana', '1 mes'].includes(plz), pts = Math.abs(num(c.direccion_puntos));
     if (c.direccion !== 'neutral' && corto && MEDIC && MEDIC.direccion) {
       const t = MEDIC.direccion.tramos.filter((x) => pts >= x[0]).pop();
-      if (t) out.push(`Medido: con esta ventaja (${String(pts).replace('.', ',')} puntos) la dirección acierta ~${t[1]}%.`);
+      if (t) out.push(`Histórico (backtest): con esta ventaja (${String(pts).replace('.', ',')} puntos) la dirección acertó ~${t[1]}%.`);
     }
-    const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === plz);
-    if (tp) {
+    const v = vivoPlazo(plz);
+    if (v) {
       const desde = new Date(TRACK.desde).toLocaleDateString('es-AR', { ...tz, day: 'numeric', month: 'numeric' });
-      out.push(tp.n >= 100 ? `En vivo desde el ${desde}: acertó ${String(tp.acierto).replace('.', ',')}% de ${tp.n} veces que dijo sube o baja${tp.retorno_pb !== null ? ` (retorno medio ${tp.retorno_pb >= 0 ? '+' : '−'}${String(Math.abs(tp.retorno_pb)).replace('.', ',')} pb)` : ''}.`
-        : `En vivo desde el ${desde}: ${tp.n} casos, hacen falta 100 para decir cuánto acierta.`);
-      const der = (TRACK.senales || []).filter((x) => x.plazo === plz && x.estado === 'deriva');
-      if (der.length) out.push(`⚠ En vivo rinde menos de lo medido: ${der.map((x) => `${x.nombre} (${String(x.acierto).replace('.', ',')}% de ${x.n})`).join('; ')}.`);
+      out.push(v.ok ? `En vivo desde el ${desde}: acertó ${coma1(v.a)}% (±${coma1(v.ic)} pts) en ${f0(v.ne)} casos efectivos que dijo sube o baja${v.neto !== null ? `; retorno neto medio ${pbTxt(v.neto)} por operación` : ''}: ${v.juicio}.`
+        : `En vivo desde el ${desde}: ${f0(v.ne)} casos efectivos, hacen falta 100 para decir cuánto acierta.`);
+      const der = senalesFloj(plz);
+      if (der.length) out.push(`⚠ En vivo rinde menos de lo medido: ${der.map((x) => `${x.nombre} (${coma1(num(x.acierto))}% de ${f0(okv(x.n_ef) ? num(x.n_ef) : num(x.n))}, ${x.estado})`).join('; ')}.`);
     }
     return out.join(' ');
   }
-  // lo medido en vivo del plazo, en una pastilla: con menos de 100 casos, una barra de avance ("78/100"); con más, lo que acertó
+  // lo medido en vivo del plazo, en una pastilla: con menos de 100 casos efectivos, una barra de avance ("19/100"); con más, lo que acertó con su margen
   function vivoPill(c, plz) {
-    const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === plz), p = el('span', 'ab-s-pill');
-    if (tp) {
-      if (tp.n >= 100) { const a = num(tp.acierto); if (a >= 55) p.classList.add('up'); else if (a < 45) p.classList.add('dn'); p.append(el('b', '', `${String(tp.acierto).replace('.', ',')}%`), ` acertó en vivo · ${f0(tp.n)} casos`); }
-      else { const g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, tp.n)}%`); p.append(el('b', '', `${f0(tp.n)}/100`), ' casos en vivo', g); }
+    const v = vivoPlazo(plz), p = el('span', 'ab-s-pill');
+    if (v) {
+      if (v.ok) { if (v.a - v.ic > 50) p.classList.add('up'); else if (v.a + v.ic < 50) p.classList.add('dn'); p.append(el('b', '', `${coma1(v.a)}% ±${coma1(v.ic, 0)}`), ` acertó en vivo · ${f0(v.ne)} casos`); }
+      else { const g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, v.ne)}%`); p.append(el('b', '', `${f0(v.ne)}/100`), ' casos en vivo', g); }
       return p;
     }
     const pts = Math.abs(num(c.direccion_puntos)), t = MEDIC && MEDIC.direccion && MEDIC.direccion.tramos.filter((x) => pts >= x[0]).pop();
-    p.append(el('b', '', `~${t ? t[1] : '—'}%`), ' acierta (medido)'); return p;
+    p.append(el('b', '', `~${t ? t[1] : '—'}%`), ' acertó en el backtest (histórico)'); return p;
   }
   // "Cuánto le creo", arriba de todo: lo medido en vivo del plazo elegido (track.json: probabilidades y rangos, medir_vivo.py)
   function drawCreoVivo(rows) {
     const box = document.getElementById('creo-vivo'), gr = document.getElementById('creo-graf'), pz = (rows || G.rows || []).find((r) => r.tabla === 'plazo' && r.plazo === S.plazo);
-    const pb = pz && TRACK && (TRACK.probabilidades || []).find((x) => x.tf === pz.tf && x.h === pz.velas), rg = pz && TRACK && (TRACK.rangos || []).find((x) => x.tf === pz.tf && x.h === pz.velas);
-    document.getElementById('creo-h-vivo').hidden = box.hidden = !(pb || rg); gr.hidden = !pb; if (box.hidden) return;
-    // una sola ficha: ventaja sobre lo normal · rango adentro (contra la meta de 80%) · casos medidos
+    const pb = pz && TRACK && MON() === 'BTC' && (TRACK.probabilidades || []).find((x) => x.tf === pz.tf && x.h === pz.velas), rg = pz && TRACK && MON() === 'BTC' && (TRACK.rangos || []).find((x) => x.tf === pz.tf && x.h === pz.velas);
+    document.getElementById('creo-h-vivo').hidden = box.hidden = !(pb || rg || vivoPlazo(S.plazo)); gr.hidden = !pb; if (box.hidden) return;
+    // una sola ficha: acierto en vivo (con su margen) · ventaja sobre lo normal · rango adentro (contra la meta de 80%) · casos efectivos
     const coma = (v, d = 1) => String(Math.abs(v).toFixed(d)).replace('.', ',');
-    const nv = pb && !pb.pocos && pb.ventaja_normal != null, tile = el('div', 'ab-s-head');
+    const nv = pb && !pb.pocos && pb.ventaja_normal != null, tile = el('div', 'ab-s-head'), vv = vivoPlazo(S.plazo);
     const stat = (k, v, cls, tip) => { const d = el('div', 'ab-s-k'); d.append(el('small', '', k), el('b', cls || '', v)); if (tip) d.title = tip; return d; };
+    if (vv && vv.ok) {
+      tile.append(stat('acertó en vivo', `${coma(vv.a)}% ±${coma(vv.ic, 0)}`, vv.a - vv.ic > 50 ? 'up' : vv.a + vv.ic < 50 ? 'dn' : '',
+        `Acierto de la dirección en vivo: ${coma(vv.a)}% con margen de ±${coma(vv.ic)} puntos (95%), en ${f0(vv.ne)} casos efectivos: ${vv.juicio}.`));
+      if (vv.neto !== null) tile.append(stat('retorno neto', pbTxt(vv.neto), vv.neto > 0 ? 'up' : 'dn', 'Retorno medio por operación, ya descontadas las comisiones.'));
+    }
     if (pb) tile.append(stat('ventaja', nv ? `${pb.ventaja_normal >= 0 ? '+' : '−'}${coma(pb.ventaja_normal)}%` : '—', nv ? (pb.ventaja_normal >= 0.5 ? 'up' : pb.ventaja_normal <= -0.5 ? 'dn' : '') : '',
       `Ventaja sobre lo normal, medida en vivo: ${nv ? `${Math.round(pb.n_ef_normal)} casos efectivos` : 'pocos datos todavía'}. 0% = no sabe más que lo normal.`));
-    if (rg) {
-      const d = el('div', 'ab-s-k'), ok = !rg.pocos && okv(rg.cobertura), v = ok ? Math.max(0, Math.min(100, num(rg.cobertura))) : 0;
+    // la cobertura del rango MOSTRADO (con el ajuste aplicado si lo hay): la que trae la fila del plazo, no la cruda
+    const cobOk = !!pz && okv(pz.cobertura_vivo) && okv(pz.cobertura_n) && num(pz.cobertura_n) >= 30;
+    if (rg || cobOk) {
+      const d = el('div', 'ab-s-k'), ok = cobOk, v = ok ? Math.max(0, Math.min(100, num(pz.cobertura_vivo))) : 0;
       d.append(el('small', '', 'rango adentro'), el('b', ok ? (Math.abs(v - 80) <= 7 ? 'up' : 'warn') : '', ok ? `${f0(v)}%` : '—'));
       if (ok) { const m = el('span', 'ab-s-m'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', `Cobertura ${f0(v)}%, meta 80%`); const f = el('i'), t = el('u'); f.style.width = `${v}%`; t.style.left = '80%'; m.append(f, t); d.append(m, el('span', 'ab-s-meta', 'meta 80%')); }
-      d.title = `Veces que el precio terminó adentro del rango del 80%: ${ok ? `${f0(v)}%, la meta es 80%` : 'pocos datos todavía'} (${rg.n} casos medidos).`;
+      d.title = `Veces que el precio terminó adentro del rango del 80% que se muestra: ${ok ? `${f0(v)}%, la meta es 80%` : 'pocos datos todavía'} (${ok ? f0(num(pz.cobertura_n)) : 0} casos efectivos).`;
       tile.append(d);
     }
-    const n = pb ? pb.n : rg ? rg.n : null;
-    const tp = TRACK && (TRACK.plazos || []).find((x) => x.plazo === S.plazo), nn = tp ? tp.n : n;
-    if (nn != null) { const p = el('span', 'ab-s-pill'), g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, Math.min(100, nn))}%`); p.append(el('b', '', f0(nn)), nn < 100 ? '/100 casos' : ' casos', ...(nn < 100 ? [g] : [])); p.title = 'Casos medidos en vivo: con 100 o más se puede decir cuánto acierta.'; tile.append(p); }
+    if (sinVentajaVivo(pz)) tile.append(el('p', 'ab-s-aviso', `En vivo no mostró ventaja (${f0(num(pz.ventaja_vivo_n))} casos).`));
+    const nn = vv ? vv.ne : (pb ? (okv(pb.n_ef) ? num(pb.n_ef) : pb.n) : rg ? (okv(rg.n_ef) ? num(rg.n_ef) : rg.n) : null);
+    if (nn != null) { const p = el('span', 'ab-s-pill'), g = el('i', 'ab-s-prog'); g.style.setProperty('--p', `${Math.max(2, Math.min(100, nn))}%`); p.append(el('b', '', f0(nn)), nn < 100 ? '/100 casos' : ' casos', ...(nn < 100 ? [g] : [])); p.title = 'Casos efectivos medidos en vivo: con 100 o más se puede decir cuánto acierta.'; tile.append(p); }
     box.replaceChildren(tile);
-    gr.replaceChildren(...[pb ? vivoCalib(pb) : null].filter(Boolean));
+    // el diagrama de confiabilidad, detras de "Cómo se calcula" (no hace falta para decidir)
+    { const det = el('details', 'ab-viv-det'); det.open = !!gr.querySelector('.ab-viv-det[open]'); det.append(el('summary', '', 'Cómo se calcula: lo que dijo contra lo que pasó'), ...(pb ? [vivoCalib(pb)] : [])); if (pb) gr.replaceChildren(det); else gr.replaceChildren(); }
   }
   // diagrama de confiabilidad: lo que dijo (x) contra lo que pasó (y) por tramo; la diagonal es "justo lo que dijo"; el tamano del punto es la cantidad de casos
   function vivoCalib(pb) {
-    const w = el('figure', 'ab-viv-f'); w.append(el('figcaption', '', 'Lo que dijo contra lo que pasó'));
+    const w = el('figure', 'ab-viv-f'); w.append(el('figcaption', '', 'Cada punto: lo que dijo (abajo) contra lo que pasó (al costado)'));
     const bins = (pb.calibracion || []).filter((b) => okv(b.prob) && okv(b.real) && num(b.n) > 0), tot = bins.reduce((a, b) => a + num(b.n), 0);
     if (tot < 30 || bins.filter((b) => num(b.n) >= 5).length < 2) { w.append(el('p', 'ab-viv-vacio', 'Todavía hay pocos datos para dibujarlo.')); return w; }
     const vals = bins.flatMap((b) => [num(b.prob), num(b.real)]);
@@ -4635,19 +4882,19 @@
     if (!c || !c.direccion) { sec.hidden = true; return; }
     sec.hidden = false;
     const fs = (c.factores || []).filter((f) => f[0] === 'direccion'), mas = fs.filter((f) => f[1] > 0).sort((a, b) => b[2] - a[2]), menos = fs.filter((f) => f[1] < 0).sort((a, b) => b[2] - a[2]);
-    const plz = c.plazo || S.plazo, dTxt = c.direccion === 'sube' ? 'Sube' : c.direccion === 'baja' ? 'Baja' : 'Lateral';
+    const plz = c.plazo || S.plazo, rf0 = resultadoFinal(rows || G.rows, c), dTxt = dirTxt(rf0.vz.dir);
     const pon = (id, t, cls) => { const e = document.getElementById(id); e.textContent = t || '—'; e.className = cls || ''; };
     const rf = resultadoFinal(rows || G.rows, c);
     document.getElementById('cc-hora-k').textContent = rf.fo ? `Corto plazo · ${plz}` : `Dirección · ${plz}`;
     document.getElementById('cc-ciclo-k').textContent = rf.fo ? 'Ciclo · aporta' : 'Ciclo';
     document.getElementById('cc-ciclo-k').parentElement.title = 'El ciclo mira de meses a un año';
-    pon('cc-hora', dTxt, c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '');
+    pon('cc-hora', dTxt, rf0.vz.dir === 'sube' ? 'sube' : rf0.vz.dir === 'baja' ? 'baja' : '');
     const tab = document.getElementById('tm-tab'), zona = tab && !tab.hidden ? (document.getElementById('tm-zona') || {}).textContent || '' : '';
     const zch = document.getElementById('tm-mvrv'), zonas = zch && !zch.hidden ? zch.textContent : '';
     const lc = /compra/i.test(zona) ? 1 : /venta|cara/i.test(zona) ? -1 : 0;
     pon('cc-ciclo', [zona, zonas].filter(Boolean).join(' · '), lc > 0 ? 'sube' : lc < 0 ? 'baja' : '');
     const fr = [];
-    fr.push(`Para ${plazoTxt(plz)}: ${dTxt.toLowerCase()}.`
+    fr.push(`Para ${plazoTxt(plz)}: ${dTxt.toLowerCase()} (${favorTxt(c.a_favor, c.en_contra)}).`
       + (mas.length ? ` A favor de la suba pesa más: ${min1(corto_(mas[0][3]))}` : '')
       + (menos.length ? `${mas.length ? '; a' : ' A'} favor de la baja${mas.length ? '' : ' pesa'}: ${min1(corto_(menos[0][3]))}` : '') + (mas.length || menos.length ? '.' : ''));
     // medir_formacion.py: en plata, seguir estas señales rinde ~0 pb por operacion (la comision son 10 pb)
@@ -4659,8 +4906,9 @@
       : `El ciclo mira meses a un año (${zona.toLowerCase()}): va aparte, no suma a esta dirección.`);
     // el resultado final (BTC): el mismo de la tarjeta de arriba, para que la pagina no diga dos cosas
     const fo = document.getElementById('cc-fondo'), es = MON() === 'BTC' ? estadoHoy() : null;
-    fo.hidden = !rf.ve.sub;
-    if (rf.ve.sub) { fo.className = `ab-cc-fondo ${rf.ve.cls === 'sube' ? 'up' : rf.ve.cls === 'baja' ? 'dn' : ''}`.trim(); fo.replaceChildren(el('b', '', `Resultado: ${rf.ve.label}.`), el('span', '', ` ${rf.ve.sub}`)); }
+    const subRes = rf.ve.sub || rf.ciclo;
+    fo.hidden = !subRes;
+    if (subRes) { fo.className = `ab-cc-fondo ${rf.ve.cls === 'sube' ? 'up' : rf.ve.cls === 'baja' ? 'dn' : ''}`.trim(); fo.replaceChildren(el('b', '', `Resultado: ${rf.ve.label}.`), el('span', '', ` ${subRes}`)); }
     if (es && es.id !== ESTADO_PINTADO) pintarZonas();
     // lo que se miro y no pesa en este plazo (medir_peso_ciclo.py): una linea, sin sumar nada
     { const sn = document.getElementById('cc-sin'), tx = MON() === 'BTC' ? sinEfectoTxt(plz, fs.some((f) => /^Estado del ciclo:/.test(f[3]))) : ''; sn.textContent = tx; sn.hidden = !tx; }
@@ -5337,8 +5585,8 @@
         }
         const lq = pick(rows, 'contexto').find((c) => c.clave === 'liq_reales');
         if (lq && lq.barrida) nueva(`lb:${lq.barrida}:${Math.floor(Date.now() / 3600000)}`, '💥', `Barrida de ${lq.barrida} en BTC`,
-          `${f1(num(lq.barrida === 'longs' ? lq.longs_15m : lq.shorts_15m) / 1e6)} M USD en 15 min (OKX)`, [lq.detalle,
-            `Última hora en OKX: longs ${f1(num(lq.longs_1h) / 1e6)} M · shorts ${f1(num(lq.shorts_1h) / 1e6)} M USD liquidados.`,
+          `US$ ${f1(num(lq.barrida === 'longs' ? lq.longs_15m : lq.shorts_15m) / 1e6)} M en 15 min (OKX)`, [lq.detalle,
+            `Última hora en OKX: longs US$ ${f1(num(lq.longs_1h) / 1e6)} M · shorts US$ ${f1(num(lq.shorts_1h) / 1e6)} M liquidados.`,
             'Son liquidaciones reales (no estimadas). No hay historia gratis para medir qué pasa después: tomalo como contexto.'], null);
         const fu = pick(rows, 'contexto').find((c) => c.clave === 'funding');
         if (fu && fu.f7 !== undefined && fu.f7 !== null) {
@@ -5605,7 +5853,7 @@
     // liquidaciones reales (OKX): una barrida se muestra siempre, haya o no movimiento fuerte
     const lq = ctx('liq_reales');
     if (lq && lq.barrida) F.push({ si: (lq.barrida === 'longs') === (dir < 0), siempre: true, ic: '💥', lbl: `una barrida de ${lq.barrida}`,
-      txt: `Liquidaciones reales: ${lq.detalle}`, sub: `Última hora en OKX: longs ${f1(num(lq.longs_1h) / 1e6)} M · shorts ${f1(num(lq.shorts_1h) / 1e6)} M USD.` });
+      txt: `Liquidaciones reales: ${lq.detalle}`, sub: `Última hora en OKX: longs US$ ${f1(num(lq.longs_1h) / 1e6)} M · shorts US$ ${f1(num(lq.shorts_1h) / 1e6)} M.` });
     const oi = ctx(w.oi), dOi = oi ? num(oi.d_oi) : null;
     if (dOi !== null && dOi !== undefined) {
       const down = dir < 0;
@@ -5634,7 +5882,7 @@
       const last = etf[etf.length - 1], v = num(last.neto), s5 = etf.slice(-5).reduce((a, x) => a + num(x.neto), 0);
       const d = String(last.fecha).split('-'), si = Math.abs(v) >= 150 && (v > 0) === (dir > 0);
       F.push({ si, ic: 'E', ch: `ETF ${v >= 0 ? '+' : '−'}${f0(Math.abs(v))} M`, lbl: si ? (v > 0 ? 'entradas a los ETF' : 'salidas de los ETF') : null,
-        txt: `ETF de BTC en EE.UU.: ${v >= 0 ? 'entraron' : 'salieron'} ${f0(Math.abs(v))} M USD el ${d[2]}/${d[1]} (en 5 días: ${s5 >= 0 ? '+' : '−'}${f0(Math.abs(s5))} M).`,
+        txt: `ETF de BTC en EE.UU.: ${v >= 0 ? 'entraron' : 'salieron'} US$ ${f0(Math.abs(v))} M el ${d[2]}/${d[1]} (en 5 días: ${s5 >= 0 ? '+' : '−'}${f0(Math.abs(s5))} M).`,
         sub: 'Se publican al día siguiente del cierre en EE.UU. (Farside Investors).' });
     }
     const fg = ctx('miedo_codicia'), fv = fg ? num(fg.fng) : null;
@@ -5789,7 +6037,7 @@
     // con los decimales que trae el dato (hasta 3), como Investing: 1,277M y no 1,28M
     const d = Math.min(3, Math.max((String(v).split('.')[1] || '').length, Math.abs(n) >= 100 ? 0 : 1));
     const u = e.unidad || '';
-    return `${n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d })}${e.escala || ''}${u === '%' ? '%' : u ? ` ${u}` : ''}`;
+    return `${/^USD$/i.test(u) ? 'US$ ' : ''}${n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d })}${e.escala || ''}${u === '%' ? '%' : u && !/^USD$/i.test(u) ? ` ${u}` : ''}`;
   };
   // el calendario en vivo: se pide solo el calendario (api/contexto?solo=calendario, cache de 20 s) cada minuto desde
   // 3 min antes de un dato hasta que sale su valor (o 45 min despues), y cada 10 min el resto del tiempo. Cuando sale el
@@ -5924,7 +6172,7 @@
       const sp = el('span'); cl.replaceChildren(el('i', '', '↔'), sp);
       const r24 = num(cp.rango_24h), r24t = r24 >= 100 ? f0(r24) : fp(r24);
       sp.append(el('b', '', 'Bollinger comprimidas'), ` · suele moverse ~${String(cp.expande).replace('.', ',')}× en 24 h`);
-      cl.title = `En las próximas 24 h suele moverse ~${String(cp.expande).replace('.', ',')}× lo de las últimas 24 h (${r24t} USD). No dice para dónde. Ancho entre el ${f0(Math.max(1, num(cp.percentil)))}% más angosto de 30 días (1 h). Medido en BTC 2021–2026: más del doble el ${f0(cp.mas_doble)}% de las veces (normal: ${f0(cp.mas_doble_normal)}%).`;
+      cl.title = `En las próximas 24 h suele moverse ~${String(cp.expande).replace('.', ',')}× lo de las últimas 24 h (US$ ${r24t}). No dice para dónde. Ancho entre el ${f0(Math.max(1, num(cp.percentil)))}% más angosto de 30 días (1 h). Medido en BTC 2021–2026: más del doble el ${f0(cp.mas_doble)}% de las veces (normal: ${f0(cp.mas_doble_normal)}%).`;
       cl.setAttribute('data-where', 'tabla=compresion');
     }
     // con el modelo de arboles (BTC) la chance sale de ahi; si no hay modelo (ZEC), de la tabla
@@ -5932,7 +6180,8 @@
     const prob = mod ? num(m.modelo_1h) : num(m.prob_fuerte);
     const on = m.nivel === 'Se despertó' || prob >= (mod ? 30 : 35);
     box.classList.toggle('ab-mov-on', on);
-    document.getElementById('mov-k').textContent = mod ? `${MON()} · vela de 1 h en curso · cierra a las ${horaAR(num(m.modelo_hasta))}\u00a0h` : MON();
+    { const p1 = pick(rows, 'plazo').find((r) => r.plazo === '1 hora');   // el mismo "hasta" que la tarjeta de arriba (antes decia "cierra a las" otra hora)
+      document.getElementById('mov-k').textContent = mod && okv(m.modelo_hasta) ? `${MON()} · vela de 1 h · hasta las ${horaAR(num(m.modelo_hasta))}` : MON(); }
     document.getElementById('mov-nivel').textContent = m.nivel;
     document.getElementById('mov-vol').textContent = `${f1(num(m.volatilidad))}× lo habitual`;
     document.getElementById('mov-prob').textContent = `${f0(prob)}%`;
@@ -5941,7 +6190,7 @@
     document.getElementById('mov-bar-f').style.width = `${Math.max(2, Math.min(100, prob))}%`;
     document.getElementById('mov-bar-n').style.left = `${Math.min(100, base)}%`;
     document.getElementById('mov-bar').setAttribute('aria-label', `Chance de movimiento fuerte ${f0(prob)}%, en una hora cualquiera ${f0(base)}%`);
-    document.getElementById('mov-nivel').parentElement.title = `Volatilidad ${f1(num(m.volatilidad))}× la habitual. Rango que suele moverse en la hora: ~${num(S.sum && S.sum.precio) >= 1000 ? f0(num(m.esperado_usd)) : ar.format(',.2f')(num(m.esperado_usd))} USD (normal ~${num(S.sum && S.sum.precio) >= 1000 ? f0(num(m.normal_usd)) : ar.format(',.2f')(num(m.normal_usd))}).`;
+    document.getElementById('mov-nivel').parentElement.title = `Volatilidad ${f1(num(m.volatilidad))}× la habitual. Rango que suele moverse en la hora: ~US$ ${num(S.sum && S.sum.precio) >= 1000 ? f0(num(m.esperado_usd)) : ar.format(',.2f')(num(m.esperado_usd))} (normal ~${num(S.sum && S.sum.precio) >= 1000 ? f0(num(m.normal_usd)) : ar.format(',.2f')(num(m.normal_usd))}).`;
     // proximo dato fuerte de EE.UU.
     const dv = document.getElementById('mov-dato'), now = Date.now();
     const prox = eventosAgrupados(rows).find((g) => g.t > now - 15 * 60000);
@@ -5949,8 +6198,8 @@
     if (prox) {
       const falta = prox.t - now, pronto = falta <= 60 * 60000, lista = prox.nombres.slice(0, 3).join(', ');
       const t = el('span');
-      if (falta <= 0) t.append(el('b', '', `Acaba de salir: ${lista}`), ` · ${horaAR(prox.t)} h`);
-      else t.append(el('b', '', `${pronto ? 'En ' + faltaTxt(falta) : 'Próximo dato fuerte'}: ${lista}`), ` · ${diaAR(prox.t)} ${horaAR(prox.t)} h`, vFicha('mueve ×1,7', 'warn'));
+      if (falta <= 0) t.append(el('b', '', `Acaba de salir: ${lista}`), ` · ${horaAR(prox.t)}`);
+      else t.append(el('b', '', `${pronto ? 'En ' + faltaTxt(falta) : 'Próximo dato fuerte'}: ${lista}`), ` · ${diaAR(prox.t)} ${horaAR(prox.t)}`, vFicha('mueve ×1,7', 'warn'));
       dv.title = 'Dato fuerte de EE.UU. En la hora en que salen datos así, BTC se movió 1,7 veces lo normal y fue un movimiento fuerte 26% de las veces (11% en una hora cualquiera). Medido 2021–2026; no dice para dónde.';
       dv.append(el('i', '', '📅'), t); dv.classList.toggle('ab-pronto', pronto);
       if (pronto) box.classList.add('ab-mov-on');
@@ -5962,12 +6211,14 @@
   }
 
   // ---------- cabecera y precio ----------
+  let SPARK_W = 0;
+  { const sp = document.getElementById('spark'); if (sp && 'ResizeObserver' in window) new ResizeObserver((en) => { SPARK_W = Math.round(en[0].contentRect.width); }).observe(sp); }
   function drawHeader(rows, s) {
-    root.querySelector('[data-field="hora_local"]').textContent = s.hora_local + ' h';
+    root.querySelector('[data-field="hora_local"]').textContent = s.hora_local;
     const hour = Number(String(s.hora_local).slice(-5, -3));
     const next = [0, 8, 12, 16, 20].find((h) => h > hour);
     document.getElementById('next-run').textContent = window.abLive ? 'se reanaliza solo'
-      : `próximo análisis ${String(next === undefined ? 0 : next).padStart(2, '0')}:00 h`;
+      : `próximo análisis ${String(next === undefined ? 0 : next).padStart(2, '0')}:00`;
     { const pe = root.querySelector('.ab-price'); if (!pe.querySelector('.ab-pd')) pe.replaceChildren(el('span', 'ab-pd'), el('small', '', 'USDT')); ponerPrecio(pe, fp(num(s.precio)), 0); }
     document.title = `${fp(num(s.precio))} · ${MON()}`;
     document.getElementById('moneda-lbl').textContent = MON();
@@ -5980,7 +6231,7 @@
 
     const bars = pick(rows, 'vela', '1h').map((r) => ({ t: num(r.t), c: num(r.c) })).sort((a, b) => a.t - b.t).slice(-48);
     const svg = d3.select('#spark'); svg.selectAll('*').remove();
-    const box = document.getElementById('spark'); const W = Math.max(200, box.clientWidth), H = 64;
+    const box = document.getElementById('spark'); const W = Math.max(200, 'ResizeObserver' in window ? SPARK_W : box.clientWidth), H = 64;   // ancho cacheado (ResizeObserver): leerlo despues de escribir fuerza un layout
     svg.attr('viewBox', `0 0 ${W} ${H}`);
     if (bars.length < 2) return;
     const x = d3.scaleLinear([0, bars.length - 1], [0, W]);
@@ -6041,15 +6292,16 @@
     nav.replaceChildren();
     pick(rows, 'plazo').forEach((p) => {
       const head = pick(rows, 'explicacion').find((e) => e.plazo === p.plazo && e.tipo === 'titular');
-      const bias = head ? head.sesgo : 'neutral', pu = num(p.primero_arriba);
+      const vp = p.veredicto === 'Sesgo alcista' ? 'sube' : p.veredicto === 'Sesgo bajista' ? 'baja' : '', bias = vp === 'sube' ? 'alcista' : vp === 'baja' ? 'bajista' : 'neutral', ps = Math.round(num(p.sube));
       const b = el('button', 'ab-plazo ab-' + bias); b.type = 'button'; b.dataset.plazo = p.plazo; b.setAttribute('aria-pressed', String(p.plazo === S.plazo));
-      let word = bias === 'alcista' ? `▲ Sube ${Math.round(pu)}%` : bias === 'bajista' ? `▼ Baja ${100 - Math.round(pu)}%` : '◆ Lateral';
-      if (p.plazo === S.plazo) {   // el plazo elegido muestra el mismo resultado que la tarjeta de arriba (las otras filas, su corto plazo)
+      // una sola fuente: p.veredicto y p.sube (cierra arriba), los mismos de la tarjeta de arriba
+      let word = bias === 'alcista' ? `▲ Más probable que suba` : bias === 'bajista' ? `▼ Más probable que baje` : '◆ Sin dirección clara';
+      if (p.plazo === S.plazo) {   // en 1 semana y 1 mes el elegido puede llevar el ciclo en el titulo, como la tarjeta de arriba
         const cz = pick(rows, 'central').find((x) => x.plazo === S.plazo), rf = cz ? resultadoFinal(rows, cz) : null;
-        if (rf && rf.conCiclo) { word = rf.ve.label; b.className = `ab-plazo ab-${rf.ve.cls === 'sube' ? 'alcista' : rf.ve.cls === 'baja' ? 'bajista' : 'neutral'}`; }
+        if (rf && rf.tituloCiclo) { word = rf.ve.label; b.className = `ab-plazo ab-${rf.ve.cls === 'sube' ? 'alcista' : rf.ve.cls === 'baja' ? 'bajista' : 'neutral'}`; }
       }
       b.append(el('small', '', `En ${p.plazo}`), el('b', '', word),
-        el('span', '', `${fp(num(p.obj_abajo))} – ${fp(num(p.obj_arriba))} · hasta\u00a0${p.hora.slice(-5)}\u00a0h`));
+        el('span', '', `${ps} % sube · ${hastaFrase({ hasta: p.hora, plazo: p.plazo })}`));
       b.addEventListener('click', () => setPlazo(p.plazo));
       nav.append(b);
     });
@@ -6068,12 +6320,12 @@
     // el lado y las señales, del analisis central del plazo (el mismo que la respuesta): antes salian solo de los casos
     // parecidos y podian decir "escenario alcista" con la respuesta en "baja"
     const cen = pick(rows, 'central').find((x) => x.plazo === S.plazo);
-    const bias = cen ? (cen.direccion === 'sube' ? 'alcista' : cen.direccion === 'baja' ? 'bajista' : 'neutral') : head ? head.sesgo : 'neutral';
+    const bias = cen ? { sube: 'alcista', baja: 'bajista' }[veredictoPlazo(rows, cen).dir] || 'neutral' : head ? head.sesgo : 'neutral';   // la direccion es la del plazo
     const chip = document.getElementById('story-chip'); chip.replaceChildren();
     const conCiclo = !!fondoCiclo(rows) && fondoCiclo(rows).f !== 'neutral';   // con el ciclo en juego, este chip es solo el corto plazo
     const b = el('span', 'ab-bias', conCiclo ? (bias === 'alcista' ? '▲ Corto plazo: escenario alcista' : bias === 'bajista' ? '▼ Corto plazo: escenario bajista' : '◆ Corto plazo: sin dirección clara')
       : bias === 'alcista' ? '▲ Escenario alcista' : bias === 'bajista' ? '▼ Escenario bajista' : '◆ Sin dirección clara');
-    b.style.color = bias === 'alcista' ? 'var(--color-ok)' : bias === 'bajista' ? 'var(--color-bad)' : 'var(--color-fg-muted)';
+    b.style.color = bias === 'alcista' ? 'var(--hero-up)' : bias === 'bajista' ? 'var(--hero-dn)' : 'var(--color-fg-muted)';
     chip.append(b);
     // regimen de mercado (tendencia, rango o panico) de las velas del plazo: dato, no cambia las probabilidades
     const pz = pick(rows, 'plazo').find((r) => r.plazo === S.plazo), mk = pz ? pick(rows, 'marco', pz.tf)[0] : null;
@@ -6083,9 +6335,6 @@
       rg.title = 'Régimen de mercado: tendencia (la media de 200 con pendiente clara y el precio de ese lado), pánico (volatilidad más del doble de lo normal con el precio cayendo) o rango. Es un dato: aprender pesos distintos por régimen no mejoró las predicciones (medido 2023-2026).';
       chip.append(rg);
     }
-    const neutral = bias === 'neutral';
-    document.getElementById('favor-t').textContent = neutral ? 'Señales alcistas' : 'A favor';
-    document.getElementById('contra-t').textContent = neutral ? 'Señales bajistas' : 'En contra';
     const fill = (id, items) => {
       const ul = document.getElementById(id); ul.replaceChildren();
       if (!items.length) { ul.append(el('li', 'ab-empty', 'Ninguna por ahora.')); return; }
@@ -6094,13 +6343,6 @@
     document.getElementById('titular').textContent = head ? head.texto : '—';
     const why = ex.find((e) => e.tipo === 'porque');
     document.getElementById('porque').textContent = why ? why.texto : '';
-    document.getElementById('story-t').title = why ? why.texto : '';
-    // vienen ordenadas por importancia: alcanza con las 4 primeras de cada lado
-    const sigs = cen ? (cen.factores || []).filter((f) => f[0] === 'direccion').sort((a, b) => b[2] - a[2]).map((f) => ({ sesgo: f[1] > 0 ? 'alcista' : 'bajista', texto: f[3] }))
-      : ex.filter((e) => e.tipo === 'senal');
-    const favorSide = neutral ? 'alcista' : bias;
-    fill('favor', sigs.filter((e) => e.sesgo === favorSide).slice(0, 6));
-    fill('contra', sigs.filter((e) => e.sesgo !== favorSide).slice(0, 6));
     fill('vigilar', ex.filter((e) => e.tipo === 'vigilar'));
     const inv = ex.find((e) => e.tipo === 'invalida');
     { const iv = document.getElementById('inval'); iv.textContent = inv ? `⚑ ${chipNombre(inv.texto.replace(/^(Si|Cuándo)\s+/i, ''), 44)}` : ''; iv.title = inv ? inv.texto : ''; }
@@ -6113,33 +6355,33 @@
       nl.hidden = !pick(rows, 'noticia').length; nl.replaceChildren();
       const fed = decisionFed(rows), fl = document.getElementById('fed-line');
       fl.hidden = !fed; fl.replaceChildren();
-      if (fed) { const sp = el('span', '', fed.txt); if (fed.sesgo !== 'neutral') sp.style.color = fed.sesgo === 'alcista' ? 'var(--color-ok)' : 'var(--color-bad)'; fl.append(el('b', '', '🏦 Fed'), sp); fl.title = fed.txt; sp.textContent = fed.txt.split(' (')[0].split('. ')[0]; }
+      if (fed) { const sp = el('span', '', fed.txt); if (fed.sesgo !== 'neutral') sp.style.color = fed.sesgo === 'alcista' ? 'var(--hero-up)' : 'var(--hero-dn)'; fl.append(el('b', '', '🏦 Fed'), sp); fl.title = fed.txt; sp.textContent = fed.txt.split(' (')[0].split('. ')[0]; }
       if (!nl.hidden) nl.append(el('b', '', 'Noticias'), el('span', '', `${cl.est === 'alcista' ? 'clima a favor de la suba' : cl.est === 'bajista' ? 'clima a favor de la baja' : 'clima neutral'} (${cl.buenas} buenas, ${cl.malas} malas en 6 h)`));
     }
     const p = pick(rows, 'plazo').find((r) => r.plazo === S.plazo);
     if (!p) return;
     const head = pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'titular');
     const cenP = pick(rows, 'central').find((x) => x.plazo === S.plazo);
-    const bias = cenP ? (cenP.direccion === 'sube' ? 'alcista' : cenP.direccion === 'baja' ? 'bajista' : 'neutral') : head ? head.sesgo : 'neutral';
+    const bias = cenP ? { sube: 'alcista', baja: 'bajista' }[veredictoPlazo(rows, cenP).dir] || 'neutral' : head ? head.sesgo : 'neutral';
     const price = num(s.precio), pu = num(p.primero_arriba);
-    document.getElementById('pred-k').textContent = ['1 semana', '1 mes'].includes(S.plazo) ? `Predicción a ${S.plazo} desde ahora · hasta el ${p.hora.slice(0, 5)}`
-      : `Predicción a ${S.plazo} desde ahora · hasta las ${p.hora.slice(-5)}\u00a0h del ${p.hora.slice(0, 5)}`;
+    document.getElementById('pred-k').textContent = `Predicción a ${S.plazo} desde ahora · ${hastaFrase({ hasta: p.hora, plazo: p.plazo })}`;
     document.getElementById('pred-n').textContent = `${f0(num(p.n))} casos parecidos`;
     document.getElementById('pred-n').title = document.getElementById('pred-k').textContent;   // la hora y el plazo, en el tooltip de la pastilla
     const vb = document.getElementById('verdict-big');
     vb.className = 'ab-verdict-big ab-' + bias;
-    vb.textContent = bias === 'alcista' ? '▲ Más probable que suba' : bias === 'bajista' ? '▼ Más probable que baje' : '◆ Lateral';
+    vb.textContent = bias === 'alcista' ? '▲ Más probable que suba' : bias === 'bajista' ? '▼ Más probable que baje' : '◆ Sin dirección clara';
     // baja a la izquierda, sube a la derecha: el lado mas ancho es el que se toco primero mas veces
     const tug = document.getElementById('first-split'); tug.replaceChildren();
     if (pu !== null) {
       const d = el('div', 'ab-tug-d'), u = el('div', 'ab-tug-u'), lab = el('div', 'ab-tug-lab'), bar = el('div', 'ab-tug-bar');
       const ld = el('span', 'd'), lu = el('span', 'u');
-      ld.append(el('i', '', '▼'), `baja a ${fp(num(p.obj_abajo))} · ${100 - Math.round(pu)}%`); lu.append(el('i', '', '▲'), `sube a ${fp(num(p.obj_arriba))} · ${Math.round(pu)}%`);
+      ld.append(el('i', '', '▼'), `−US$ ${f0(num(p.distancia))} · ${100 - Math.round(pu)}%`); lu.append(el('i', '', '▲'), `+US$ ${f0(num(p.distancia))} · ${Math.round(pu)}%`);
+      ld.title = `Llegó antes a ${fp(num(p.obj_abajo))} (redondeado) en ${100 - Math.round(pu)}% de los casos parecidos`; lu.title = `Llegó antes a ${fp(num(p.obj_arriba))} (redondeado) en ${Math.round(pu)}% de los casos parecidos`;
       lab.append(ld, lu); d.style.flexBasis = '50%'; u.style.flexBasis = '50%';
       bar.append(d, u, el('i', 'ab-tug-mid')); tug.append(lab, bar);
       later(() => { d.style.flexBasis = (100 - pu) + '%'; u.style.flexBasis = pu + '%'; });
       const mg = document.getElementById('first-mg');
-      mg.textContent = `${f0(num(p.distancia))} USD para cada lado` + (num(p.factor) === 0 ? ' · sin ventaja aprendida: 50/50'
+      mg.textContent = `llega antes a +US$ ${f0(num(p.distancia))} que a −US$ ${f0(num(p.distancia))}` + (num(p.factor) === 0 ? ' · sin ventaja aprendida: 50/50'
         : p.sin_ventaja ? ' · en su repaso no le ganó a lo normal: no lo toma como predicción' : (num(p.margen_primero) === null ? ' · pocos casos para estimar el margen' : ` · ±${f0(num(p.margen_primero))} pts`));
       mg.parentElement.title = mg.textContent;
     }
@@ -6294,7 +6536,7 @@
       put('apr-og', pctTxt(ap), lo !== null ? `entre ${f0(lo)} y ${f0(hi)}% · medido en ${f0(num(a.independientes))} casos` : num(a.factor) === 0 ? 'sin ventaja: 50/50' : '');
       put('apr-br', pctTxt(sg), ns ? `${f0(ns)} veces que dio 58% o más` : 'casi nunca se anima');
       const b = document.getElementById('apr-ap');
-      if (hab !== null) b.style.color = hab >= 0.5 ? 'var(--color-ok)' : hab <= -0.5 ? 'var(--color-bad)' : null;
+      if (hab !== null) b.style.color = hab >= 0.5 ? 'var(--hero-up)' : hab <= -0.5 ? 'var(--hero-dn)' : null;
       const desde = new Date(num(a.desde)).toLocaleDateString('es-AR', { ...tz, day: '2-digit', month: '2-digit' });
       const su = num(a.sep_arriba), sd = num(a.sep_abajo), ms = num(a.margen_sep);
       const sepTxt = su === null || sd === null ? '' : ` Cuando le daba más chances arriba que lo normal, tocó arriba primero ${f0(su)}% de las veces; cuando le daba menos, ${f0(sd)}%${ms === null ? '' : ` (diferencia ${f0(su - sd)} puntos, ±${f0(ms)} de margen)`}.`;
@@ -6340,7 +6582,7 @@
       const hb = num(r.habilidad), ho = num(r.habilidad_original);
       const sg = (x) => (x === null ? '—' : `${x > 0 ? '+' : ''}${f1(x)}%`);
       const c1 = el('td', 'r', sg(hb));
-      if (hb !== null) { c1.style.color = hb >= 0.5 ? 'var(--color-ok)' : hb <= -0.5 ? 'var(--color-bad)' : null; c1.style.fontWeight = '600'; }
+      if (hb !== null) { c1.style.color = hb >= 0.5 ? 'var(--hero-up)' : hb <= -0.5 ? 'var(--hero-dn)' : null; c1.style.fontWeight = '600'; }
       const f = num(r.factor);
       tr.append(c0, c1, el('td', 'r', sg(ho)), el('td', 'r', f === 0 ? '50/50' : `×${ar.format(',.2f')(f)}`));
       tr.addEventListener('click', () => setPlazo(r.plazo));
@@ -7504,6 +7746,9 @@
   const FLUJO = { cache: {}, corre: {} };
   const FL_OI_TF = new Set(['5m', '15m', '30m', '1h', '4h', '1d']);
   const usdC = (x) => { const a = Math.abs(x), s = x < 0 ? '−' : x > 0 ? '+' : ''; return a >= 1e9 ? `${s}${f1(a / 1e9)} mil M` : a >= 1e6 ? `${s}${f1(a / 1e6)} M` : a >= 1e3 ? `${s}${f0(a / 1e3)} mil` : `${s}${f0(a)}`; };
+  // importes en dolares: "US$ 6,1 M" (el signo, antes). usdTxt arregla los textos que vienen ya armados del analisis ("6,1 M USD")
+  const usdSg = (x) => { const t = usdC(x); return /^[+−]/.test(t) ? `${t[0]}US$ ${t.slice(1)}` : `US$ ${t}`; };
+  const usdTxt = (t) => { t = String(t); return !/\bUSD\b/.test(t) ? t : t.replace(/(\d[\d.,]*(?: (?:mil M|mil|M|K|B))?) USD\b/g, 'US$ $1').replace(/\b(longs|shorts) (?=\d)/g, '$1 US$ '); };
   async function flujoBajar(mon, tf) {
     const sym = `${mon}USDT`, k = `${mon}|${tf}`, previo = FLUJO.cache[k];
     const lim = previo ? 3 : 1000;
@@ -7807,8 +8052,17 @@
     box.replaceChildren(
       el('div', 'ab-lib-t', `Presión del libro a ±0,5%: ${pr >= 0 ? '+' : ''}${f0(pr)}% ${Math.abs(pr) < 10 ? '(pareja)' : pr > 0 ? '(más compras esperando)' : '(más ventas esperando)'}`),
       Object.assign(el('div', 'ab-lib-bar'), { innerHTML: `<i style="width:${(50 + pr / 2).toFixed(1)}%"></i>` }),
-      el('div', 'ab-lib-k', `Comprar a mercado mueve el precio: 100 mil USD ${bps(m.compra[0])} · 1 M USD ${bps(m.compra[1])}. Vender: ${bps(m.venta[0])} · ${bps(m.venta[1])} (pb = centésimos de 1%).`),
-      el('div', 'ab-lib-k', `Esperando cerca del precio (compras / ventas): ${m.prof.map((x) => `±${String(x.d * 100).replace('.', ',')}%: ${usdC(x.b).replace('+', '')} / ${usdC(x.a).replace('+', '')}`).join(' · ')}.`));
+      el('div', 'ab-lib-k', 'Comprar a mercado mueve el precio (pb = centésimos de 1%):'),
+      tablita(['', '100 mil US$', '1 M US$'], [['Comprar', bps(m.compra[0]), bps(m.compra[1])], ['Vender', bps(m.venta[0]), bps(m.venta[1])]]),
+      el('div', 'ab-lib-k', 'Esperando cerca del precio:'),
+      tablita(['Distancia', 'Compras', 'Ventas'], m.prof.map((x) => [`±${String(x.d * 100).replace('.', ',')}%`, `US$ ${usdC(x.b).replace('+', '')}`, `US$ ${usdC(x.a).replace('+', '')}`])));
+  }
+  // tablita de cifras alineadas (la primera columna a la izquierda, las demas a la derecha, cifras tabulares)
+  function tablita(cab, filas) {
+    const t = el('table', 'ab-tabla'), th = el('thead'), tb = el('tbody'), hr = el('tr');
+    cab.forEach((h, i) => { const c = el('th', '', h); c.scope = 'col'; if (!h) c.className = 'ab-tab-v'; hr.append(c); }); th.append(hr);
+    filas.forEach((f) => { const tr = el('tr'); f.forEach((v, i) => tr.append(i === 0 ? Object.assign(el('th', '', v), { scope: 'row' }) : el('td', '', v))); tb.append(tr); });
+    t.append(th, tb); return t;
   }
 
   function buildChart(box, P) {
@@ -7976,7 +8230,7 @@
     const en = (arr) => { if (!arr.length) return null; if (fut || !b) return arr[arr.length - 1].value; const t = T2(b.t), x = arr.find((q) => q.time === t); return x ? x.value : null; };
     if (e.dataset.k === 'delta') {
       const v = en(f.delta);
-      e.replaceChildren(el('span', 'ab-ohlc-t', 'Delta'), kv('', v === null ? '—' : `${usdC(v)} USD`, v === null ? P.mute : v >= 0 ? P.up : P.dn),
+      e.replaceChildren(el('span', 'ab-ohlc-t', 'Delta'), kv('', v === null ? '—' : usdSg(v), v === null ? P.mute : v >= 0 ? P.up : P.dn),
         el('span', '', v === null ? 'sin datos de Binance' : v >= 0 ? 'compraron más a mercado' : 'vendieron más a mercado'));
     } else {
       const cp = en(f.cvdP), cs = en(f.cvdS), oi = en(f.oi);
@@ -8578,7 +8832,7 @@
         if (c < 0 || pr === null) { info.textContent = ''; return; }
         const k = Math.floor((pr - m.gLo) / m.paso); if (k < 0 || k >= m.NB) { info.textContent = ''; return; }
         let v = 0; for (let q = Math.max(0, k - 1); q <= Math.min(m.NB - 1, k + 1); q++) v += m.grid[c * m.NB + q];
-        info.textContent = `${fp(pr)}: ~${usd(v)} USD en liquidaciones estimadas (${pr > m.V[c][4] ? 'cortos' : 'largos'})`;
+        info.textContent = `${fp(pr)}: ~US$ ${usd(v)} en liquidaciones estimadas (${pr > m.V[c][4] ? 'cortos' : 'largos'})`;
       });
     }
     // espacio a la derecha de la ultima vela del ancho del perfil: lo nuevo (vela y burbujas en vivo) no queda tapado
@@ -8626,8 +8880,8 @@
       const dist = (p) => `${p >= ahora ? '+' : '−'}${ar.format('.1f')(Math.abs(p / ahora - 1) * 100)}%`;
       const box = $('lm-res'); box.replaceChildren();
       const fila = (k, ...v) => { const r = el('div', 'ab-lm-fila'), vv = el('span', 'v'); vv.append(...v.filter((x) => x !== '')); r.append(el('span', 'k', k), vv); box.append(r); };
-      fila('Arriba (cortos)', `${usd(arriba)} USD estimados`, kA >= 0 ? ` · más cargado en ${fp(m.precioBin(kA))} (${dist(m.precioBin(kA))})` : '');
-      fila('Abajo (largos)', `${usd(abajo)} USD estimados`, kB >= 0 ? ` · más cargado en ${fp(m.precioBin(kB))} (${dist(m.precioBin(kB))})` : '');
+      fila('Arriba (cortos)', `US$ ${usd(arriba)} estimados`, kA >= 0 ? ` · más cargado en ${fp(m.precioBin(kA))} (${dist(m.precioBin(kA))})` : '');
+      fila('Abajo (largos)', `US$ ${usd(abajo)} estimados`, kB >= 0 ? ` · más cargado en ${fp(m.precioBin(kB))} (${dist(m.precioBin(kB))})` : '');
       // por apalancamiento: cuanto queda y donde esta lo mas cargado de cada uno (el mas cercano al precio de los dos lados)
       const px = el('div', 'ab-lm-px');
       m.tiers.forEach((lev, i) => {
@@ -8641,7 +8895,7 @@
       const lq = (d.liq || []), dsd = lq.length ? Math.min(...lq.map((x) => x[0])) : null;
       if (lq.length) {
         const sl = lq.filter((x) => x[1] === 'l').reduce((a, x) => a + x[3], 0), ss = lq.filter((x) => x[1] === 's').reduce((a, x) => a + x[3], 0);
-        fila('Liquidaciones reales (OKX)', `largos ${usd(sl)} · cortos ${usd(ss)} USD desde las ${horaAR(dsd)}`);
+        fila('Liquidaciones reales (OKX)', `largos US$ ${usd(sl)} · cortos US$ ${usd(ss)} desde las ${horaAR(dsd)}`);
       }
     }
     function pintar() {
@@ -8794,13 +9048,13 @@
       const ahora = Date.now(), r5 = VIVO.items.filter((x) => ahora - x.t < 5 * 6e4);
       const suma = (l) => r5.filter((x) => x.lado === l).reduce((a, x) => a + x.u, 0);
       const tot = $('lm-vivo-tot'); tot.replaceChildren();
-      [['l', 'Largos liquidados'], ['s', 'Cortos liquidados']].forEach(([l, n]) => { const d = el('div', l); d.append(`${n} · 5 min`, el('b', '', `${usd(suma(l))} USD`)); tot.append(d); });
+      [['l', 'Largos liquidados'], ['s', 'Cortos liquidados']].forEach(([l, n]) => { const d = el('div', l); d.append(`${n} · 5 min`, el('b', '', `US$ ${usd(suma(l))}`)); tot.append(d); });
       // las ultimas 6 que pasan de mil USD (las chicas solo van al grafico); las grandes en negrita
       const ult = VIVO.items.filter((x) => x.u >= 1000).slice(-6).reverse(), ol = $('lm-feed'), vistos = new Set([...ol.children].map((li) => li.dataset.k));
       const grande = Math.max(1e5, ...VIVO.items.map((x) => x.u)) * 0.5;
       ol.replaceChildren(...ult.map((x) => {
         const k = `${x.ex}${x.t}${x.p}${x.u}`, li = el('li', `${x.lado}${x.u >= grande ? ' grande' : ''}${vistos.has(k) || VIVO.quieto ? '' : ' nuevo'}`); li.dataset.k = k;
-        li.append(el('i'), el('span', '', `${x.lado === 'l' ? 'Largo' : 'Corto'} · ${usd(x.u)} USD`), el('span', '', fp(x.p)), el('small', '', `${x.ex} ${new Date(x.t).toLocaleTimeString('es-AR', { ...tz, hourCycle: 'h23' })}`));
+        li.append(el('i'), el('span', '', `${x.lado === 'l' ? 'Largo' : 'Corto'} · US$ ${usd(x.u)}`), el('span', '', fp(x.p)), el('small', '', `${x.ex} ${new Date(x.t).toLocaleTimeString('es-AR', { ...tz, hourCycle: 'h23' })}`));
         return li;
       }));
       if (!ult.length) ol.append(el('li', 'vacio', 'Todavía no llegó ninguna: aparecen acá y como burbujas en el gráfico.'));
@@ -8914,7 +9168,7 @@
       figs: L.patrones ? pick(rows, 'patron', tf).filter((p) => p.clase === 'grafico') : [], divs: Object.values(dvg),
       icts: L.ict ? pick(rows, 'ict', tf) : [],
       bb: all.filter((b) => b.bu !== null).map((b) => ({ t: b.t, u: b.bu, l: b.bl })),
-      pz: pzr ? { t: num(pzr.t_hasta), txt: `${S.plazo} · ${pzr.hora.slice(-5)} h` } : null,
+      pz: pzr ? { t: num(pzr.t_hasta), txt: `${S.plazo} · ${pzr.hora.slice(-5)}` } : null,
       // pronostico del plazo elegido: la franja entre A y B (el mismo rango de la tarjeta) hasta la hora del plazo, y la mediana si esta
       pron: pzr && okv(pzr.min) && okv(pzr.max) && okv(pzr.t_hasta) && num(pzr.t_hasta) > lastA.t ? { t: num(pzr.t_hasta), lo: num(pzr.min), hi: num(pzr.max), med: okv(pzr.mediana) ? num(pzr.mediana) : null,
         txt: hastaTxt({ hasta: pzr.hora, plazo: S.plazo }).replace(/^ · /, '') } : null,
@@ -8973,8 +9227,9 @@
     (G.plines || []).forEach((pl) => { try { G.c.removePriceLine(pl); } catch (e) { /* ya no estaba */ } });
     G.plines = [];
     pick(rows, 'explicacion').filter((e) => e.plazo === S.plazo && e.tipo === 'vigilar' && e.precio !== null && e.precio !== undefined).forEach((e) => {
-      G.plines.push(G.c.createPriceLine({ price: num(e.precio), color: alpha(e.sesgo === 'alcista' ? P.up : P.dn, 0.8), lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
-        axisLabelVisible: true, title: String(e.texto).replace(/\s*\d[\d.,]*.*$/, '') }));
+      const nom = String(e.texto).replace(/\s*\d[\d.,]*.*$/, ''), lado = /soporte/i.test(nom) ? 'alcista' : /resistencia/i.test(nom) ? 'bajista' : e.sesgo;   // un color por lado: soporte verde, resistencia roja
+      G.plines.push(G.c.createPriceLine({ price: num(e.precio), color: alpha(lado === 'alcista' ? P.up : P.dn, 0.8), lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+        axisLabelVisible: true, title: nom }));
     });
     // Fibonacci como en TradingView: del inicio del tramo (nivel 1) al fin (nivel 0), con todos los niveles. El automatico es
     // el swing de 90 dias en 4 h (el unico que mostro ventaja, con cuanto rebotó cada nivel). Si lo ajustaste arrastrando
@@ -9120,14 +9375,14 @@
         : fl.absorcion === 'bajista' ? ` Ahora: en spot se vende mientras el precio sube (${(fl.cambio_24h > 0 ? '+' : '') + f1(fl.cambio_24h)}% en 24 h): medido, las 4 h siguientes bajaron 53–54%.`
         : ' Ahora no hay divergencia ni absorción.';
       item('flujo', { background: `linear-gradient(90deg, ${P.up} 33%, ${alpha(P.fg, 0.85)} 33% 66%, ${FL_SPOT} 66%)` }, 'Paneles de delta y CVD:',
-        `el delta (barras) es cuánto se compró menos cuánto se vendió a mercado en cada vela${dl === null ? '' : ` (la última: ${usdC(dl)} USD)`}: verde, ganaron los compradores apurados. El CVD es ese delta sumado: la línea gris en perpetuos${cp === null ? '' : ` (${usdC(cp)})`}, la ${FL_SPOT_NOMBRE} en spot${cs === null ? '' : ` (${usdC(cs)})`}, y la ${FL_OI_NOMBRE} es el interés abierto (cuántas posiciones hay abiertas). Lo que sirve es compararlo con el precio: si el precio hace un máximo nuevo y el CVD no, la suba no tiene compradores detrás.${ahora}`);
+        `el delta (barras) es cuánto se compró menos cuánto se vendió a mercado en cada vela${dl === null ? '' : ` (la última: ${usdSg(dl)})`}: verde, ganaron los compradores apurados. El CVD es ese delta sumado: la línea gris en perpetuos${cp === null ? '' : ` (${usdC(cp)})`}, la ${FL_SPOT_NOMBRE} en spot${cs === null ? '' : ` (${usdC(cs)})`}, y la ${FL_OI_NOMBRE} es el interés abierto (cuántas posiciones hay abiertas). Lo que sirve es compararlo con el precio: si el precio hace un máximo nuevo y el CVD no, la suba no tiene compradores detrás.${ahora}`);
     }
     { const pos = dibLista().filter(esPos); dibNPos = pos.length;
       if (pos.length) item('pos', { background: `linear-gradient(180deg, ${alpha(P.up, 0.5)} 50%, ${alpha(P.dn, 0.5)} 50%)` }, pos.length > 1 ? `Tus ${pos.length} cajas de posición:` : 'Tu caja de posición:',
         'la parte verde va de la entrada al objetivo y la roja de la entrada al stop. R:R es cuánto ganás por cada peso que arriesgás (2 = el doble). "Ahora" dice cuánto irías ganando o perdiendo con el precio de este momento. Tocá la caja para moverla o pedir un aviso cuando llegue al objetivo o al stop.'); }
     if (L.bb) item('bb', CC(alpha(P.fg, 0.12)), 'Banda gris:', 'Bollinger, el rango normal del precio en las últimas 20 velas.');
     if (L.liq && liq.length) item('liq', { background: `linear-gradient(90deg, ${P.dn}, ${P.up})` }, 'Barras junto al eje de precios:',
-      'liquidaciones estimadas. Rojas: longs que se liquidan si baja; verdes: shorts si sube. Pasá el mouse o tocá ahí para ver los USD.');
+      'liquidaciones estimadas. Rojas: longs que se liquidan si baja; verdes: shorts si sube. Pasá el mouse o tocá ahí para ver los US$.');
     if (L.osc && lastOsc) {
       const rv = lastOsc.rsi;
       const rTxt = rv >= 70 ? 'en sobrecompra (arriba de 70): la suba está estirada y suele frenar' : rv <= 30 ? 'en sobreventa (debajo de 30): la baja está estirada y suele rebotar'
@@ -9200,6 +9455,15 @@
   }
 
   // ---------- senales ----------
+  // "1,04 (24 h antes 1,49)" -> ["1,04", "24 h antes 1,49"]; "-0,3% con precio -0,1%" -> ["-0,3%", "con precio -0,1%"]; "38 · Fear" -> ["38", "Fear"]
+  function splitValor(v) {
+    v = String(v || '').trim(); const ctx = [];
+    const pa = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(v); if (pa && pa[1]) { v = pa[1]; ctx.push(pa[2]); }
+    const pt = /^(.+?)\s+·\s+(.+)$/.exec(v);
+    if (pt) { v = pt[1]; ctx.unshift(pt[2]); }
+    else { const nm = /^([+−-]?\d[\d.,]*%?(?: BTC)?)\s+(\S.*)$/.exec(v); if (nm) { v = nm[1]; ctx.unshift(nm[2]); } }
+    return [v, ctx.join(' · ')];
+  }
   function drawSignals(rows) {
     const tiles = document.getElementById('tiles'); tiles.replaceChildren();
     // fichas compactas: nombre, valor y el estado en una palabra con color; la explicación entera, en el tooltip
@@ -9213,8 +9477,10 @@
       const corta = frase.length >= 4 && frase.length <= 24 ? frase
         : c.senal === 'alcista' ? 'a favor de la suba' : c.senal === 'bajista' ? 'a favor de la baja' : 'neutro';
       const est = el('div', 'ab-st-e', c.senal === 'alcista' ? '▲ ' : c.senal === 'bajista' ? '▼ ' : '◆ '); est.append(corta);
-      t.append(h, el('div', 'ab-tile-v', c.valor), est);
-      t.title = `${c.titulo}: ${c.valor}. ${c.detalle || ''}`.trim(); tiles.append(t);
+      // la cifra, grande; el contexto (lo que va entre parentesis o despues de "·"), chico abajo
+      const [grande, ctx] = splitValor(usdTxt(c.valor));
+      t.append(h, el('div', 'ab-tile-v', grande), ...(ctx ? [el('div', 'ab-tile-c', ctx)] : []), est);
+      t.title = usdTxt(`${c.titulo}: ${c.valor}. ${c.detalle || ''}`.trim()); tiles.append(t);
     });
     const books = document.getElementById('books'); books.replaceChildren();
     books.hidden = document.getElementById('books-h').hidden = !pick(rows, 'libro').length;
@@ -9350,7 +9616,7 @@
       if ((num(h.pronosticos) || 0) < 10) { tr.children[3].style.color = 'var(--mute)'; tr.children[3].title = 'Pocos casos todavía: el porcentaje no dice nada'; tr.children[3].textContent += ' · pocos'; }
       // el rango es honesto si queda cerca de 80%: muy por debajo, el cono es angosto; muy por arriba, exagera
       const td = el('td', 'r', er === null ? '—' : `${f1(er)}% (${cr})`);
-      if (er !== null && cr >= 30) { td.style.color = Math.abs(er - 80) <= 7 ? 'var(--color-ok)' : 'var(--color-warn)'; td.title = Math.abs(er - 80) <= 7 ? 'Cerca del 80%: el rango es honesto' : er < 80 ? 'Debajo del 80%: el rango viene angosto' : 'Arriba del 80%: el rango viene ancho'; }
+      if (er !== null && cr >= 30) { td.style.color = Math.abs(er - 80) <= 7 ? 'var(--hero-up)' : 'var(--hero-warn)'; td.title = Math.abs(er - 80) <= 7 ? 'Cerca del 80%: el rango es honesto' : er < 80 ? 'Debajo del 80%: el rango viene angosto' : 'Arriba del 80%: el rango viene ancho'; }
       tr.append(td); tb.append(tr); });
     tbl.append(th, tb); box.append(tbl, el('p', 'ab-note', `Brier mide la calidad de las probabilidades: 0,250 es tirar una moneda; menos es mejor. "En rango 80%": cuántas veces el precio terminó dentro del rango que anunció (lo honesto es cerca de 80%).${todos.length > hits.length ? ` ${todos.length - hits.length} plazo${todos.length - hits.length > 1 ? 's' : ''} con menos de 10 casos no se muestra${todos.length - hits.length > 1 ? 'n' : ''}.` : ''}`));
   }
@@ -9542,7 +9808,7 @@
     trTarjeta(n, r, modo, () => {
       const top = el('div', `ab-trpop-h ${n.lado === 'b' ? 'c' : 'v'}`);
       top.append(el('span', '', n.lado === 'b' ? (n.muro ? '■ Muro de compras' : 'Compras esperando') : (n.muro ? '■ Muro de ventas' : 'Ventas esperando')), el('time', '', (() => { const d = Math.abs(n.p / (TR.ult || n.p) - 1) * 100; return `${n.lado === 'b' ? '−' : '+'}${d.toLocaleString('es-AR', { maximumFractionDigits: d < 0.1 ? 3 : d < 1 ? 2 : 1 })}% del precio`; })()));
-      const big = el('div', 'ab-trpop-u'); big.append(el('b', '', `${usdK(n.usd)} USD`), el('span', '', ` en ${fp(n.p)}`));
+      const big = el('div', 'ab-trpop-u'); big.append(el('b', '', `US$ ${usdK(n.usd)}`), el('span', '', ` en ${fp(n.p)}`));
       return [top, big, filasPor(n.por, n.usd), el('p', 'ab-trpop-pie', n.lado === 'b' ? 'Órdenes de compra que esperan en ese precio: si se mantienen, suelen frenar una baja. Se pueden retirar en un segundo.' : 'Órdenes de venta que esperan en ese precio: si se mantienen, suelen frenar una suba. Se pueden retirar en un segundo.')];
     });
   }

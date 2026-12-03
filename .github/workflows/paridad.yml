@@ -25,4 +25,5 @@ jobs:
       - run: python pruebas/figuras_objetivos.py    # objetivos de las figuras en porcentaje, nunca negativos (Python = JS)
       - run: python pruebas/calendario.py    # calendario economico con el efecto de cada dato (Python = JS)
       - run: python pruebas/tasas_fed.py    # lo que espera el mercado de la Fed, como FedWatch (Python = JS)
+      - run: python pruebas/track_vivo.py    # track en vivo: agrupado por horizonte, factor, sin ventaja y toca (Python = JS)
       - run: node pruebas/vercel_json.js  # vercel.json valido (un patron mal hecho frena todos los deploys)

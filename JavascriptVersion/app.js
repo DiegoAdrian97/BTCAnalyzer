@@ -66,6 +66,12 @@
   // Pastilla de estado: no tapa toques (solo su boton), una linea, se oculta sola a los 6 s salvo error sin datos o version nueva.
   // Los lectores de pantalla solo oyen errores y avisos (#estado-sr), no cada mensaje de progreso.
   let ocultarT = 0, nueva = false;
+  // textos de la pastilla cortos (a 375 px no deben cortarse) y en lenguaje simple: nunca "binance: error 500"
+  const falloTxt = (texto) => {
+    const m = /^(binance|bybit|bitget|okx|bingx)\b/i.exec(String(texto || '').trim());
+    return `No se pudo conectar con ${m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'el mercado'} · reintento en unos segundos`;
+  };
+  const progresoTxt = (texto) => { const m = /(\d+) de (\d+)/.exec(String(texto || '')); return m ? `Preparando · velas ${m[1]}/${m[2]}` : 'Preparando · bajando el gráfico'; };
   const estado = (texto, error) => {
     const el = document.getElementById('estado-app');
     if (!el) return;
@@ -109,7 +115,7 @@
     const sel = document.getElementById('app-moneda-sel'); if (sel && sel.value !== m) sel.value = m;
     rows = filasDe(m); parcial = false; falla = null;
     if (!rows) estado(`Preparando el análisis de ${m}…`);
-    else { const min = Math.round((Date.now() - (horaMoneda[m] || Date.now())) / 60000); estado(min >= 1 ? `Análisis de hace ${min} min (hecho en segundo plano) · actualizando…` : ''); }
+    else { const min = Math.round((Date.now() - (horaMoneda[m] || Date.now())) / 60000); estado(min >= 1 ? `Análisis de hace ${min} min · actualizando…` : ''); }
     aWorker({ tipo: 'seguir', sym: sym() });
     subs.forEach((fn) => { try { fn(m); } catch (e) { /* una parte que falle no frena a las demas */ } });
     redraw();
@@ -138,7 +144,7 @@
     if (m.tipo === 'analisis' && m.parcial) {                // el grafico antes que el analisis: solo si no hay nada mejor
       if (m.sym !== sym() || rows) return;
       rows = m.rows; parcial = true; falla = null;
-      estado('Gráfico listo · preparando el análisis…');
+      estado('Gráfico listo · falta el análisis');
       redraw();
       return;
     }
@@ -157,14 +163,14 @@
       window.abAnalyses = m.numero;
       if (m.guardado) {
         const min = Math.max(1, Math.round((Date.now() - m.hora) / 60000));
-        estado(`Último análisis guardado (hace ${min < 60 ? `${min} min` : `${Math.round(min / 60)} h`}) · actualizando…`);
-      } else estado(m.fuente === 'bybit' ? 'Binance limitó los pedidos: por ahora las velas salen de Bybit.' : '');
+        estado(`Guardado de hace ${min < 60 ? `${min} min` : `${Math.round(min / 60)} h`} · actualizando…`);
+      } else estado(m.fuente === 'bybit' ? 'Velas de Bybit por ahora (Binance limitó)' : '');
       redraw();
     } else if (m.tipo === 'progreso' && (!rows || parcial)) {
-      estado(`Preparando el primer análisis… ${m.texto}`);
+      estado(progresoTxt(m.texto));
     } else if (m.tipo === 'error') {
       if (!rows || parcial) { falla = m.texto || 'error'; redraw(); }
-      estado(rows && !parcial ? `No se pudo actualizar (${m.texto}). Se reintenta solo.` : `No se pudo preparar el análisis: ${m.texto}. Se reintenta solo.`, true);
+      estado(falloTxt(m.texto), true);
     }
   }
 

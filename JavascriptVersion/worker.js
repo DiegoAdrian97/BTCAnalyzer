@@ -16,6 +16,7 @@ const REHACER = 60000;              // aunque no cambie nada, se recalcula al me
 const MOVIDA = 0.0003;              // con el precio a menos de 0,03% del ultimo analisis y lo demas igual, no se recalcula
 const GUARDAR_CADA = 5 * 60000;     // el ultimo analisis en el telefono (y siempre al salir de la app)
 let pausado = true, ACTIVO = 'BTCUSDT', todos = [], numero = 0, proximo = 0, ultimoFondo = 0;
+let fondoEnCurso = false, fondoSaltado = false;                 // un activo de fondo en marcha: no frena al activo a la vista
 let corriendo = false, pedirActivo = false, despertar = null, interrumpir = null;
 const hecho = {}, guardado = {}, mostrado = {}, publicado = {}, conGuardado = {};   // publicado: activos con su primer analisis completo ya enviado
 let primerAnalisis = 0;                                             // cuando se publico el primer analisis del activo a la vista
@@ -56,8 +57,10 @@ async function mostrarGuardado(sym) {
 }
 
 // el termometro y el modelo de movimiento fuerte: una vez, y cada 6 h con la app abierta dias
-async function cargarModelos() {
-  if (self.TERMOMETRO && Date.now() - (self.JSON_T || 0) < 6 * 3600000) return;
+let cargando = null;      // la carga en vuelo: el activo y el fondo no la repiten a la vez
+function cargarModelos() {
+  if (self.TERMOMETRO && Date.now() - (self.JSON_T || 0) < 6 * 3600000) return Promise.resolve();
+  return (cargando = cargando || (async () => {
   // 'no-cache': se pregunta si cambiaron (una vez por semana los reentrena GitHub) y si no, sale del telefono.
   // Con 'no-store' se bajaban enteros (unos 180 KB comprimidos) cada vez que se abria la app.
   // los dos a la vez (antes, uno detras del otro)
@@ -70,6 +73,7 @@ async function cargarModelos() {
     fetch('modelo_fuerte.json', { cache: 'no-cache', signal: AbortSignal.timeout(15000) }).then((r) => r.json()).then((j) => { self.MODELO_FUERTE = j; }).catch(() => { /* queda el anterior o la tabla */ }),
   ]);
   self.JSON_T = Date.now();
+  })().finally(() => { cargando = null; }));
 }
 // modelo propio de movimiento fuerte de SOL, XRP y ZEC (medido: les va mejor que la tabla y que el de BTC); se baja
 // solo el de la cripto que se analiza, y se vuelve a preguntar cada 6 h
@@ -138,11 +142,15 @@ async function cicloActivo() {
 async function cicloFondo(sym) {
   hecho[sym] = Date.now(); ultimoFondo = Date.now();     // aunque falle, se reintenta en la proxima vuelta
   try {
-    await cargarModelos();
+    // sin historia guardada es una descarga de ~29 pedidos y ~2 MB: se baja cuando el usuario elige el activo
+    // corte/interrumpir ANTES de cualquier await: si eligen este activo en esa ventana, se corta
     const corte = new Promise((r) => { interrumpir = r; });
+    if (!(await Datos.tieneHistoria(sym))) { fondoSaltado = true; return; }
+    await cargarModelos();
+    if (sym === ACTIVO) { hecho[sym] = 0; return; }       // lo eligieron mientras tanto: no se baja de fondo
     const [input] = await Promise.all([Promise.race([conTope(Datos.recolectar(null, sym, { liviano: true })), corte.then(() => null)]), modeloDe(sym.replace('USDT', ''))]);
     interrumpir = null;
-    if (!input || pedirActivo) { hecho[sym] = 0; return; }
+    if (!input || pedirActivo || sym === ACTIVO) { hecho[sym] = 0; return; }
     const rows = calcular(sym, input);
     // como texto: en la pantalla solo se arman los objetos si eligen este activo (ver app.js)
     const r = rows.find((x) => x.tabla === 'resumen');
@@ -154,7 +162,7 @@ async function cicloFondo(sym) {
 
 function siguienteFondo() {
   const ahora = Date.now();
-  if (!fondoLibre()) return null;
+  if (!fondoLibre() || fondoEnCurso) return null;
   return todos.filter((s) => s !== ACTIVO && ahora - (hecho[s] || 0) > FONDO_CADA).sort((a, b) => (hecho[a] || 0) - (hecho[b] || 0))[0] || null;
 }
 const dormir = (ms) => new Promise((r) => { despertar = r; setTimeout(r, ms); });
@@ -170,9 +178,13 @@ async function bucle() {
       continue;
     }
     const s = Date.now() - ultimoFondo >= FONDO_PAUSA && proximo - Date.now() > 2500 ? siguienteFondo() : null;
-    if (s) { await cicloFondo(s); continue; }
+    if (s) {
+      fondoEnCurso = true; fondoSaltado = false;
+      cicloFondo(s).finally(() => { fondoEnCurso = false; ultimoFondo = fondoSaltado ? 0 : Date.now(); if (despertar) despertar(); });
+      continue;
+    }
     const abre = primerAnalisis && !fondoLibre() ? primerAnalisis + ESPERA_FONDO : 0;      // que no se duerma de mas si la espera de los de fondo vence antes
-    await dormir(Math.max(250, Math.min(proximo, ultimoFondo + FONDO_PAUSA, abre || Infinity) - Date.now()));
+    await dormir(Math.max(250, Math.min(proximo, fondoEnCurso ? Infinity : ultimoFondo + FONDO_PAUSA, abre || Infinity) - Date.now()));
   }
   corriendo = false;
 }

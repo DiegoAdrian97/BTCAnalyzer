@@ -101,6 +101,44 @@ def version():
     return h.hexdigest()[:10]
 
 
+def minificar_css(css):
+    """Minificador de CSS conservador, sin dependencias y determinista: comentarios fuera, espacios repetidos a uno y sin
+    espacios alrededor de { } ; (no toca ':' ni '+'/'-': '.a :hover' y calc() quedan iguales). Strings respetados."""
+    import re
+    out, i, n = [], 0, len(css)
+    while i < n:                                   # comentarios fuera, sin tocar lo que va entre comillas
+        c = css[i]
+        if c in '"\'':
+            j = i + 1
+            while j < n and css[j] != c:
+                j += 2 if css[j] == '\\' else 1
+            out.append(css[i:j + 1]); i = j + 1
+        elif css.startswith('/*', i):
+            j = css.find('*/', i + 2); i = n if j < 0 else j + 2
+        else:
+            out.append(c); i += 1
+    s = ''.join(out)
+    partes = re.split(r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')', s)    # los strings quedan como estan
+    for k in range(0, len(partes), 2):
+        p = re.sub(r'\s+', ' ', partes[k])
+        partes[k] = re.sub(r'\s*([{};])\s*', r'\1', p)
+    return ''.join(partes).replace(';}', '}').strip()
+
+
+def minificar_js(js):
+    """Con esbuild en el PATH: --minify en modo transformacion (sin bundle ni format: los nombres de nivel superior,
+    que usan otros scripts, no se renombran). Sin esbuild queda sin minificar."""
+    import shutil, subprocess
+    exe = shutil.which("esbuild")
+    if not exe:
+        print("aviso: no hay esbuild en el PATH; el JS queda sin minificar (npm i -g esbuild)")
+        return js
+    r = subprocess.run([exe, "--minify", "--charset=utf8", "--log-level=warning"], input=js.encode("utf-8"), capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit("esbuild fallo:\n" + r.stderr.decode("utf-8", "replace"))
+    return r.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
 def main():
     with open(PAGE, encoding="utf-8") as f:
         page = f.read()
@@ -116,10 +154,10 @@ def main():
     m_js = re.search(r"<script>\n?(.*?)</script>", page, re.S)
     if not m_css or not m_js or page.count("<script") != 1 or page.count("<style") != 1:
         raise SystemExit("dashboard/index.html tiene que tener un solo <style> y un solo <script>")
-    css, js = m_css.group(1), m_js.group(1)
+    css, js = minificar_css(m_css.group(1)), minificar_js(m_js.group(1).replace("\r\n", "\n"))
     nombres = {}
     for ext, cuerpo in (("css", css), ("js", js)):
-        nombres[ext] = f"p-{hashlib.sha1(cuerpo.encode('utf-8')).hexdigest()[:10]}.{ext}"
+        nombres[ext] = f"p-{hashlib.sha1(cuerpo.replace('\r\n', '\n').encode('utf-8')).hexdigest()[:10]}.{ext}"
         for viejo in glob.glob(os.path.join(HERE, f"p-*.{ext}")):
             if os.path.basename(viejo) != nombres[ext]:
                 os.remove(viejo)

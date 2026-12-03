@@ -86,6 +86,24 @@ def objetivo(lc, hz):
     return y, ok
 
 
+# valores posibles de las señales discretas: hora_s / hora_c (24 horas), finde, evento_prox y evento_ult (0 o 1)
+_DISCRETAS = {fuerte.NOMBRES.index(k): v for k, v in (
+    ("hora_s", [float(np.sin(2 * np.pi * h / 24)) for h in range(24)]), ("hora_c", [float(np.cos(2 * np.pi * h / 24)) for h in range(24)]),
+    ("finde", [0.0, 1.0]), ("evento_prox", [0.0, 1.0]), ("evento_ult", [0.0, 1.0]))}
+
+
+def redondear(nodo, hojas=6, umbrales=7):
+    """Achica el archivo: hojas a 6 cifras significativas y umbrales a 7. Un umbral de una señal discreta que quedaria
+    al otro lado de alguno de sus valores posibles no se toca (redondearlo a ciegas movia la probabilidad hasta 6,8 pp)."""
+    if not isinstance(nodo, list):
+        return float(f"{nodo:.{hojas}g}")
+    f, u = nodo[0], nodo[1]
+    r = float(f"{u:.{umbrales}g}")
+    if f in _DISCRETAS and any(min(u, r) - 1e-12 <= v <= max(u, r) + 1e-12 for v in _DISCRETAS[f]):
+        r = u
+    return [f, r, redondear(nodo[2], hojas, umbrales), redondear(nodo[3], hojas, umbrales)]
+
+
 def exportar(g):
     """Arboles de LightGBM a listas [señal, umbral, izquierda, derecha] (hojas: numeros)."""
     def nodo(d):
@@ -129,12 +147,12 @@ def main():
             probar(t, X, y, ok, hz)
         good = ok & np.isfinite(X).all(axis=1)
         g = lgb.LGBMClassifier(**PARAMS).fit(X[good], y[good])
-        arb = exportar(g)
+        arb = [redondear(a) for a in exportar(g)]
         M = {"arboles": arb, "base": round(float(y[good][-8760:].mean()) * 100, 1)}
-        # los arboles exportados dan lo mismo que LightGBM
+        # los arboles exportados (ya redondeados) dan lo mismo que LightGBM
         p_lgb = g.predict_proba(X[good][-2000:])[:, 1]
         p_mio = np.array([fuerte.probabilidad(M, x) for x in X[good][-2000:]])
-        assert np.allclose(p_lgb, p_mio, atol=1e-9), np.abs(p_lgb - p_mio).max()
+        assert np.allclose(p_lgb, p_mio, atol=1e-6), np.abs(p_lgb - p_mio).max()
         out[f"{hz}h"] = M
         print(f"{hz} h: {len(arb)} árboles, tasa base último año {M['base']}%")
     mon = sys.argv[sys.argv.index("--moneda") + 1] if "--moneda" in sys.argv else "BTC"

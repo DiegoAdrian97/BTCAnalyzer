@@ -239,6 +239,14 @@
     return rma(tr, n);
   }
 
+  const ATR14 = new WeakMap();
+  function atrDe(bars) {
+    const hit = ATR14.get(bars);
+    if (hit && hit[0] === bars.length && hit[1] === bars[bars.length - 1]) return hit[2];
+    const a = atrW(bars.map((b) => b[2]), bars.map((b) => b[3]), bars.map((b) => b[4]));
+    ATR14.set(bars, [bars.length, bars[bars.length - 1], a]);
+    return a;
+  }
   /** ADX, +DI, -DI y ATR de Wilder. */
   function dmi(h, l, c, n = 14) {
     const tr = [null], pdm = [null], mdm = [null];
@@ -524,7 +532,7 @@
   /** Giros del precio: un nuevo pivote cuando se revierte mas de atrMult * ATR desde el ultimo extremo. */
   function zigzag(bars, atrMult = 2.5) {
     const h = col(bars, 2), l = col(bars, 3), c = col(bars, 4);
-    const atr = atrW(h, l, c);
+    const atr = atrDe(bars);
     const pivots = [];
     let direction = 0, ext = 0, hiI = 0, loI = 0;
     for (let i = 1; i < bars.length; i++) {
@@ -558,7 +566,7 @@
     if (pivots.length < 3) return [[], SIN_ELLIOTT, null, null, ''];
     const p = pivots.map((x) => x[2]);
     const c = col(bars, 4);
-    const atrLast = atrW(col(bars, 2), col(bars, 3), c)[bars.length - 1] || 0;
+    const atrLast = atrDe(bars)[bars.length - 1] || 0;
     const started = pivots[pivots.length - 1][1] < bars.length - 1 && Math.abs(c[c.length - 1] - p[p.length - 1]) >= atrLast;
     // lo mas lejos que fue la onda en curso (desde el ultimo giro): las reglas se aplican tambien a ella
     let extHi = p[p.length - 1], extLo = p[p.length - 1], hayDesde = false;
@@ -1128,7 +1136,7 @@
   function divergencias(bars, pivots = null, maxAge = 30, minGap = 6, lookback = 60, left = 4, right = 2, win = 2) {
     const h = col(bars, 2), l = col(bars, 3), c = col(bars, 4);
     const n = bars.length, last = n - 1;
-    const atr = atrW(h, l, c);
+    const atr = atrDe(bars);
     const series = [['RSI', rsi(c)], ['MACD', macd(c)[0]]];
     const out = [];
     ['alto', 'bajo'].forEach((kind) => {
@@ -1354,7 +1362,7 @@
 
   const Ind = {
     ar, rnd, roundEven, sma, ema, rma, wma, hma, vwma, rsi, stoch, stochRsi, cci, williamsR, momentum, macd,
-    awesome, bullBearPower, ultimate, dmi, atrW, mfi, cmf, obv, bollinger, keltner, psar, supertrend, ichimoku,
+    awesome, bullBearPower, ultimate, dmi, atrW, atrDe, mfi, cmf, obv, bollinger, keltner, psar, supertrend, ichimoku,
     vwapSession, calificar, ratingTxt, divergencia, fvg, zigzag, elliott, mapaLiquidaciones, liqPerfil, liqEscala, LIQ_NIVELES, LIQ_MANT, patronesVelas,
     estadisticaVelas, patronGrafico, figuraLineas, wyckoff, divergencias, pivotes, perfilVolumen, ict, ictDescripcion, ICT_NOMBRE, flujoSenales, huecoCme,
   };

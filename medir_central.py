@@ -63,13 +63,18 @@ def filas_historial(t0, t1):
 
 def precios(t0, t1):
     """cierre de cada vela de 5 min (spot) entre t0 y t1: {apertura: cierre}."""
+    return {k: v[2] for k, v in velas_5m(t0, t1).items()}
+
+
+def velas_5m(t0, t1):
+    """velas de 5 min (spot) entre t0 y t1: {apertura: (maximo, minimo, cierre)}."""
     out, t = {}, t0
     while t < t1:
         k = get(f"https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=5m&startTime={t}&limit=1000")
         if not k:
             break
         for r in k:
-            out[int(r[0])] = float(r[4])
+            out[int(r[0])] = (float(r[2]), float(r[3]), float(r[4]))
         t = int(k[-1][0]) + 300000
     return out
 
@@ -131,7 +136,8 @@ def main():
     except Exception as e:
         print(f"Sin historial de probabilidades ({type(e).__name__})")
     ahora = int(time.time() * 1000) // 300000 * 300000                # la vela de 5 min en curso todavia no cerro
-    P = {k: v for k, v in precios(t_ini // 300000 * 300000, ahora).items() if k + 300000 <= ahora}
+    K = {k: v for k, v in velas_5m(t_ini // 300000 * 300000, ahora).items() if k + 300000 <= ahora}
+    P = {k: v[2] for k, v in K.items()}
     if not P:
         print("Sin velas de 5 min.")
         return
@@ -147,10 +153,17 @@ def main():
         print(f"  {pl:<9} {k:<14} {n:>5} casos (ef. {ne:5.0f}) · acierta {100 * ok / n:5.1f}% (z {z_de(ok, n, ne):+.1f}){'' if ne >= 100 else '  *pocos'}")
 
     if len(sys.argv) > 1:
-        escribir(sys.argv[1], F, por, sen, plata, cal, medir_vivo.evaluar_vivo(H, P, ahora))
+        extra = {}
+        for nombre, f in (("por_horizonte", lambda: medir_vivo.por_horizonte(H, P, ahora)),
+                          ("toca", lambda: medir_vivo.evaluar_toca(H, {k: v[:2] for k, v in K.items()}, ahora))):
+            try:                                   # lo nuevo no frena la medicion de siempre
+                extra[nombre] = f()
+            except Exception as e:
+                print(f"Sin {nombre} ({type(e).__name__}: {e})")
+        escribir(sys.argv[1], F, por, sen, plata, cal, medir_vivo.evaluar_vivo(H, P, ahora), extra)
 
 
-def escribir(ruta, F, por, sen, plata, cal, vivo=None):
+def escribir(ruta, F, por, sen, plata, cal, vivo=None, extra=None):
     """track.json: lo que muestra la pagina (aciertos reales) y la deriva de cada señal contra lo medido (mediciones.json)."""
     try:
         M = json.load(open(os.path.join(os.path.dirname(ruta), "mediciones.json")))["senales"]
@@ -170,12 +183,14 @@ def escribir(ruta, F, por, sen, plata, cal, vivo=None):
         ne = n_ef(p, n)
         zz = z_de(ok, n, ne, esp / 100)
         se.append({"plazo": p, "clave": k, "nombre": (M.get(k) or {}).get("nombre", k), "n": n, "n_ef": round(ne), "acierto": round(100 * ok / n, 1), "esperado": esp,
-                   "estado": "pocos" if ne < 100 else "deriva" if zz <= -2.5 or z_de(ok, n, ne) <= -2 else "ok"})
+                   "estado": "pocos" if ne < 100 else "deriva" if zz <= -2.5 or z_de(ok, n, ne) <= -2 else
+                   "flojo" if ok / n < 0.5 else "ok"})        # flojo: acierta menos de la mitad (con casos de sobra) sin llegar a deriva
     out = {"actualizado": int(time.time() * 1000), "desde": F[0]["t"], "hasta": F[-1]["t"], "plazos": pl,
            "senales": sorted(se, key=lambda x: (HORAS[x["plazo"]], -x["n"])),
            "calibracion": [{"plazo": p, "puntos": k, "n": n, "acierto": round(100 * ok / n, 1)} for (p, k), (ok, n) in sorted(cal.items(), key=lambda kv: (HORAS[kv[0][0]], kv[0][1]))]}
     probs, rangos = vivo or ([], [])
     out["probabilidades"], out["rangos"] = probs, rangos
+    out.update({k: v for k, v in (extra or {}).items() if v})     # por_horizonte, toca
     json.dump(out, open(ruta, "w"), ensure_ascii=False, indent=1)
     print(f"\n{ruta}: {len(pl)} plazos, {len(se)} señales; en deriva: {[x['clave'] + ' (' + x['plazo'] + ')' for x in se if x['estado'] == 'deriva'] or 'ninguna'}")
 

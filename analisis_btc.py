@@ -574,11 +574,12 @@ def targets(bars, idxs, price, h, when, f=1.0, unit=None, pf_ap=None, F=None):
     else:                       # criptos de precio chico: se redondea a la decima parte del escalon
         paso = unit / 10
         up_lvl, dn_lvl = round((price + unit) / paso) * paso, round((price - unit) / paso) * paso
-    rel = unit / price
+    # toca y primero se miden en el nivel MOSTRADO (el redondeado), para que el numero coincida con lo que se ve
+    rel_up, rel_dn = up_lvl / price - 1, 1 - dn_lvl / price
     first = []
     for j in usable:
         for k in range(1, h + 1):
-            a, b = (bars[j + k][2] / c[j] - 1) * v(j) >= rel, (bars[j + k][3] / c[j] - 1) * v(j) <= -rel
+            a, b = (bars[j + k][2] / c[j] - 1) * v(j) >= rel_up, (bars[j + k][3] / c[j] - 1) * v(j) <= -rel_dn
             if a or b:
                 first.append(0.5 if a and b else 1.0 if a else 0.0)
                 break
@@ -586,8 +587,8 @@ def targets(bars, idxs, price, h, when, f=1.0, unit=None, pf_ap=None, F=None):
     close = {"mediana": rp(price * (1 + q(0.5))), "p25": rp(price * (1 + q(0.25))),
              "p75": rp(price * (1 + q(0.75))), "hora": when,
              "obj_arriba": up_lvl, "obj_abajo": dn_lvl, "distancia": unit,
-             "toca_arriba": round(sum(x >= rel for x in highs) / len(usable) * 100, 1),
-             "toca_abajo": round(sum(x <= -rel for x in lows) / len(usable) * 100, 1),
+             "toca_arriba": round(sum(x >= rel_up for x in highs) / len(usable) * 100, 1),
+             "toca_abajo": round(sum(x <= -rel_dn for x in lows) / len(usable) * 100, 1),
              # lo que dice el equipo que aprende (o la cruda con la confianza aprendida); la cruda queda aparte
              "primero_arriba": (round(pf_ap * 100, 1) if pf_ap is not None else
                                 None if pf is None else round(apr.ajustar(pf, f) * 100, 1)),
@@ -665,27 +666,104 @@ def change_since(closed_5m, now_ms, price, hours):
 TRACK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "JavascriptVersion", "track.json")
 TRACK_URL = "https://raw.githubusercontent.com/DiegoAdrian97/BTCAnalyzer/main/JavascriptVersion/track.json"
 VIVO_N_EF, VIVO_F = 150, (0.8, 2.0)       # casos efectivos minimos y tope del factor
+VIVO_N_VENTAJA = 100                      # casos efectivos minimos para decir que no hay ventaja medida en vivo
+TF_MIN = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440}
 FACTORES_VIVOS = {}                       # {(tf, h): factor_80}
+INFO_VIVO = {}                            # {(tf, h): lo medido en vivo de esa combinacion o, si le faltan casos, de su horizonte}
 _TRACK_LEIDO = False
 
 
-def factores_vivos(track):
-    """{(tf, h): factor_80} de la seccion "rangos" del track.json; solo los medidos con n_ef >= 150 y sin `pocos`."""
-    out = {}
-    for r in (track.get("rangos") if isinstance(track, dict) else None) or []:
-        try:
-            f = r.get("factor_80")
-            if f is None or r.get("pocos") or float(r.get("n_ef") or 0) < VIVO_N_EF or not math.isfinite(float(f)):
+def _fin(x):
+    try:
+        x = float(x)
+        return x if math.isfinite(x) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def info_vivo(track):
+    """{(tf, h): {...}} de lo medido en vivo (track.json). Cada combinacion usa su propia fila de "rangos" / "probabilidades";
+    si no llega al minimo de casos efectivos, la del horizonte agrupado ("por_horizonte": minutos = minutos del tf x h,
+    junta 30m|8, 15m|16 y 1h|4) cuando ese si llega. Mismo codigo que infoVivo de analisis.js."""
+    if not isinstance(track, dict):
+        return {}
+
+    def filas(k):
+        out = {}
+        for r in (track.get(k) if isinstance(track.get(k), list) else []):
+            try:
+                out[(str(r["tf"]), int(r["h"]))] = r
+            except (AttributeError, KeyError, TypeError, ValueError):
                 continue
-            out[(str(r["tf"]), int(r["h"]))] = float(f)
-        except (AttributeError, KeyError, TypeError, ValueError):
-            continue
+        return out
+    rangos, probs = filas("rangos"), filas("probabilidades")
+    grupos = track.get("por_horizonte") if isinstance(track.get("por_horizonte"), dict) else {}
+    combos = set(rangos) | set(probs)
+    for g in grupos.values():
+        for c in (g.get("combos") if isinstance(g, dict) and isinstance(g.get("combos"), list) else []):
+            try:
+                tf, h = str(c).split("|")
+                combos.add((tf, int(h)))
+            except (TypeError, ValueError):
+                continue
+
+    def con_factor(r):
+        if not isinstance(r, dict) or r.get("pocos"):
+            return False
+        ne = _fin(r.get("n_ef"))
+        return _fin(r.get("factor_80")) is not None and ne is not None and ne >= VIVO_N_EF
+
+    def con_ventaja(r, minimo):
+        if not isinstance(r, dict) or _fin(r.get("ventaja_normal")) is None:
+            return False
+        ne = _fin(r.get("n_ef_normal"))
+        return ne is not None and ne >= minimo
+    out = {}
+    for tf, h in combos:
+        g = grupos.get(str(TF_MIN[tf] * h)) if tf in TF_MIN else None
+        r, g = rangos.get((tf, h)), g if isinstance(g, dict) else None
+        info = {"factor": None, "cob_factor": None, "n_factor": None, "cob_cruda": None, "n_cruda": None,
+                "ventaja": None, "ventaja_n": None, "sin_ventaja": False}
+        src = r if con_factor(r) else g if con_factor(g) else None
+        if src is not None:
+            info["factor"] = _fin(src["factor_80"])
+            info["cob_factor"], info["n_factor"] = _fin(src.get("cobertura_factor")), _fin(src.get("n_ef"))
+        for c in (r, g):
+            if isinstance(c, dict) and _fin(c.get("cobertura")) is not None:
+                info["cob_cruda"], info["n_cruda"] = _fin(c.get("cobertura")), _fin(c.get("n_ef"))
+                break
+        pr = probs.get((tf, h))
+        v = next((c for c in (pr, g) if con_ventaja(c, VIVO_N_VENTAJA)), None) or next((c for c in (pr, g) if con_ventaja(c, 0)), None)
+        if v is not None:
+            info["ventaja"], info["ventaja_n"] = _fin(v["ventaja_normal"]), _fin(v["n_ef_normal"])
+            info["sin_ventaja"] = info["ventaja"] <= 0 and info["ventaja_n"] >= VIVO_N_VENTAJA
+        out[(tf, h)] = info
     return out
 
 
+def factores_vivos(track):
+    """{(tf, h): factor_80} de la seccion "rangos" del track.json; solo los medidos con n_ef >= 150 y sin `pocos`
+    (si la combinacion no llega, el de su horizonte agrupado cuando ese si llega)."""
+    return {k: v["factor"] for k, v in info_vivo(track).items() if v["factor"] is not None}
+
+
+def vivo_fila(tf, h, aplicado, info=None):
+    """Los campos de lo medido en vivo de una fila de plazo: cobertura_vivo (% de veces que el rango MOSTRADO quedo adentro:
+    con factor si se aplico el ajuste, sin factor si no), cobertura_n (casos efectivos), ventaja_vivo (pts contra lo normal,
+    puede ser negativa) y ventaja_vivo_n. None donde no hay datos. Devuelve ademas `sin_ventaja` (aparte, no va a la fila)."""
+    i = (INFO_VIVO if info is None else info).get((tf, h))
+    if i is None:
+        return {"cobertura_vivo": None, "cobertura_n": None, "ventaja_vivo": None, "ventaja_vivo_n": None}, False
+    cob, n = (i["cob_factor"], i["n_factor"]) if aplicado and i["factor"] is not None else (i["cob_cruda"], i["n_cruda"])
+    if cob is None:
+        n = None
+    return {"cobertura_vivo": cob, "cobertura_n": n, "ventaja_vivo": i["ventaja"], "ventaja_vivo_n": i["ventaja_n"]}, i["sin_ventaja"]
+
+
 def usar_track(track):
-    global FACTORES_VIVOS
-    FACTORES_VIVOS = factores_vivos(track)
+    global FACTORES_VIVOS, INFO_VIVO
+    INFO_VIVO = info_vivo(track)
+    FACTORES_VIVOS = {k: v["factor"] for k, v in INFO_VIVO.items() if v["factor"] is not None}
 
 
 def leer_track_local():
@@ -710,7 +788,7 @@ def refrescar_track():
         return True
     except Exception as e:
         print(f"(track.json no disponible: {type(e).__name__}; queda el anterior)", flush=True)
-        if not FACTORES_VIVOS:                 # recien arrancado o recargado: al menos el del repo
+        if not INFO_VIVO:                      # recien arrancado o recargado: al menos el del repo
             leer_track_local()
         return False
 
@@ -917,20 +995,25 @@ def horizon_stats(tf, s, h, price, fit):
     L = fit.get("learn") or {}
     # si en su repaso honesto no le gano a la tasa base, una diferencia contra lo normal no es una ventaja: es ruido
     sin_ventaja = L.get("habilidad") is not None and L["habilidad"] <= 0
-    verdict = ("Casi moneda" if sin_ventaja or abs(edge) < max(3, margin) else
-               "Sesgo alcista" if edge > 0 else "Sesgo bajista")
     when_ms = bars[-1][0] + (h + 1) * s["tf_ms"]
     when = datetime.fromtimestamp(when_ms / 1000, LOCAL_TZ).strftime("%d/%m %H:%M")
     tg, close = targets(bars, sample, price, h, when, f, L.get("distancia"), fit.get("p_primero"), F)
     cal = calibracion(s, fit["receta"], h)
     k = cal["k"]
     rango = rango_80(tf, h, o, k, price)
+    vivo, sin_vivo = vivo_fila(tf, h, rango["ajuste_vivo"] is not None)
+    if rango["min"] is None:                # sin casos no hay rango que cubrir
+        vivo["cobertura_vivo"] = vivo["cobertura_n"] = None
+    # ni a la tasa normal le gano en vivo (con casos de sobra): tampoco es una ventaja
+    sin_ventaja = sin_ventaja or sin_vivo
+    verdict = ("Casi moneda" if sin_ventaja or abs(edge) < max(3, margin) else
+               "Sesgo alcista" if edge > 0 else "Sesgo bajista")
     return ({"tf": tf, "horizonte": label(h * s["tf_min"]), "velas": h,
              "sube": round(up, 1), "baja": round(100 - up, 1), "base": round(base_aj, 1), "base_cruda": round(b["up"], 1),
              "sube_crudo": round(o["up"], 1), "receta": fit["receta"], "factor": f,
              "veredicto": verdict, "sin_ventaja": sin_ventaja, "n": o["n"], "dias": s["days"], "hora": when, "t_hasta": when_ms,
              "margen": round(margin, 1), "pocos_casos": o["n"] < 100,
-             **rango,
+             **rango, **vivo,
              "rango_k": round(k, 2), "rango_cobertura": None if cal["cobertura"] is None else round(cal["cobertura"], 1),
              "rango_casos": cal["casos"],
              **(close or {"mediana": None, "p25": None, "p75": None, "obj_arriba": None, "obj_abajo": None,

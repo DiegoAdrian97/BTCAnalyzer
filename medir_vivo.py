@@ -55,7 +55,9 @@ def leer(texto, tf):
         if None in (t, h, precio, sube) or h < 1 or precio <= 0:
             continue
         out.append({"tf": tf, "t": int(t), "h": int(h), "precio": precio, "sube": sube, "min": g("min"), "max": g("max"),
-                    "mediana": g("mediana")})
+                    "mediana": g("mediana"),
+                    "obj_a": g("obj_arriba"), "obj_b": g("obj_abajo"), "ta": g("toca_arriba"), "tb": g("toca_abajo"),
+                    "pa": g("primero_arriba")})
     return out
 
 
@@ -171,3 +173,128 @@ def evaluar_vivo(F, P, ahora):
                            **({"pocos": True} if nr / h < POCOS else {})})
     return probs, rangos
 
+
+
+def por_horizonte(F, P, ahora):
+    """Puro: lo mismo que evaluar_vivo pero juntando por HORIZONTE (minutos = minutos del tf x h: 30m|8, 15m|16 y 1h|4 son 240)
+    con los mismos registros crudos. -> {"240": {minutos, horizonte, combos, n, n_ef, cobertura, factor_80, cobertura_factor,
+    ventaja_normal, n_normal, n_ef_normal}}; solo los horizontes con 2 o mas combinaciones (con una sola es lo mismo que ya hay).
+    n_ef cuenta origenes DISTINTOS / (minutos del horizonte / minutos del tf mas fino): las combinaciones miran el mismo precio,
+    asi que no se suman (30m|8 y 1h|4 no son casos independientes de 15m|16)."""
+    grupos = {}
+    for r in F:
+        if r["tf"] in TF_MS:
+            grupos.setdefault(TF_MS[r["tf"]] * r["h"] // 60000, {}).setdefault((r["tf"], r["h"]), []).append(r)
+    out = {}
+    for minutos, combos in sorted(grupos.items()):
+        if len(combos) < 2:
+            continue
+        nr = adentro = nm = 0
+        ds, orig_r, orig_n = [], set(), set()
+        sm = sbc = 0.0
+        for (tf, h), filas in combos.items():
+            tm = TF_MS[tf]
+            tasa = _tasas(tf, h, P, min(r["t"] for r in filas), max(r["t"] for r in filas))
+            for r in filas:
+                c = P.get(r["t"] + h * tm - V) if r["t"] + h * tm <= ahora else None
+                if c is None:
+                    continue
+                up = 1 if c > r["precio"] else 0
+                q = tasa(r["t"])[0]
+                if q is not None:
+                    p = min(1.0, max(0.0, r["sube"] / 100))
+                    nm += 1
+                    sm += (p - up) ** 2
+                    sbc += (q - up) ** 2
+                    orig_n.add(r["t"])
+                lo, hi = r["min"], r["max"]
+                if lo is not None and hi is not None and hi >= lo:
+                    nr += 1
+                    orig_r.add(r["t"])
+                    adentro += lo <= c <= hi
+                    m = r.get("mediana")
+                    d = distancia_rango(c, lo, hi, (lo + hi) / 2 if m is None else m)
+                    if d is not None:
+                        ds.append(d)
+        if not nr and not nm:
+            continue
+        paso = min(TF_MS[tf] for tf, _ in combos) // 60000
+        ventanas = minutos / paso                      # origenes distintos que caben en un horizonte
+        f80, cob80 = factor_80(ds)
+        ne, ne_n = len(orig_r) / ventanas, len(orig_n) / ventanas
+        out[str(minutos)] = {"minutos": minutos, "horizonte": horizonte_txt("5m", minutos // 5) if minutos % 5 == 0 else f"{minutos} min",
+                             "combos": [f"{tf}|{h}" for tf, h in sorted(combos, key=lambda k: (TF_MS[k[0]], k[1]))],
+                             "n": nr, "n_ef": round(ne, 1), "cobertura": round(100 * adentro / nr, 1) if nr else None,
+                             "factor_80": f80, "cobertura_factor": cob80,
+                             "ventaja_normal": None if not nm or not sbc else round(100 * (1 - sm / sbc), 2),
+                             "n_normal": nm, "n_ef_normal": round(ne_n, 1),
+                             **({"pocos": True} if ne < POCOS else {})}
+    return out
+
+
+def _serie_toca():
+    return {"n": 0, "p": 0.0, "ev": 0.0, "brier": 0.0, "ok": 0, "decididos": 0, "bins": [[0, 0.0, 0.0] for _ in range(5)]}
+
+
+def _sumar_toca(a, prob, ev):
+    p = min(1.0, max(0.0, prob / 100))
+    a["n"] += 1
+    a["p"] += p
+    a["ev"] += ev
+    a["brier"] += (p - ev) ** 2
+    if ev != 0.5:                               # un empate (los dos niveles en la misma vela) no es acierto ni error
+        a["decididos"] += 1
+        a["ok"] += (p >= 0.5) == (ev == 1)
+    b = a["bins"][min(4, int(p * 5))]
+    b[0] += 1; b[1] += p; b[2] += ev
+
+
+def _cerrar_toca(a):
+    if not a["n"]:
+        return None
+    n, r = a["n"], a["ev"] / a["n"]
+    const = r * (1 - r)                         # Brier de decir siempre la frecuencia real (el mejor "siempre lo mismo")
+    return {"n": n, "prob": round(100 * a["p"] / n, 1), "real": round(100 * r, 1), "brier": round(a["brier"] / n, 4),
+            "brier_const": round(const, 4), "ventaja": None if const <= 0 else round(100 * (1 - a["brier"] / n / const), 2),
+            "acierto": round(100 * a["ok"] / a["decididos"], 1) if a["decididos"] else None,
+            "calibracion": [{"desde": 20 * i, "hasta": 20 * (i + 1), "n": x[0], "prob": round(100 * x[1] / x[0], 1),
+                             "real": round(100 * x[2] / x[0], 1)} for i, x in enumerate(a["bins"]) if x[0]]}
+
+
+def evaluar_toca(F, K, ahora):
+    """Puro: filas (con obj_a/obj_b = los niveles mostrados, ta/tb = % de tocarlos, pa = % de que toque primero el de arriba)
+    + {apertura: (maximo, minimo)} de velas de 5 min -> {"5m|12": {...}}.
+    Para cada fila se miran las velas de 5 min desde t (cierre de la vela de su tf) hasta t + h * tf: toco arriba si algun maximo
+    llego a obj_a, abajo si algun minimo llego a obj_b; primero = el que se toco antes (1 arriba, 0 abajo, 0,5 si en la misma vela
+    de 5 min; sin toques no cuenta). Solo filas con todas sus velas y ya cerradas. Por serie: n, prob media, real, Brier, Brier
+    de la frecuencia real (brier_const), ventaja contra eso, acierto de la decision (>= 50%) y calibracion por tramos de 20."""
+    acum = {}
+    for r in F:
+        tm = TF_MS.get(r["tf"])
+        a, b = r.get("obj_a"), r.get("obj_b")
+        if not tm or a is None or b is None or (r.get("ta") is None and r.get("tb") is None and r.get("pa") is None):
+            continue
+        n_v = r["h"] * tm // V
+        if r["t"] + r["h"] * tm > ahora:
+            continue
+        velas = [K.get(r["t"] + i * V) for i in range(n_v)]
+        if any(v is None for v in velas):
+            continue
+        g = acum.setdefault((r["tf"], r["h"]), {"filas": 0, "arriba": _serie_toca(), "abajo": _serie_toca(), "primero": _serie_toca()})
+        g["filas"] += 1
+        if r.get("ta") is not None:
+            _sumar_toca(g["arriba"], r["ta"], 1.0 if any(v[0] >= a for v in velas) else 0.0)
+        if r.get("tb") is not None:
+            _sumar_toca(g["abajo"], r["tb"], 1.0 if any(v[1] <= b for v in velas) else 0.0)
+        if r.get("pa") is not None:
+            for v in velas:
+                su, ba = v[0] >= a, v[1] <= b
+                if su or ba:
+                    _sumar_toca(g["primero"], r["pa"], 0.5 if su and ba else 1.0 if su else 0.0)
+                    break
+    out = {}
+    for (tf, h), g in sorted(acum.items(), key=lambda kv: (TF_MS[kv[0][0]] * kv[0][1], kv[0][0])):
+        out[f"{tf}|{h}"] = {"tf": tf, "h": h, "horizonte": horizonte_txt(tf, h), "n": g["filas"], "n_ef": round(g["filas"] / h, 1),
+                            **{k: _cerrar_toca(g[k]) for k in ("arriba", "abajo", "primero")},
+                            **({"pocos": True} if g["filas"] / h < POCOS else {})}
+    return out

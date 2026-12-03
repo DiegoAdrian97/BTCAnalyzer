@@ -49,6 +49,20 @@
       return memStore.get(key);
     }
   }
+  /** 1 si la clave existe, 0 si no (sin deserializar el valor). */
+  async function dbCuenta(key) {
+    try {
+      const d = await db();
+      return await new Promise((resolve, reject) => {
+        const q = d.transaction('kv').objectStore('kv').count(key);
+        q.onsuccess = () => resolve(q.result);
+        q.onerror = () => reject(q.error);
+      });
+    } catch (e) {
+      const v = memStore.get(key);
+      return v ? 1 : 0;
+    }
+  }
   async function dbSet(key, value) {
     try {
       const d = await db();
@@ -187,8 +201,9 @@
     const claveVelas = (src, tf, days) => `${pre()}velas:${src}:${tf}${days > TIMEFRAMES[tf][0] ? ':largo' : ''}`;
     /** Si ya hay historia de esta temporalidad guardada (si no, es la primera vez: descarga grande). */
     async function hayVelas(src, tf) {
-      const key = claveVelas(src, tf, TIMEFRAMES[tf][0]), m = memVelas.get(SYM), v = (m && m.get(key)) || (await dbGet(key));
-      return !!(v && v.length);
+      const key = claveVelas(src, tf, TIMEFRAMES[tf][0]), m = memVelas.get(SYM), v = m && m.get(key);
+      if (v) return !!v.length;
+      return (await dbCuenta(key)) > 0;      // sin leer ni deserializar las ~8.760 velas: alcanza con saber si la clave existe
     }
     function updateCandles(src, tf, days, now, puerta = null) {
       const key = claveVelas(src, tf, days);
@@ -365,7 +380,7 @@
       ]);
       return { perp, spot };
     }
-    return { updateCandles, hayVelas, lastTwo, contextRaw, liqRaw, booksRaw, opcionesRaw, flujoRaw };
+    return { updateCandles, hayVelas, lastTwo, klines, contextRaw, liqRaw, booksRaw, opcionesRaw, flujoRaw };
   }
 
   /** Junta todo lo que necesita el analisis. onProgress recibe textos para la pantalla de espera. */
@@ -377,10 +392,13 @@
    * hace poco o nada. Ese analisis solo se ve un instante al elegir el activo, hasta que llega el completo (1-3 s).
    */
   const TF_GRAFICO = '1h';      // la temporalidad con la que la pagina dibuja el grafico al abrir
+  const fuenteDe = (sym) => (SOLO_BITGET.has(sym) ? 'bitget' : isBanned('binance') ? 'bybit' : 'binance');
+  /** Si el activo ya tiene historia de velas guardada (los de fondo sin historia no se bajan: esperan a que los elijan). */
+  const tieneHistoria = (sym) => fuentes(sym).hayVelas(fuenteDe(sym), TF_GRAFICO);
   async function recolectar(onProgress, sym = 'BTCUSDT', { liviano = false, alGrafico = null } = {}) {
-    const { updateCandles, hayVelas, lastTwo, contextRaw, liqRaw, booksRaw, opcionesRaw, flujoRaw } = fuentes(sym), pre = () => prefijo(sym);
+    const { updateCandles, hayVelas, lastTwo, klines, contextRaw, liqRaw, booksRaw, opcionesRaw, flujoRaw } = fuentes(sym), pre = () => prefijo(sym);
     const now = Date.now();
-    const src = SOLO_BITGET.has(sym) ? 'bitget' : isBanned('binance') ? 'bybit' : 'binance';
+    const src = fuenteDe(sym);
     const mem = memDe(sym, !liviano);
     // la primera vez (sin historia guardada) el grafico va primero: lo demas (libros, contexto, noticias...) arranca
     // cuando llegan sus velas, para no competir con ellas por la red. Despues, todo a la vez como siempre.
@@ -389,6 +407,15 @@
     const sinHistoria = !!alGrafico && !(await hayVelas(src, TF_GRAFICO));
     const luego = (fn) => (sinHistoria ? puerta.then(fn) : fn());
     if (alGrafico && sinHistoria && onProgress) onProgress('Bajando el gráfico…');
+    // primera vez: el grafico sale con 1 pedido de ~300 velas de 1 h (16 KB) y abre la puerta; las 8.760 de 1 h esperan la
+    // puerta como las demas temporalidades (el analisis sigue recibiendo la historia completa)
+    let chico = false;
+    if (alGrafico && sinHistoria) {
+      chico = true;
+      const H = TF_MS[TF_GRAFICO], n = src === 'bitget' ? 200 : 300;
+      klines(src, TF_GRAFICO, Math.floor(now / H) * H - n * H, n).then((v) => { v = v.filter((c) => c[0] + H <= now); if (v.length) alGrafico(v); })
+        .catch(() => {}).finally(() => { if (abrir) abrir(); });
+    }
     // libros cada 60 s (antes 20 s): son lo mas pesado de cada ciclo y los muros no cambian tan rapido
     const booksP = liviano ? Promise.resolve(reciente(`${pre()}libros`, 15 * 60000, [])) : luego(() => cached(`${pre()}libros`, 60000, booksRaw).catch(() => []));
     const ctxP = luego(() => cached(`${pre()}contexto`, 60000, contextRaw).catch(() => null));
@@ -409,7 +436,7 @@
     // el grafico primero: las velas de TF_GRAFICO salen antes y se avisan (alGrafico) sin esperar al resto
     await Promise.all(Object.entries(TIMEFRAMES).map(async ([tf, [days]]) => {
       const esGrafico = tf === TF_GRAFICO;
-      try { candles[tf] = await updateCandles(src, tf, tf === '1d' ? Math.max(days, DIAS_LARGOS) : days, now, esGrafico ? null : puerta); }
+      try { candles[tf] = await updateCandles(src, tf, tf === '1d' ? Math.max(days, DIAS_LARGOS) : days, now, esGrafico && !chico ? null : puerta); }
       finally { if (esGrafico && abrir) abrir(); }
       if (esGrafico && alGrafico) { try { alGrafico(candles[tf]); } catch (e) { /* el grafico adelantado es un extra */ } }
       done += 1;
@@ -453,6 +480,6 @@
     const mem = memDe(sym);
     return mem.get('log') || (await dbGet(`${prefijo(sym)}predicciones`)) || [];
   }
-  const Datos = { recolectar, ultimo, guardarUltimo, guardarLog, leerLog, isBanned };
+  const Datos = { recolectar, tieneHistoria, ultimo, guardarUltimo, guardarLog, leerLog, isBanned };
   root.Datos = Datos;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -73,3 +73,39 @@ Estilo de la app Clima de Apple. Lo de arriba sigue valiendo para escritorio sal
 - Tarjeta de probabilidad: números Sube/Baja grandes (`.ab-pbar-n`, lo agrega `rsBarra`) y barra de 8 px con marcador blanco. `#rs-dir` queda solo para lectores de pantalla.
 - Gráfico: `#chart` de alto fijo `clamp(260px, 52svh, 380px)`; plazos en una fila flex; herramientas en círculos de 36 px.
 - Barra de pestañas `#tabbar` (fija, 64 px, `bottom: safe-area + 10px`, `z-index: 65`): Resumen (arriba), Gráfico (`#grafico`), Análisis (abre la vista completa y baja a `#esencial`), Alertas (abre `#nt-pop`, fijo y sólido). La activa sale de un IntersectionObserver. `#estado-app` y `.ab-toast` suben 84 px para no quedar debajo.
+
+## Respuesta clara y simple (dic 2026): sobre Clima, solo tokens existentes
+Enfoque "más claro y simple" para el héroe y `#respuesta`. No hay colores nuevos de marca; el único token nuevo es el ámbar de texto.
+
+### Texto de color con contraste AA (>= 4,5:1)
+- Regla: el **texto** de color usa `--hero-up` / `--hero-dn` / `--hero-warn`; el verde y rojo de marca (`--color-ok` #089981 / #22ab94, `--color-bad` #f23645 / #f7525f) quedan **solo en barras, marcas, rellenos y líneas del gráfico**.
+- `--hero-warn` (nuevo): ámbar de texto para avisos. Claro `#8a5a00`, oscuro `#f0b90b`. Se define junto a `--hero-up/--hero-dn` (3 lugares: claro, oscuro automático y `data-theme="dark"`).
+- Aplicado a: titular y línea del héroe, `.ab-rs-dir`, `.ab-rs-ciclo`, `.ab-rs-aviso`, soporte/resistencia del eje, niveles de la escalera, fichas (`.ab-v-ficha.up/.dn/.warn`), chips de señales, `.ab-bias`, `.ab-es-ciclo`, listas de señales y títulos de plazo.
+- Plazos del gráfico (`#tfs`) y chips `#rs-plz`: texto `--t2-ink`; pastilla activa `--t2-thumb` (opaco; antes `--vidrio-t` daba ~3:1 en escritorio oscuro); fondo de la pastilla `--vidrio-p` (más oscuro en oscuro).
+- Medido con el script de capturas (p10 del contraste de cada texto visible; 4,5:1 normal, 3:1 si es >= 24 px o >= 18,66 px en negrita): ver el resumen del cambio.
+
+### Un color por lado en toda la app
+Soporte = verde, resistencia = roja: eje de la tarjeta, escalera (los niveles; arriba del precio resistencia, abajo soporte), fichas `S`/`R` y las líneas "Soporte"/"Resistencia" del gráfico (antes se coloreaban por el sesgo y salían al revés). Objetivos y bordes del rango de la escalera van en tinta, con barra neutra (`--t2-ink` 55 %).
+
+### Componentes nuevos (sin estilos genéricos)
+- `#rs-plz` (`.ab-rs-plz`): chips 1 h · 4 h · 1 día · 1 sem · 1 mes en la cabecera de `#respuesta`, 34 px (área táctil de 44 px), 999px; sincronizados con `#tfs` (ambos llaman a `setPlazo`/`setTf`).
+- `.ab-rs-ciclo`: chip de una línea con el ciclo ("Ciclo 6–12 meses: … · 34/100 (0 = barato)"), fondo `--t2-sunk`; el ciclo es el titular solo en 1 semana y 1 mes.
+- `.ab-eje-sr`: renglón de soporte y resistencia con su % de distancia. Sobre la barra solo van mínimo, máximo y "ahora" (el mismo precio en vivo del héroe, `S.lastTick`).
+- `--rs-alto` (460 px en celular, 400 px en escritorio): alto mínimo de `#respuesta` y de su esqueleto `#rs-skel`, para que al llegar el análisis no empuje el gráfico.
+- Capitalización normal en los rótulos de sección también en celular (13 px, 600, `--t2-mute`).
+- Error (`.ab-error`): sin `#vista-btn`, sin botones de herramientas del gráfico y sin la pestaña Análisis; la pastilla `#estado-app.es-error` hace salto de línea (ancho `max-content`).
+
+### Textos
+Una sola fuente de dirección por plazo (fila `plazo`: `veredicto` y `sube`); los puntos de `central` se muestran como "X a favor · Y en contra". "1 punto menos que lo normal", "US$ 250" para importes, horas sin "h" y un único "hasta las HH:MM".
+
+
+## Vista completa y escritorio (dic 2026): solo tokens existentes
+- **Por qué** (`#es-porque`): una sola lista, sin repetidos (`porQueNombre`), con el peso de cada señal (`.ab-es-peso`) y del lado que suma: "Suman a la suba" / "Suman a la baja". Resumen `.ab-es-res` coherente con `plazo.veredicto` ("Corto plazo: 1 a favor de la suba · 5 en contra → sin dirección clara"; los puntos son contexto, manda la probabilidad del plazo). El indicador que a ≤ 4 h se lee al revés lleva el aviso en el nombre. La tarjeta de la Parte 1 pasó a "Qué vigilar" (sin columnas de señales); en la Parte 2 la lista de movimiento se llama "Qué pesa en el movimiento".
+- **Cifras de vivo** (`vivoPlazo`): contadores en casos efectivos (`n_ef`, no `n`); con ≥ 100, acierto ± `1,96·√(p(1−p)/n_ef)` en puntos y retorno **neto**; veredicto "con ventaja" / "poco confiable" / "peor que una moneda". Lo histórico se rotula "(backtest)". Estados "deriva" y "flojo" de las señales. `ventaja_vivo ≤ 0` con ≥ 100 casos: "en vivo no mostró ventaja (N casos)". "Rango adentro" usa `cobertura_vivo`/`cobertura_n` de la fila del plazo (rango mostrado).
+- **Toca primero**: se rotula la distancia exacta (`p.distancia`): "llega antes a +US$ 25 que a −US$ 25"; las barras muestran ±US$, los precios redondeados van en el tooltip.
+- **Partes 4 y 5**: `<summary>` con una línea ("En vivo: 49 % en 128 casos · poco confiable"); libros en tablitas `.ab-tabla` (cifras tabulares alineadas; `tablita()`); recuadros de `#tiles` con la cifra grande (`.ab-tile-v`), el contexto chico (`.ab-tile-c`) y 1 columna debajo de 400 px; noticias con la fuente y la hora en segunda línea; calendario sin cortes (estado debajo del nombre a < 480 px). El gráfico de calibración va detrás de "Cómo se calcula" y sus ejes salen a ≥ 11 px reales (12,5 px en el viewBox, ancho hasta 340 px).
+- **Escritorio ≥ 1000 px con la vista completa**: `#grafico` queda `position: sticky; top: 80px` en la columna izquierda (alto máximo `100svh − 96px`, con scroll propio); en la vista simple, multi-gráfico, vigilia y pantalla completa no cambia.
+- **Accesibilidad**: enlace `.ab-skip` "Saltar al análisis" (invisible hasta recibir foco; lleva el foco a `#respuesta`); pestañas del calendario y "más" con área táctil de 44 px por `::after`; "Ver todas (n)" de noticias de 44 px.
+- **Contraste AA en toda la página**: texto de color con `--hero-up/--hero-dn/--hero-warn` también en los estilos en línea del JS (ventaja del aprendizaje, tabla por plazo, chip de escenario, línea de la Fed, cobertura por plazo); `@keyframes ab-rup/ab-rdn` (destello de los dígitos del precio) con `--hero-up/--hero-dn`; "▲" del toca-primero, "1▲ 1▼" del calendario (opacidad 1), `#mov-vol` y el subtítulo de "Detalle técnico" en `--t2-ink`.
+- **Importes**: "US$ 6,1 M" (prefijo) en liquidaciones, ETF, delta, libros, calendario (`unidad: USD` → "US$ n"); `usdSg`/`usdTxt` arreglan los textos que llegan armados ("6,1 M USD") desde `analisis.js`.
+- **Rendimiento**: ancho del sparkline y del eje de la respuesta cacheados con `ResizeObserver` (sin leer `clientWidth` después de escribir); sin `offsetWidth` para reiniciar `ab-fresh`; `drawEsencial` con firma (`cambio()`); series del gráfico siempre con `setData` (un `update` de la última vela fallaba con "Cannot update oldest data" al reconectar el socket y no mejoraba lo medido); `content-visibility: auto` + `contain-intrinsic-width/height` en las partes 4, 5 y 6 (con `contain-intrinsic-size` de un solo valor se fija también el ancho: no usarlo).

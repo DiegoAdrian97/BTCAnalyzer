@@ -650,7 +650,7 @@
     const key = `${receta}|${h}`;
     if (!s.cal.has(key)) {
       const last = s.closes.length - (s.partial ? 2 : 1), c = s.closed[s.closed.length - 1];
-      const clave = `${s.tfMs}|${key}`, sello = `${s.closed.length}|${c[0]}|${c[4]}|${s.warmup}`;   // con el precio: BTC y ZEC tienen las mismas horas
+      const clave = `${s.mon}|${s.tfMs}|${key}`, sello = `${s.closed.length}|${c[0]}|${c[4]}|${s.warmup}`;   // con el precio: BTC y ZEC tienen las mismas horas
       const hit = CAL_CACHE.get(clave);
       let cal;
       if (hit && hit[0] === sello) cal = hit[1];
@@ -735,11 +735,12 @@
     const q10 = unit >= 10 ? 10 : unit / 10;      // criptos de precio chico: a la decima parte del escalon
     const upLvl = unit >= 10 ? roundEven((price + unit) / 10) * 10 : roundEven((price + unit) / q10) * q10;
     const dnLvl = unit >= 10 ? roundEven((price - unit) / 10) * 10 : roundEven((price - unit) / q10) * q10;
-    const rel = unit / price;
+    // toca y primero se miden en el nivel MOSTRADO (el redondeado), para que el numero coincida con lo que se ve
+    const relUp = upLvl / price - 1, relDn = 1 - dnLvl / price;
     const first = [];
     usable.forEach((j) => {
       for (let k = 1; k <= h; k++) {
-        const a = (bars[j + k][2] / c[j] - 1) * v(j) >= rel, b = (bars[j + k][3] / c[j] - 1) * v(j) <= -rel;
+        const a = (bars[j + k][2] / c[j] - 1) * v(j) >= relUp, b = (bars[j + k][3] / c[j] - 1) * v(j) <= -relDn;
         if (a || b) { first.push(a && b ? 0.5 : a ? 1 : 0); break; }
       }
     });
@@ -747,8 +748,8 @@
     const close = {
       mediana: rp(price * (1 + q(0.5))), p25: rp(price * (1 + q(0.25))), p75: rp(price * (1 + q(0.75))), hora: when,
       obj_arriba: upLvl, obj_abajo: dnLvl, distancia: unit,
-      toca_arriba: rnd((highs.filter((x) => x >= rel).length / usable.length) * 100, 1),
-      toca_abajo: rnd((lows.filter((x) => x <= -rel).length / usable.length) * 100, 1),
+      toca_arriba: rnd((highs.filter((x) => x >= relUp).length / usable.length) * 100, 1),
+      toca_abajo: rnd((lows.filter((x) => x <= -relDn).length / usable.length) * 100, 1),
       // lo que dice el equipo que aprende (o la cruda con la confianza aprendida); la cruda queda aparte
       primero_arriba: pfAp !== null ? rnd(pfAp * 100, 1) : pf === null ? null : rnd(Apr.ajustar(pf, f) * 100, 1),
       primero_crudo: pf === null ? null : rnd(pf * 100, 1),
@@ -764,7 +765,7 @@
   /** Lo aprendido para predecir h velas de esta temporalidad, y los casos parecidos segun la receta aprendida. */
   function tune(tf, s, h) {
     if (s.fit.has(h)) return s.fit.get(h);
-    const learn = Apr.aprendido(`${tf}|${h}`, s.closed, s.combo, h, s.warmup, s.X);
+    const learn = Apr.aprendido(`${s.mon}|${tf}|${h}`, s.closed, s.combo, h, s.warmup, s.X);
     const [pSube, pPrim] = Apr.prediccion(learn, s.combo[s.combo.length - 1], s.X[s.X.length - 1]);
     const r = learn ? learn.receta : 0;
     if (!s.similar.has(r)) s.similar.set(r, similar(Apr.estados(s.feats, r), s.last, s.warmup));
@@ -807,20 +808,63 @@
   // Rango del 80% recalibrado con lo medido en vivo (medir_vivo.py -> "rangos" de track.json, que worker.js baja cada 6 h):
   // factor_80 lleva la cobertura real al 80%. Igual que factores_vivos / rango_80 de analisis_btc.py
   const VIVO_N_EF = 150, VIVO_F = [0.8, 2.0];
-  /** {"tf|h": factor_80} de la seccion "rangos" del track; solo los medidos con n_ef >= 150 y sin `pocos`. */
-  function factoresVivos(track) {
+  const VIVO_N_VENTAJA = 100;      // casos efectivos minimos para decir que no hay ventaja medida en vivo
+  const TF_MIN = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 };
+  const fin = (x) => { const n = typeof x === 'string' || typeof x === 'number' ? Number(x) : NaN; return x !== null && x !== '' && Number.isFinite(n) ? n : null; };
+  /** {"tf|h": {...}} de lo medido en vivo (track). Cada combinacion usa su propia fila de "rangos" / "probabilidades"; si no llega al
+   *  minimo de casos efectivos, la del horizonte agrupado ("por_horizonte": minutos = minutos del tf x h, junta 30m|8, 15m|16 y 1h|4)
+   *  cuando ese si llega. Igual que info_vivo de analisis_btc.py */
+  function infoVivo(track) {
+    if (!track || typeof track !== 'object' || Array.isArray(track)) return {};
+    const filas = (k) => {
+      const out = {};
+      (Array.isArray(track[k]) ? track[k] : []).forEach((r) => { if (r && r.tf !== undefined && Number.isInteger(Number(r.h))) out[`${r.tf}|${Number(r.h)}`] = r; });
+      return out;
+    };
+    const rangos = filas('rangos'), probs = filas('probabilidades');
+    const grupos = track.por_horizonte && typeof track.por_horizonte === 'object' && !Array.isArray(track.por_horizonte) ? track.por_horizonte : {};
+    const combos = new Set([...Object.keys(rangos), ...Object.keys(probs)]);
+    Object.values(grupos).forEach((g) => { if (g && Array.isArray(g.combos)) g.combos.forEach((c) => { const p = String(c).split('|'); if (p.length === 2 && Number.isInteger(Number(p[1])) && p[1] !== '') combos.add(`${p[0]}|${Number(p[1])}`); }); });
+    const conFactor = (r) => !!r && typeof r === 'object' && !r.pocos && fin(r.factor_80) !== null && fin(r.n_ef) !== null && fin(r.n_ef) >= VIVO_N_EF;
+    const conVentaja = (r, minimo) => !!r && typeof r === 'object' && fin(r.ventaja_normal) !== null && fin(r.n_ef_normal) !== null && fin(r.n_ef_normal) >= minimo;
     const out = {};
-    ((track && Array.isArray(track.rangos) && track.rangos) || []).forEach((r) => {
-      const f = r && r.factor_80;
-      if (typeof f !== 'number' || !Number.isFinite(f) || r.pocos || !((r.n_ef || 0) >= VIVO_N_EF)) return;
-      out[`${r.tf}|${r.h}`] = f;
+    combos.forEach((key) => {
+      const [tf, hs] = key.split('|'), h = Number(hs);
+      const g0 = TF_MIN[tf] ? grupos[String(TF_MIN[tf] * h)] : undefined, g = g0 && typeof g0 === 'object' ? g0 : null;
+      const r = rangos[key];
+      const info = { factor: null, cob_factor: null, n_factor: null, cob_cruda: null, n_cruda: null, ventaja: null, ventaja_n: null, sin_ventaja: false };
+      const src = conFactor(r) ? r : conFactor(g) ? g : null;
+      if (src) { info.factor = fin(src.factor_80); info.cob_factor = fin(src.cobertura_factor); info.n_factor = fin(src.n_ef); }
+      for (const c of [r, g]) if (c && typeof c === 'object' && fin(c.cobertura) !== null) { info.cob_cruda = fin(c.cobertura); info.n_cruda = fin(c.n_ef); break; }
+      const pr = probs[key], cand = [pr, g];
+      const v = cand.find((c) => conVentaja(c, VIVO_N_VENTAJA)) || cand.find((c) => conVentaja(c, 0)) || null;
+      if (v) { info.ventaja = fin(v.ventaja_normal); info.ventaja_n = fin(v.n_ef_normal); info.sin_ventaja = info.ventaja <= 0 && info.ventaja_n >= VIVO_N_VENTAJA; }
+      out[key] = info;
     });
     return out;
   }
-  let trackVisto = null, trackFactores = {};
-  function factoresActuales() {
-    if (root.TRACK !== trackVisto) { trackVisto = root.TRACK; trackFactores = factoresVivos(trackVisto); }
-    return trackFactores;
+  /** {"tf|h": factor_80} de la seccion "rangos" del track; solo los medidos con n_ef >= 150 y sin `pocos`
+   *  (si la combinacion no llega, el de su horizonte agrupado cuando ese si llega). */
+  function factoresVivos(track) {
+    const out = {}, info = infoVivo(track);
+    Object.keys(info).forEach((k) => { if (info[k].factor !== null) out[k] = info[k].factor; });
+    return out;
+  }
+  let trackVisto = null, trackFactores = {}, trackInfo = {};
+  function actualizarTrack() {
+    if (root.TRACK !== trackVisto) { trackVisto = root.TRACK; trackInfo = infoVivo(trackVisto); trackFactores = {}; Object.keys(trackInfo).forEach((k) => { if (trackInfo[k].factor !== null) trackFactores[k] = trackInfo[k].factor; }); }
+  }
+  function factoresActuales() { actualizarTrack(); return trackFactores; }
+  /** Los campos de lo medido en vivo de una fila de plazo: cobertura_vivo (% de veces que el rango MOSTRADO quedo adentro: con factor si
+   *  se aplico el ajuste, sin factor si no), cobertura_n (casos efectivos), ventaja_vivo (pts contra lo normal, puede ser negativa) y
+   *  ventaja_vivo_n; null donde no hay datos. `sinVentaja` va aparte (no es de la fila). Igual que vivo_fila de analisis_btc.py */
+  function vivoFila(tf, h, aplicado, info) {
+    if (!info) { actualizarTrack(); info = trackInfo; }
+    const i = info[`${tf}|${h}`];
+    if (!i) return [{ cobertura_vivo: null, cobertura_n: null, ventaja_vivo: null, ventaja_vivo_n: null }, false];
+    let [cob, n] = aplicado && i.factor !== null ? [i.cob_factor, i.n_factor] : [i.cob_cruda, i.n_cruda];
+    if (cob === null) n = null;
+    return [{ cobertura_vivo: cob, cobertura_n: n, ventaja_vivo: i.ventaja, ventaja_vivo_n: i.ventaja_n }, i.sin_ventaja];
   }
   /** min/max del 80% ya ajustados (ajuste_vivo = factor usado, null si no se aplico) y los crudos (los que se registran en el historial). */
   function rango80(tf, h, o, k, price, factores) {
@@ -950,18 +994,24 @@
     const margin = 196 * Math.sqrt(((o.up / 100) * (1 - o.up / 100)) / Math.max(1, o.n / h)) * f;
     const L = fit.learn || {};
     // si en su repaso honesto no le gano a la tasa base, una diferencia contra lo normal no es una ventaja: es ruido
-    const sinVentaja = L.habilidad !== undefined && L.habilidad !== null && L.habilidad <= 0;
-    const verdict = sinVentaja || Math.abs(edge) < Math.max(3, margin) ? 'Casi moneda' : edge > 0 ? 'Sesgo alcista' : 'Sesgo bajista';
+    let sinVentaja = L.habilidad !== undefined && L.habilidad !== null && L.habilidad <= 0;
     const whenMs = s.bars[s.bars.length - 1][0] + (h + 1) * s.tfMs;
     const when = fmtLocal(whenMs);
     const [tg, close] = targets(s.bars, sample, price, h, when, f, L.distancia === undefined ? null : L.distancia, fit.p_primero === undefined ? null : fit.p_primero, F);
     const cal = calibracion(s, fit.receta, h), k = cal.k;
     const rango = rango80(tf, h, o, k, price);
+    // track.json mide solo BTC: en las demas monedas no hay medicion en vivo (ni cobertura, ni ventaja, ni sin_ventaja por vivo)
+    const [vivo, sinVivo] = s.mon === 'BTC' ? vivoFila(tf, h, rango.ajuste_vivo !== null)
+      : [{ cobertura_vivo: null, cobertura_n: null, ventaja_vivo: null, ventaja_vivo_n: null }, false];
+    if (rango.min === null) { vivo.cobertura_vivo = null; vivo.cobertura_n = null; }     // sin casos no hay rango que cubrir
+    // ni a la tasa normal le gano en vivo (con casos de sobra): tampoco es una ventaja
+    sinVentaja = sinVentaja || sinVivo;
+    const verdict = sinVentaja || Math.abs(edge) < Math.max(3, margin) ? 'Casi moneda' : edge > 0 ? 'Sesgo alcista' : 'Sesgo bajista';
     return [{
       tf, horizonte: label(h * s.tfMin), velas: h, sube: rnd(up, 1), baja: rnd(100 - up, 1), base: rnd(baseAj, 1), base_cruda: rnd(b.up, 1),
       sube_crudo: rnd(o.up, 1), receta: fit.receta, factor: f,
       veredicto: verdict, sin_ventaja: sinVentaja, n: o.n, dias: s.days, hora: when, t_hasta: whenMs, margen: rnd(margin, 1), pocos_casos: o.n < 100,
-      ...rango,
+      ...rango, ...vivo,
       rango_k: rnd(k, 2), rango_cobertura: cal.cobertura === null ? null : rnd(cal.cobertura, 1), rango_casos: cal.casos, ...(close || NO_CLOSE),
     }, tg];
   }
@@ -1233,7 +1283,7 @@
   const ICT_HORIZONTE = 6;
   /** Order blocks, breakers, IFVG, barridas y Power of Three de esta temporalidad, con lo medido (igual que ict_filas en Python). */
   function ictFilas(tf, bars, tfMin) {
-    const [zs, st] = Ind.ict(bars, Ind.atrW(bars.map((b) => b[2]), bars.map((b) => b[3]), bars.map((b) => b[4])), tfMin, ICT_HORIZONTE);
+    const [zs, st] = Ind.ict(bars, Ind.atrDe(bars), tfMin, ICT_HORIZONTE);
     const plazo = label(ICT_HORIZONTE * tfMin);
     return zs.map((z) => {
       const [n, ok] = st[z.tipo] || [0, 0];
@@ -1243,7 +1293,7 @@
   }
   function patterns(tf, bars, pivots, e20, horizon, tfMin, partial) {
     const o = bars.map((b) => b[1]), h = bars.map((b) => b[2]), l = bars.map((b) => b[3]), c = bars.map((b) => b[4]);
-    const atr = Ind.atrW(h, l, c);
+    const atr = Ind.atrDe(bars);
     const i = bars.length - 1;
     const rows = [];
     for (const k of [i, i - 1]) {
@@ -1502,7 +1552,7 @@
       const base = [];
       for (let j = warmup; j < bars.length - 1 - Math.max(...horizons); j++) base.push(j);
       series[tf] = { bars, closes, base, tfMs, tfMin, days, closed: candles[tf], feats, combo: Apr.combos(feats), X, warmup,
-        last: bars.length - 1 - Math.max(...horizons, SCENARIO_STEPS), similar: new Map(), fit: new Map(), vol: new Map(), cal: new Map(), partial };
+        last: bars.length - 1 - Math.max(...horizons, SCENARIO_STEPS), similar: new Map(), fit: new Map(), vol: new Map(), cal: new Map(), mon: input.moneda || 'BTC', partial };
       const mainFit = tune(tf, series[tf], horizons[0]);
       const idxs = mainFit.idxs, keep = mainFit.keep;
       const i = bars.length - 1;
@@ -1646,7 +1696,11 @@
     }
 
     const closesByTf = {};
-    Object.entries(candles).forEach(([tf, cs]) => { closesByTf[tf] = new Map(cs.map((c) => [c[0] + TF_MS[tf], c[4]])); });
+    Object.entries(candles).forEach(([tf, cs]) => { const ms = TF_MS[tf]; closesByTf[tf] = { get(T) {
+      if (!cs.length) return undefined; const i = (T - ms - cs[0][0]) / ms;
+      if (Number.isInteger(i) && i >= 0 && i < cs.length && cs[i][0] + ms === T) return cs[i][4];
+      let a = 0, b = cs.length; while (a < b) { const m = (a + b) >> 1; if (cs[m][0] + ms < T) a = m + 1; else b = m; }
+      return a < cs.length && cs[a][0] + ms === T ? cs[a][4] : undefined; } }; });
     const score = logAndScore(log, entries, closesByTf);
     [...score.entries()].map(([key, v]) => { const [tf, h] = key.split('|'); return [tf, Number(h), v]; })
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]))
@@ -1703,7 +1757,7 @@
     return { rows, log };
   }
 
-  const Analisis = { ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);
