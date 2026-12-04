@@ -148,8 +148,12 @@
     };
     const todas = {}; Object.keys(P.analogos || {}).sort().forEach((m) => { todas[m] = anterioresDe(m); });
     const anteriores = todas[moneda] || [];
+    // filas completas (doy, caida %) de los años bajistas de cada moneda: el cliente calcula la chance de tocar la liquidacion
+    const bajistas = {}; Object.keys(P.analogos || {}).sort().forEach((m) => {
+      bajistas[m] = {}; Object.keys(P.analogos[m]).sort().forEach((y) => { if (fase(+y) === 'bajista') bajistas[m][y] = P.analogos[m][y]; });
+    });
     return { tabla: 'piso', moneda, dias: P.dias, precio: price, vol: rnd(vol * 100, 1), niveles, anteriores,
-      modelo: { grid: P.grid, z: P.z, zc: P.zc || null, zona: P.zona || null, own: P.own, vol: { ...P.vol, [moneda]: rnd(vol, 6) }, anteriores: todas } };
+      modelo: { grid: P.grid, z: P.z, zc: P.zc || null, zona: P.zona || null, own: P.own, vol: { ...P.vol, [moneda]: rnd(vol, 6) }, anteriores: todas, bajistas } };
   }
   /** Medidor de XRP o SOL (como termometro_alt de termometro.py): su barato o caro y el ciclo de BTC. */
   function termometroAlt(moneda, velasD, price, T, nowMs = Date.now()) {

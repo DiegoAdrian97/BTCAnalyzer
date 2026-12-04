@@ -5299,6 +5299,25 @@
     const x = Math.log(nivel / precio), pz = pisoCdf(x / PISO.vol[m], PISO.zc || PISO.z, PISO.grid), own = PISO.own[m];   // zc: zona del ciclo de hoy
     return own ? 0.5 * pz + 0.5 * pisoCdf(x, own, PISO.grid) : pz;
   }
+  /* Chance de tocar 'nivel' en los proximos 180 dias segun los años bajistas anteriores (2014, 2018, 2022) desde la fecha de hoy.
+     x = nivel/precio - 1 (en %). Por cada año bajista de PISO.bajistas[m] se toman las filas (cada 7 dias; [dia del año, caida % del
+     minimo de los 180 dias siguientes]) con |dia - dia de hoy (UTC)| <= 21; la fraccion de esas filas con caida <= x es el resultado
+     del año; la chance es el promedio entre años (cada año pesa igual). Devuelve {p, anios: [[año, fraccion, peor caida, mejor caida,
+     filas, filas que tocan]], peor} (peor = la caida mas grande de todas las filas cercanas). Sin años con filas: null (se usa pisoProb). */
+  function pisoProbBajista(m, precio, nivel, nowMs = Date.now()) {
+    const B = PISO && PISO.bajistas && PISO.bajistas[m];
+    if (!B || !(precio > 0) || !(nivel > 0)) return null;
+    const d = new Date(nowMs), doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+    const x = (nivel / precio - 1) * 100, anios = [];
+    Object.keys(B).sort().forEach((y) => {
+      const f = B[y].filter((e) => Math.abs(e[0] - doy) <= 21);
+      if (!f.length) return;
+      const c = f.map((e) => e[1]), n = c.filter((v) => v <= x).length;
+      anios.push([+y, n / f.length, Math.min(...c), Math.max(...c), f.length, n]);
+    });
+    if (!anios.length) return null;
+    return { p: anios.reduce((a, r) => a + r[1], 0) / anios.length, anios, peor: Math.min(...anios.map((r) => r[2])) };
+  }
   function pisoNivel(m, precio, conf) {          // precio que no se rompe en 6 meses con 'conf' % de confianza
     if (!PISO || !PISO.vol[m]) return null;
     let lo = precio * Math.exp(-6), hi = precio * Math.E;
@@ -5329,7 +5348,7 @@
         kv.append(c); } cell('Posición', `${f0(e.valor)} USDT`); cell('Apalancamiento real', `${f1(e.apalancamiento_real)}x`);
       cell('Liquidación', e.liquidacion ? `${fp(e.liquidacion)} (${f0(e.dist_liq)}% abajo)` : 'no se liquida', e.liquidacion && e.dist_liq < 15 ? 'ab-pos-bad' : '');
       box.append(kv);
-      const lr = e.liq_plan || e.liquidacion, pp = lr ? pisoProb(m, d.precio, lr) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);
+      const lr = e.liq_plan || e.liquidacion, pb = lr ? pisoProbBajista(m, d.precio, lr) : null, pp = lr ? (pb ? pb.p : pisoProb(m, d.precio, lr)) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);
       if (n95) {
         // visual: la chance de tocar la liquidacion (marca: 5%, el objetivo) y una regla de precios con la liquidacion, los
         // pisos al 90 y 95% y la peor caida de años bajistas; el texto completo queda en "Detalle"
@@ -5337,18 +5356,24 @@
         rg.style.setProperty('--rg-col', pp === null ? 'var(--color-ok)' : pp > 0.2 ? 'var(--color-bad)' : pp > 0.05 ? 'var(--color-warn)' : 'var(--color-ok)');
         const det = [];
         if (pp !== null) {
-          rg.append(vMedidor(pp * 100, 5, 'chance de tocar tu liquidación', e.liq_plan ? `contando las compras que faltan (liq. ${fp(e.liq_plan)})` : 'meta: 5% o menos', pp > 0.2 ? 'dn' : pp > 0.05 ? 'warn' : 'up'));
-          det.push(`Chance de tocar tu liquidación en los próximos 6 meses: ${pp < 0.01 ? 'menos de 1' : f0(pp * 100)}%${e.liq_plan ? ` (contando las compras que faltan, que se ejecutarían en la bajada: liquidación en ${fp(e.liq_plan)})` : ''}.`);
+          rg.append(vMedidor(pp * 100, 5, pb ? 'chance de tocar tu liquidación (años bajistas)' : 'chance de tocar tu liquidación', e.liq_plan ? `contando las compras que faltan (liq. ${fp(e.liq_plan)})` : 'meta: 5% o menos', pp > 0.2 ? 'dn' : pp > 0.05 ? 'warn' : 'up'));
+          const pct = pp < 0.01 ? 'menos de 1' : f0(pp * 100), cx = e.liq_plan ? ` (contando las compras que faltan, que se ejecutarían en la bajada: liquidación en ${fp(e.liq_plan)})` : '';
+          if (pb) {
+            const ys = pb.anios.map((r) => r[0]).join(', '), ap = (v) => f0(Math.abs(v));
+            det.push(`Chance de tocar tu liquidación en los próximos 6 meses según los años bajistas (${ys}) desde esta fecha: ${pct}%${cx}.`);
+            det.push(pb.anios.map((r) => `${r[0]}: ${r[5] === r[4] ? `se habría tocado (cayó entre ${ap(r[3])}% y ${ap(r[2])}%)` : r[5] ? `en ${r[5]} de ${r[4]} fechas cercanas (${ap(r[3])}% a ${ap(r[2])}%)` : `no (cayó hasta ${ap(r[2])}%)`}`).join(' · ') + '.');
+          } else det.push(`Chance de tocar tu liquidación en los próximos 6 meses (modelo de volatilidad, sin años bajistas para ${m}): ${pct}%${cx}.`);
         } else { rg.append(vFicha('✓ esta posición no se liquida', 'up')); det.push('Esta posición no se liquida.'); }
         if (PISO.zc && PISO.zona) det.push(`Ajustado al ciclo de hoy (BTC ${PISO.zona}): se usa cuánto cayó en 6 meses estando en esta zona, no el promedio de siempre.`);
-        det.push(`En 6 meses ${m} no baja de ${fp(n90)} con 90% de confianza, ni de ${fp(n95)} con 95%. Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(n95)}.`);
+        const pbp = pb || (PISO.bajistas && pisoProbBajista(m, d.precio, d.precio)), lv5 = pbp ? d.precio * (1 + pbp.peor / 100) * 0.98 : null;   // peor caida de las fechas cercanas de los años bajistas, con 2% de margen
+        det.push(`En 6 meses ${m} no baja de ${fp(n90)} con 90% de confianza (modelo), ni de ${fp(n95)} con 95% (modelo). Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(lv5 || n95)}${lv5 ? ' (peor caída de los años bajistas desde esta fecha, más 2% de margen)' : ''}.`);
         const bj = ((PISO.anteriores || {})[m] || []).filter((a) => a[1] === 'bajista');
         let lv = null;
         if (bj.length) {
           const peor = bj.reduce((a, b) => (b[2] < a[2] ? b : a)); lv = d.precio * (1 + peor[2] / 100);
           det.push(`En años bajistas anteriores, desde esta fecha cayó hasta ${bj.map((a) => `${f0(Math.abs(a[2]))}% (${a[0]})`).join(', ')}: con la peor, ${fp(lv)}, tu liquidación ${!lr || lr < lv ? 'aguantaría' : 'no aguantaría'}.`);
         }
-        const marcas = [[n90, '90%', 'piso'], [n95, '95%', 'piso'], ...(lv ? [[lv, 'peor año', 'peor']] : []), ...(lr ? [[lr, 'liquidación', 'liq']] : []), [d.precio, 'ahora', 'ahora']].filter((x) => x[0] > 0);
+        const marcas = [[n90, '90% modelo', 'piso'], [n95, '95% modelo', 'piso'], ...(lv ? [[lv, 'peor año', 'peor']] : []), ...(lr ? [[lr, 'liquidación', 'liq']] : []), [d.precio, 'ahora', 'ahora']].filter((x) => x[0] > 0);
         const lo = Math.min(...marcas.map((x) => x[0])) * 0.96, hi = d.precio * 1.02, esc = el('div', 'ab-pos-esc');
         esc.setAttribute('role', 'img'); esc.setAttribute('aria-label', marcas.map((x) => `${x[1]} ${fp(x[0])}`).join(', '));
         const zona = el('span', 'ab-pos-esc-z'); zona.style.left = `${((Math.min(n95, n90) - lo) / (hi - lo)) * 100}%`; zona.style.width = `${((d.precio - Math.min(n95, n90)) / (hi - lo)) * 100}%`; esc.append(zona);

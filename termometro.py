@@ -101,9 +101,11 @@ def piso(moneda, closes_d, price, T=None, now_ms=None):
         return out
     todas = {m: anteriores_de(m) for m in sorted(P.get("analogos") or {})}
     anteriores = todas.get(moneda, [])
+    # filas completas (doy, caida %) de los años bajistas de cada moneda: el cliente calcula la chance de tocar la liquidacion
+    bajistas = {m: {y: fila for y, fila in sorted(ys.items()) if fase(int(y)) == "bajista"} for m, ys in sorted((P.get("analogos") or {}).items())}
     return {"tabla": "piso", "moneda": moneda, "dias": P["dias"], "precio": price, "vol": round(vol * 100, 1), "niveles": niveles,
             "anteriores": anteriores,
-            "modelo": {"grid": P["grid"], "z": P["z"], "zc": P.get("zc"), "zona": P.get("zona"), "own": P["own"], "vol": {**P["vol"], moneda: round(vol, 6)}, "anteriores": todas}}
+            "modelo": {"grid": P["grid"], "z": P["z"], "zc": P.get("zc"), "zona": P.get("zona"), "own": P["own"], "vol": {**P["vol"], moneda: round(vol, 6)}, "anteriores": todas, "bajistas": bajistas}}
 
 
 def termometro_alt(moneda, velas_d, price, T=None, now_ms=None):
