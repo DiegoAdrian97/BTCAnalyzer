@@ -8181,10 +8181,12 @@
       if (r) document.getElementById('zoom-info').textContent = `${Math.max(1, Math.round(r.to - r.from))} velas`;
       if (!G.dibujando) botonPresente();               // mientras se redibuja, el rango pasa por estados intermedios
     });
+    // si el contenedor cambia de tamaño (o recién tiene ancho) y el usuario no tocó el gráfico, se vuelve a centrar
+    if ('ResizeObserver' in window) { let w0 = 0; new ResizeObserver((en) => { const w = Math.round(en[0].contentRect.width); if (!w || w === w0) return; w0 = w; if (G.centro && !G.dibujando) requestAnimationFrame(() => { if (G.centro && !G.dibujando) rangoCentrado(); }); }).observe(box); }
     // al arrastrar o hacer zoom con la mano, el autoescalado normal (no se pelea con el gesto)
     const sueltaCentro = () => { if (G.centro) { G.centro = false; try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch (e) { /* sin escala */ } } };
-    box.addEventListener('wheel', sueltaCentro, { passive: true });
-    box.addEventListener('pointermove', (e) => { if (e.buttons) sueltaCentro(); });
+    box.addEventListener('wheel', (e) => { if (e.isTrusted) sueltaCentro(); }, { passive: true });
+    box.addEventListener('pointermove', (e) => { if (e.buttons && e.isTrusted) sueltaCentro(); });
     axisTouch(box);
     dibInput(box);
     fibInput(box);
@@ -9212,7 +9214,7 @@
     // la vista (zoom y desplazamiento) se conserva entre analisis del mismo activo y temporalidad; al cambiar de activo
     // se vuelve a la vista por defecto con la escala de precios automatica (antes quedaba el rango del activo anterior:
     // de ZEC a BTC, el eje seguia en ~1.300)
-    const otroActivo = G.mon !== MON(), keep = G.tf === tf && !otroActivo && !!G.pronOn === !!d.pron ? ts.getVisibleLogicalRange() : null;   // si aparece o desaparece el pronostico, se acomoda el lugar de la derecha
+    const otroActivo = G.mon !== MON(), keep = G.tf === tf && !otroActivo && !G.centro && !!G.pronOn === !!d.pron ? ts.getVisibleLogicalRange() : null;   // mientras G.centro (el usuario no tocó el gráfico) se recentra en vez de conservar índices de otra serie;   // si aparece o desaparece el pronostico, se acomoda el lugar de la derecha
     G.pronOn = !!d.pron;
     if (G.tf !== tf || G.mon !== MON()) G.med = null;
     G.dibujando = true;
@@ -9312,6 +9314,7 @@
     }
     G.tf = tf; G.mon = MON();
     G.dibujando = false;
+    if (G.centro) requestAnimationFrame(() => requestAnimationFrame(() => { if (G.centro && !G.dibujando) rangoCentrado(); }));   // el primer dibujo puede ocurrir sin ancho: se reintenta con el layout hecho
     requestAnimationFrame(botonPresente);
     legend(null);
     G.under.update(); G.over.update();
