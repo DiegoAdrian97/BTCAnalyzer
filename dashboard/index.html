@@ -3134,7 +3134,13 @@
   const lineaGuardada = (() => { try { return localStorage.getItem(LINEA_K) === '1'; } catch (e) { return false; } })();
   const S = { linea: lineaGuardada, plazo: '1 hora', tf: '1h', scen: 'tipico', hz: null, nbars: 90, offset: 0, yzoom: 1, ypan: 0, geom: null, rows: null, sum: null,
     layers: { ema: false, bb: false, fvg: false, patrones: false, ondas: false, fib: false, liq: false, osc: false, plan: true, opc: false, flujo: false, vp: true, ict: false, libro: false, mvrv: false }, log: false, medir: false, iman: false };
-  const defBars = () => (window.innerWidth < 600 ? 50 : 90);  // en el telefono, menos para que se lean
+  // rango por defecto: la ultima vela real en el centro del ancho (a la derecha queda lugar para la proyeccion)
+  const rangoCentrado = () => {
+    if (!G.chart || !G.d) return;
+    const n = G.d.all.length, nb = Math.min(n + G.d.futN, defBars()), ult = n - 1;
+    G.chart.timeScale().setVisibleLogicalRange({ from: ult - nb / 2, to: ult + nb / 2 });
+  };
+  const defBars = () => (window.innerWidth < 600 ? 40 : 60);  // velas visibles por defecto: la ultima queda en el centro, a la derecha va la proyeccion
   S.nbars = defBars();
   // en el celu arranca con lo esencial (velas, medias, patrones y liquidaciones); el resto se prende en "Capas"
   if (window.innerWidth < 600) Object.assign(S.layers, { bb: false, fvg: false, ondas: false, osc: false });
@@ -3480,8 +3486,8 @@
   // botones de zoom: los gestos (arrastrar, pellizcar, estirar ejes, alto de paneles) los maneja el motor del grafico
   const defRange = () => {
     if (!G.chart || !G.d) return;
-    const total = G.d.all.length + G.d.futN, nb = Math.min(total, defBars());
-    G.chart.timeScale().setVisibleLogicalRange({ from: total - nb + vivoHueco(nb), to: total + 1 + vivoHueco(nb) });
+    rangoCentrado();
+    G.centro = true;
     G.chart.priceScale('right').applyOptions({ autoScale: true });
   };
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
@@ -8112,7 +8118,20 @@
     G.c = chart.addSeries(LW.CandlestickSeries, { priceFormat: { type: 'custom', formatter: (v) => fp(v), minMove: 0.0001 }, upColor: P.up, downColor: P.dn, borderVisible: false, wickUpColor: P.up, wickDownColor: P.dn,
       priceLineStyle: LW.LineStyle.Dotted, priceLineWidth: 1,
       // que la franja del pronostico (A-B) entre en la escala de precios
-      autoscaleInfoProvider: (orig) => { const r = orig(), pr = G.d && G.d.pron; return r && pr ? { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, pr.lo), maxValue: Math.max(r.priceRange.maxValue, pr.hi) } } : r; } });
+      autoscaleInfoProvider: (orig) => {
+        const r = orig(), pr = G.d && G.d.pron;
+        // vista por defecto: ultimo cierre en el centro vertical (rango simetrico de las velas visibles); al arrastrar o hacer zoom vuelve el autoescalado
+        if (r && G.centro && G.d && G.chart) {
+          const vr = G.chart.timeScale().getVisibleLogicalRange(), ult = G.d.all.length - 1, c = G.d.all[ult] && G.d.all[ult].c;
+          if (vr && c > 0 && vr.from <= ult && vr.to >= ult) {
+            let sem = 0;
+            for (let i = Math.max(0, Math.floor(vr.from)); i <= Math.min(ult, Math.ceil(vr.to)); i++) { const b = G.d.all[i]; sem = Math.max(sem, Math.abs(b.h - c), Math.abs(b.l - c)); }
+            if (pr) sem = Math.max(sem, Math.abs(pr.lo - c), Math.abs(pr.hi - c));
+            sem = sem * 1.06 || c * 0.002;
+            return { ...r, priceRange: { minValue: c - sem, maxValue: c + sem } };
+          }
+        }
+        return r && pr ? { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, pr.lo), maxValue: Math.max(r.priceRange.maxValue, pr.hi) } } : r; } });
     G.markers = LW.createSeriesMarkers(G.c, []);
     G.under = new Capa(drawUnder, 'bottom');
     // cuanto falta para que cierre la vela, debajo de la etiqueta del precio (como en TradingView)
@@ -8162,6 +8181,10 @@
       if (r) document.getElementById('zoom-info').textContent = `${Math.max(1, Math.round(r.to - r.from))} velas`;
       if (!G.dibujando) botonPresente();               // mientras se redibuja, el rango pasa por estados intermedios
     });
+    // al arrastrar o hacer zoom con la mano, el autoescalado normal (no se pelea con el gesto)
+    const sueltaCentro = () => { if (G.centro) { G.centro = false; try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch (e) { /* sin escala */ } } };
+    box.addEventListener('wheel', sueltaCentro, { passive: true });
+    box.addEventListener('pointermove', (e) => { if (e.buttons) sueltaCentro(); });
     axisTouch(box);
     dibInput(box);
     fibInput(box);
@@ -9282,8 +9305,8 @@
     ordenarEtiquetas();
     if (keep) ts.setVisibleLogicalRange(keep);
     else {
-      const total = all.length + futN, nb = Math.min(total, defBars());
-      ts.setVisibleLogicalRange({ from: total - nb + vivoHueco(nb), to: total + 1 + vivoHueco(nb) });
+      rangoCentrado();
+      G.centro = true;
       G.chart.priceScale('right').applyOptions({ autoScale: true });
       if (otroActivo) try { G.chart.panes().forEach((pn) => pn.priceScale('right').applyOptions({ autoScale: true })); } catch (e) { /* sin paneles extra */ }
     }
