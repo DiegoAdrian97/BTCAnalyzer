@@ -5299,17 +5299,18 @@
     const x = Math.log(nivel / precio), pz = pisoCdf(x / PISO.vol[m], PISO.zc || PISO.z, PISO.grid), own = PISO.own[m];   // zc: zona del ciclo de hoy
     return own ? 0.5 * pz + 0.5 * pisoCdf(x, own, PISO.grid) : pz;
   }
-  /* Chance de tocar 'nivel' en los proximos 180 dias segun los años bajistas anteriores (2014, 2018, 2022) desde la fecha de hoy.
+  /* Chance de tocar 'nivel' en los proximos 180 dias segun los años bajistas anteriores (solo 2018 y 2022, ANIOS_BAJISTAS; 2014 no) desde la fecha de hoy.
      x = nivel/precio - 1 (en %). Por cada año bajista de PISO.bajistas[m] se toman las filas (cada 7 dias; [dia del año, caida % del
      minimo de los 180 dias siguientes]) con |dia - dia de hoy (UTC)| <= 21; la fraccion de esas filas con caida <= x es el resultado
      del año; la chance es el promedio entre años (cada año pesa igual). Devuelve {p, anios: [[año, fraccion, peor caida, mejor caida,
      filas, filas que tocan]], peor} (peor = la caida mas grande de todas las filas cercanas). Sin años con filas: null (se usa pisoProb). */
+  const ANIOS_BAJISTAS = [2018, 2022];
   function pisoProbBajista(m, precio, nivel, nowMs = Date.now()) {
     const B = PISO && PISO.bajistas && PISO.bajistas[m];
     if (!B || !(precio > 0) || !(nivel > 0)) return null;
     const d = new Date(nowMs), doy = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1;
     const x = (nivel / precio - 1) * 100, anios = [];
-    Object.keys(B).sort().forEach((y) => {
+    Object.keys(B).sort().filter((y) => ANIOS_BAJISTAS.includes(+y)).forEach((y) => {
       const f = B[y].filter((e) => Math.abs(e[0] - doy) <= 21);
       if (!f.length) return;
       const c = f.map((e) => e[1]), n = c.filter((v) => v <= x).length;
@@ -5367,7 +5368,7 @@
         if (PISO.zc && PISO.zona) det.push(`Ajustado al ciclo de hoy (BTC ${PISO.zona}): se usa cuánto cayó en 6 meses estando en esta zona, no el promedio de siempre.`);
         const pbp = pb || (PISO.bajistas && pisoProbBajista(m, d.precio, d.precio)), lv5 = pbp ? d.precio * (1 + pbp.peor / 100) * 0.98 : null;   // peor caida de las fechas cercanas de los años bajistas, con 2% de margen
         det.push(`En 6 meses ${m} no baja de ${fp(n90)} con 90% de confianza (modelo), ni de ${fp(n95)} con 95% (modelo). Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(lv5 || n95)}${lv5 ? ' (peor caída de los años bajistas desde esta fecha, más 2% de margen)' : ''}.`);
-        const bj = ((PISO.anteriores || {})[m] || []).filter((a) => a[1] === 'bajista');
+        const bj = ((PISO.anteriores || {})[m] || []).filter((a) => a[1] === 'bajista' && ANIOS_BAJISTAS.includes(+a[0]));
         let lv = null;
         if (bj.length) {
           const peor = bj.reduce((a, b) => (b[2] < a[2] ? b : a)); lv = d.precio * (1 + peor[2] / 100);
