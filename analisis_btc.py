@@ -2160,7 +2160,9 @@ def central(rows, price, candles, now_ms):
         R = []
         # el RSI extremo ya no va aca: tiene su aviso ("posible reversion") con lo medido de cada temporalidad
         if eventos and eventos[0] - now_ms <= 24 * 3_600_000:
-            R.append(f"Dato fuerte de EE.UU. en {max(1, round((eventos[0] - now_ms) / 3_600_000))} h: el precio se mueve más")
+            _m = max(1, round((eventos[0] - now_ms) / 60000))
+            _cuando = f"{_m} min" if _m < 60 else (f"{_m // 60} h" if _m % 60 == 0 else f"{_m // 60} h {_m % 60} min")
+            R.append(f"Dato fuerte de EE.UU. en {_cuando}: el precio se mueve más")
         if fuerza == "alta":
             R.append("Se viene movimiento fuerte: revisá stops y tamaño")
         if (lado == "sube" and en_contra >= 0.6 * a_favor) or (lado == "baja" and a_favor >= 0.6 * en_contra):

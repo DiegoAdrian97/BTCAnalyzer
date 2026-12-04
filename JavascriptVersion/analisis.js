@@ -510,7 +510,11 @@
       const inv = p ? rows.find((e) => e.tabla === 'explicacion' && e.plazo === nombrePlazo && e.tipo === 'invalida') : null;
       // ----- riesgo -----
       const R = [], rsi = ind['RSI 14'];
-      if (eventos.length && eventos[0] - now <= 24 * 3600000) R.push(`Dato fuerte de EE.UU. en ${Math.max(1, roundEven((eventos[0] - now) / 3600000))} h: el precio se mueve más`);
+      if (eventos.length && eventos[0] - now <= 24 * 3600000) {
+        const m = Math.max(1, roundEven((eventos[0] - now) / 60000));
+        const cuando = m < 60 ? `${m} min` : (m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
+        R.push(`Dato fuerte de EE.UU. en ${cuando}: el precio se mueve más`);
+      }
       if (fuerza === 'alta') R.push('Se viene movimiento fuerte: revisá stops y tamaño');
       if ((lado === 'sube' && enContra >= 0.6 * aFavor) || (lado === 'baja' && aFavor >= 0.6 * enContra)) R.push('Hay señales en contra casi tan fuertes: dirección poco firme');
       // el titular sale de los puntos; si la probabilidad del mismo plazo (la que muestra la pagina) dice lo contrario, avisarlo
