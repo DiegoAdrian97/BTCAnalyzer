@@ -92,13 +92,16 @@ _DISCRETAS = {fuerte.NOMBRES.index(k): v for k, v in (
     ("finde", [0.0, 1.0]), ("evento_prox", [0.0, 1.0]), ("evento_ult", [0.0, 1.0]))}
 
 
+TOL = 1e-3
+
+
 def redondear(nodo, hojas=6, umbrales=7):
     """Achica el archivo: hojas a 6 cifras significativas y umbrales a 7. Un umbral de una señal discreta que quedaria
     al otro lado de alguno de sus valores posibles no se toca (redondearlo a ciegas movia la probabilidad hasta 6,8 pp)."""
     if not isinstance(nodo, list):
         return float(f"{nodo:.{hojas}g}")
     f, u = nodo[0], nodo[1]
-    r = float(f"{u:.{umbrales}g}")
+    r = u if umbrales is None else float(f"{u:.{umbrales}g}")  # umbrales=None: no se tocan
     if f in _DISCRETAS and any(min(u, r) - 1e-12 <= v <= max(u, r) + 1e-12 for v in _DISCRETAS[f]):
         r = u
     return [f, r, redondear(nodo[2], hojas, umbrales), redondear(nodo[3], hojas, umbrales)]
@@ -154,13 +157,15 @@ def main():
         crudo = exportar(g)
         p_crudo = np.array([fuerte.probabilidad({"arboles": crudo, "base": base}, x) for x in Xv])
         assert np.allclose(p_lgb, p_crudo, atol=1e-9), np.abs(p_lgb - p_crudo).max()
-        # 2) el redondeado (lo que se guarda) se desvia de LightGBM a lo sumo 1e-3 en probabilidad (0,1 punto)
-        arb = [redondear(a) for a in crudo]
-        M = {"arboles": arb, "base": base}
-        p_mio = np.array([fuerte.probabilidad(M, x) for x in Xv])
-        dif = np.abs(p_lgb - p_mio).max()
-        assert dif <= 1e-3, f"redondeo: diferencia maxima {dif:.6f} > 1e-3"
-        print(f"  {hz} h: diferencia maxima por el redondeo {dif:.6f} (tolerancia 0,001)")
+        # 2) se guarda la primera opcion cuya diferencia maxima contra LightGBM sea <= TOL (0,1 punto de probabilidad):
+        #    redondeo completo, solo hojas, sin redondear. El redondeo nunca rompe el reentrenamiento (el exacto ya se valido).
+        for nombre, kw in (("redondeo completo (hojas 6 + umbrales 7)", {}), ("solo hojas a 6 cifras", {"umbrales": None}), ("sin redondear", None)):
+            arb = crudo if kw is None else [redondear(a, **kw) for a in crudo]
+            M = {"arboles": arb, "base": base}
+            dif = np.abs(p_lgb - np.array([fuerte.probabilidad(M, x) for x in Xv])).max()
+            if dif <= TOL:
+                break
+        print(f"  {hz} h: {nombre}, diferencia maxima {dif:.6f} (tolerancia {TOL})")
         out[f"{hz}h"] = M
         print(f"{hz} h: {len(arb)} árboles, tasa base último año {M['base']}%")
     mon = sys.argv[sys.argv.index("--moneda") + 1] if "--moneda" in sys.argv else "BTC"
