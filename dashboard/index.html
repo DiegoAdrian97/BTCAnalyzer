@@ -5333,7 +5333,7 @@
     const monsP = BX.ok ? monedasPlan().filter((m) => (BX.posiciones || {})[m]) : monedasPlan();
     if (BX.ok && !monsP.length) body.append(el('p', 'ab-note', 'No tenés posiciones abiertas en BingX.'));
     monsP.forEach((m) => {
-      const d = CMP.datos[m], e = planEstado(m, d), box = el('div', 'ab-cmp'), h = el('div', 'ab-cmp-h');
+      const vv = BX.ok ? (BX.posiciones || {})[m] : null, d = CMP.datos[m] || (vv && vv.marca > 0 ? { precio: vv.marca, bajo: vv.marca, alto: vv.marca } : undefined), e = planEstado(m, d), box = el('div', 'ab-cmp'), h = el('div', 'ab-cmp-h');
       h.append(el('b', '', m), el('span', '', !d ? 'cargando precio…' : BX.ok ? `ahora ${fp(d.precio)} · ${e.total ? `${e.total} ${e.total === 1 ? 'orden pendiente' : 'órdenes pendientes'}` : 'sin órdenes pendientes'}` : `ahora ${fp(d.precio)} · ${e.hechas}/${e.total} compras del plan`));
       box.append(h);
       if (e.cantidad === undefined) { box.append(el('p', 'ab-note', d ? `Ninguna compra ejecutada todavía. Margen ya puesto: ${f0(e.margen)} USDT.` : '')); body.append(box); return; }
@@ -5349,8 +5349,8 @@
         kv.append(c); } cell('Posición', `${f0(e.valor)} USDT`); cell('Apalancamiento real', `${f1(e.apalancamiento_real)}x`);
       cell('Liquidación', e.liquidacion ? `${fp(e.liquidacion)} (${f0(e.dist_liq)}% abajo)` : 'no se liquida', e.liquidacion && e.dist_liq < 15 ? 'ab-pos-bad' : '');
       box.append(kv);
-      const lr = e.liq_plan || e.liquidacion, pb = lr ? pisoProbBajista(m, d.precio, lr) : null, pp = lr ? (pb ? pb.p : pisoProb(m, d.precio, lr)) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);
-      if (n95) {
+      const lr = e.liq_plan || e.liquidacion, pb = lr ? pisoProbBajista(m, d.precio, lr) : null, pp = lr ? (pb ? pb.p : pisoProb(m, d.precio, lr)) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);   // null sin modelo de volatilidad
+      if (n95 || pb) {      // sin modelo de volatilidad (p. ej. MSTR) alcanza con los años bajistas
         // visual: la chance de tocar la liquidacion (marca: 5%, el objetivo) y una regla de precios con la liquidacion, los
         // pisos al 90 y 95% y la peor caida de años bajistas; el texto completo queda en "Detalle"
         const rg = el('div', 'ab-pos-rg ab-pos-rgv');
@@ -5365,19 +5365,20 @@
             det.push(pb.anios.map((r) => `${r[0]}: ${r[5] === r[4] ? `se habría tocado (cayó entre ${ap(r[3])}% y ${ap(r[2])}%)` : r[5] ? `en ${r[5]} de ${r[4]} fechas cercanas (${ap(r[3])}% a ${ap(r[2])}%)` : `no (cayó hasta ${ap(r[2])}%)`}`).join(' · ') + '.');
           } else det.push(`Chance de tocar tu liquidación en los próximos 6 meses (modelo de volatilidad, sin años bajistas para ${m}): ${pct}%${cx}.`);
         } else { rg.append(vFicha('✓ esta posición no se liquida', 'up')); det.push('Esta posición no se liquida.'); }
-        if (PISO.zc && PISO.zona) det.push(`Ajustado al ciclo de hoy (BTC ${PISO.zona}): se usa cuánto cayó en 6 meses estando en esta zona, no el promedio de siempre.`);
+        if (n95 && PISO.zc && PISO.zona) det.push(`Ajustado al ciclo de hoy (BTC ${PISO.zona}): se usa cuánto cayó en 6 meses estando en esta zona, no el promedio de siempre.`);
         const pbp = pb || (PISO.bajistas && pisoProbBajista(m, d.precio, d.precio)), lv5 = pbp ? d.precio * (1 + pbp.peor / 100) * 0.98 : null;   // peor caida de las fechas cercanas de los años bajistas, con 2% de margen
-        det.push(`En 6 meses ${m} no baja de ${fp(n90)} con 90% de confianza (modelo), ni de ${fp(n95)} con 95% (modelo). Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(lv5 || n95)}${lv5 ? ' (peor caída de los años bajistas desde esta fecha, más 2% de margen)' : ''}.`);
+        if (n95 && n90) det.push(`En 6 meses ${m} no baja de ${fp(n90)} con 90% de confianza (modelo), ni de ${fp(n95)} con 95% (modelo). Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(lv5 || n95)}${lv5 ? ' (peor caída de los años bajistas desde esta fecha, más 2% de margen)' : ''}.`);
+        else if (lv5) det.push(`Para que el riesgo sea de 5% o menos, la liquidación tiene que quedar debajo de ${fp(lv5)} (peor caída de los años bajistas desde esta fecha, más 2% de margen).`);
         const bj = ((PISO.anteriores || {})[m] || []).filter((a) => a[1] === 'bajista' && ANIOS_BAJISTAS.includes(+a[0]));
         let lv = null;
         if (bj.length) {
           const peor = bj.reduce((a, b) => (b[2] < a[2] ? b : a)); lv = d.precio * (1 + peor[2] / 100);
           det.push(`En años bajistas anteriores, desde esta fecha cayó hasta ${bj.map((a) => `${f0(Math.abs(a[2]))}% (${a[0]})`).join(', ')}: con la peor, ${fp(lv)}, tu liquidación ${!lr || lr < lv ? 'aguantaría' : 'no aguantaría'}.`);
         }
-        const marcas = [[n90, '90% modelo', 'piso'], [n95, '95% modelo', 'piso'], ...(lv ? [[lv, 'peor año', 'peor']] : []), ...(lr ? [[lr, 'liquidación', 'liq']] : []), [d.precio, 'ahora', 'ahora']].filter((x) => x[0] > 0);
+        const marcas = [...(n90 && n95 ? [[n90, '90% modelo', 'piso'], [n95, '95% modelo', 'piso']] : []), ...(lv ? [[lv, 'peor año', 'peor']] : []), ...(lr ? [[lr, 'liquidación', 'liq']] : []), [d.precio, 'ahora', 'ahora']].filter((x) => x[0] > 0);
         const lo = Math.min(...marcas.map((x) => x[0])) * 0.96, hi = d.precio * 1.02, esc = el('div', 'ab-pos-esc');
         esc.setAttribute('role', 'img'); esc.setAttribute('aria-label', marcas.map((x) => `${x[1]} ${fp(x[0])}`).join(', '));
-        const zona = el('span', 'ab-pos-esc-z'); zona.style.left = `${((Math.min(n95, n90) - lo) / (hi - lo)) * 100}%`; zona.style.width = `${((d.precio - Math.min(n95, n90)) / (hi - lo)) * 100}%`; esc.append(zona);
+        if (n90 && n95) { const zona = el('span', 'ab-pos-esc-z'); zona.style.left = `${((Math.min(n95, n90) - lo) / (hi - lo)) * 100}%`; zona.style.width = `${((d.precio - Math.min(n95, n90)) / (hi - lo)) * 100}%`; esc.append(zona); }
         // etiquetas sin encimarse: arriba o abajo segun haya lugar (a menos de 24% de otra en la misma fila cambia de fila;
         // si no entra en ninguna, queda solo la marca y la cifra en el title). En los bordes se alinean hacia adentro
         const filas = [[], []];

@@ -146,6 +146,42 @@ def analogos(series):
     return out
 
 
+def yahoo_mstr():
+    """Cierres y minimos diarios de MSTR desde 2017-01-01 (Yahoo): [[dia UTC, minimo, cierre], ...] de dias habiles."""
+    import urllib.request
+    u = "https://query1.finance.yahoo.com/v8/finance/chart/MSTR?period1=1483228800&period2=1900000000&interval=1d"
+    d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read())["chart"]["result"][0]
+    q = d["indicators"]["quote"][0]
+    return [[int(t) // 86400, lo, c] for t, lo, c in zip(d["timestamp"], q["low"], q["close"]) if lo and c]
+
+
+def analogos_calendario(filas):
+    """Como analogos(), pero para una accion (no cotiza fines de semana): el horizonte son PISO_H dias CALENDARIO
+    (t <= t_i + 180) y, para cada fecha (cada 7 dias), se usa el ultimo dia habil en o antes de ella (a lo sumo 5 dias antes).
+    filas: [[dia UTC (dias desde 1970), minimo, cierre], ...] ordenadas. Devuelve {año: [[doy, caida % del minimo], ...]}."""
+    import datetime as dt
+    filas = sorted(filas)
+    dias = [f[0] for f in filas]; a = {}
+    if not filas:
+        return a
+    for y in range(dt.datetime.fromtimestamp(dias[0] * 86400, dt.timezone.utc).year, 2100):
+        base = int(dt.datetime(y, 1, 1, tzinfo=dt.timezone.utc).timestamp() // 86400)
+        fila = []
+        for doy in range(1, 367, 7):
+            f = base + doy - 1
+            i = bisect.bisect_right(dias, f) - 1
+            if i < 0 or f - dias[i] > 5 or dias[-1] < dias[i] + PISO_H:
+                continue
+            j = bisect.bisect_right(dias, dias[i] + PISO_H)
+            if j > i + 1:
+                fila.append([doy, round((min(x[1] for x in filas[i + 1:j]) / filas[i][2] - 1) * 100, 1)])
+        if fila:
+            a[str(y)] = fila
+        if base > dias[-1]:
+            break
+    return a
+
+
 def X_ciclo(años, avance):
     """Señales del ciclo: año del ciclo (alcista 1, 2, 3; el bajista es la base) y avance del año (0 a 1) en el
     bajista y en el 3er alcista."""
@@ -408,6 +444,12 @@ def main():
         json.dump(out, open("JavascriptVersion/termometro.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         out["piso"] = piso_modelo({"BTC": B, **{m: A[m] for m in ("SOL", "XRP", "ZEC") if len(A.get(m) or []) > 600}}, t, T)
         json.dump(out, open("JavascriptVersion/termometro.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        try:       # MSTR (accion, perp en BingX): solo analogos de años bajistas, sin modelo de volatilidad
+            out["piso"]["analogos"]["MSTR"] = analogos_calendario(yahoo_mstr())
+            json.dump(out, open("JavascriptVersion/termometro.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            print("piso: MSTR", {y: len(f) for y, f in out["piso"]["analogos"]["MSTR"].items()})
+        except Exception as e:
+            print(f"piso: sin MSTR ({type(e).__name__}: {e})")
         print("piso: vol de hoy", out["piso"]["vol"])
         for m, v in out["alts"].items():
             print(m, [(z["nombre"], z["sube_365"], z["mediana_365"], z["dias_365"]) for z in v["zonas"]])
