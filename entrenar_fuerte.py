@@ -147,12 +147,20 @@ def main():
             probar(t, X, y, ok, hz)
         good = ok & np.isfinite(X).all(axis=1)
         g = lgb.LGBMClassifier(**PARAMS).fit(X[good], y[good])
-        arb = [redondear(a) for a in exportar(g)]
-        M = {"arboles": arb, "base": round(float(y[good][-8760:].mean()) * 100, 1)}
-        # los arboles exportados (ya redondeados) dan lo mismo que LightGBM
-        p_lgb = g.predict_proba(X[good][-2000:])[:, 1]
-        p_mio = np.array([fuerte.probabilidad(M, x) for x in X[good][-2000:]])
-        assert np.allclose(p_lgb, p_mio, atol=1e-6), np.abs(p_lgb - p_mio).max()
+        base = round(float(y[good][-8760:].mean()) * 100, 1)
+        Xv = X[good][-2000:]
+        p_lgb = g.predict_proba(Xv)[:, 1]
+        # 1) el modelo SIN redondear (nuestra implementacion de los arboles) da lo mismo que LightGBM
+        crudo = exportar(g)
+        p_crudo = np.array([fuerte.probabilidad({"arboles": crudo, "base": base}, x) for x in Xv])
+        assert np.allclose(p_lgb, p_crudo, atol=1e-9), np.abs(p_lgb - p_crudo).max()
+        # 2) el redondeado (lo que se guarda) se desvia de LightGBM a lo sumo 1e-3 en probabilidad (0,1 punto)
+        arb = [redondear(a) for a in crudo]
+        M = {"arboles": arb, "base": base}
+        p_mio = np.array([fuerte.probabilidad(M, x) for x in Xv])
+        dif = np.abs(p_lgb - p_mio).max()
+        assert dif <= 1e-3, f"redondeo: diferencia maxima {dif:.6f} > 1e-3"
+        print(f"  {hz} h: diferencia maxima por el redondeo {dif:.6f} (tolerancia 0,001)")
         out[f"{hz}h"] = M
         print(f"{hz} h: {len(arb)} árboles, tasa base último año {M['base']}%")
     mon = sys.argv[sys.argv.index("--moneda") + 1] if "--moneda" in sys.argv else "BTC"
