@@ -5236,6 +5236,7 @@
   function planEstado(m, d) {
     const P = reglas(), mt = P.mantenimiento || {}, r = mt[m] !== undefined ? mt[m] : (mt.otras !== undefined ? mt.otras : 0.01);
     const cs = comprasDe(m), vivo = BX.ok ? (BX.posiciones || {})[m] : undefined;
+    const corto = !!(vivo && vivo.signo < 0);      // short de BingX: las reglas del plan (ganancias, piramidar, liquidacion del plan) son para long
     const lev = (vivo && vivo.apalancamiento) || P.apalancamiento || 5;      // margen de las ordenes que falten: el de BingX
     const base = BX.ok ? vivo : (P.posiciones || {})[m];
     const hechas = cs.filter((c) => cmpHecha(c, d) && (BX.ok || c.en_posicion || c.cargada));
@@ -5251,28 +5252,28 @@
     }
     const liqDe = (n, q, mg) => (q > 0 ? Math.max(0, (n - mg) / (q * (1 - r))) : null);
     const puesto = vivo ? margen - (vivo.margen - margenPuesto(vivo)) : margen;     // para las cuentas: lo puesto, no lo que queda
-    const out = { moneda: m, hechas: hechas.length, total: cs.length, precio: d ? d.precio : null, margen, margen_puesto: puesto, base: !!base, bingx: !!vivo };
+    const out = { moneda: m, hechas: hechas.length, total: cs.length, precio: d ? d.precio : null, margen, margen_puesto: puesto, base: !!base, bingx: !!vivo, corto };
     if (cantidad <= 0 || !d) return out;
-    const prom = nocional / cantidad, valor = cantidad * d.precio, liq = vivo && vivo.liquidacion ? vivo.liquidacion : liqDe(nocional, cantidad, puesto);
+    const prom = nocional / cantidad, valor = cantidad * d.precio, liq = vivo && vivo.liquidacion ? vivo.liquidacion : corto ? null : liqDe(nocional, cantidad, puesto);
     // Precio de equilibrio (como el de BingX): el que deja la posicion en cero contando comisiones y funding. Con BingX: el
     // suyo si lo da; si no, la entrada con lo ya realizado (comisiones pagadas y funding) y la comision de cerrar. Sin
     // BingX: la entrada mas la comision de abrir y la de cerrar (taker, 0,05% por defecto; "comision" en el plan)
     const fee = P.comision !== undefined ? P.comision : 0.0005;
     const eq = vivo && vivo.equilibrio ? vivo.equilibrio
-      : vivo && vivo.realizado !== undefined ? (nocional - vivo.realizado) / (cantidad * (1 - fee))
+      : vivo && vivo.realizado !== undefined ? (corto ? (nocional + vivo.realizado) / (cantidad * (1 + fee)) : (nocional - vivo.realizado) / (cantidad * (1 - fee)))
         : (prom * (1 + fee)) / (1 - fee);
     // resultado: con BingX, el suyo (precio de marca) movido en vivo como el total de arriba; sin BingX, al precio de ahora
     const pnl = vivo ? pnlMoneda(m) : valor - nocional;
     Object.assign(out, { promedio: prom, equilibrio: eq, cantidad, nocional, valor, pnl, pnl_pct: (pnl / puesto) * 100,
-      apalancamiento_real: valor / (puesto + pnl), liquidacion: liq, dist_liq: liq ? (1 - liq / d.precio) * 100 : null });
+      apalancamiento_real: valor / (puesto + pnl), liquidacion: liq, dist_liq: liq ? (corto ? liq / d.precio - 1 : 1 - liq / d.precio) * 100 : null });
     // si el precio baja hasta la liquidacion, antes se ejecutan las compras que faltan: la liquidacion de verdad es esta
     const pend = cs.filter((c) => !hechas.includes(c));
-    if (pend.length) out.liq_plan = liqDe(nocional + sum(pend, (c) => c.orden), cantidad + sum(pend, (c) => c.orden / c.precio), puesto + sum(pend, (c) => c.orden / lev));
+    if (!corto && pend.length) out.liq_plan = liqDe(nocional + sum(pend, (c) => c.orden), cantidad + sum(pend, (c) => c.orden / c.precio), puesto + sum(pend, (c) => c.orden / lev));
     const g = P.ganancias;
-    if (g) out.ganancias = Array.from({ length: g.niveles || 4 }, (_, i) => { const k = i + 1, px = eq * (1 + g.cada * k);    // sobre el equilibrio
+    if (!corto && g) out.ganancias = Array.from({ length: g.niveles || 4 }, (_, i) => { const k = i + 1, px = eq * (1 + g.cada * k);    // sobre el equilibrio
       return { k, precio: px, vender: cantidad * g.vender, usdt: cantidad * g.vender * px, alcanzado: d.alto !== undefined && d.alto >= px }; });
     const pz = P.piramidar;
-    if (pz) {
+    if (!corto && pz) {
       const lmax = pz.liq_max * (cs.length ? Math.min(...cs.map((c) => c.precio)) : prom), k = lmax * (1 - r);
       let a = d.precio > k ? (k * cantidad - nocional + puesto) / (1 - k / d.precio) : 0;
       a = Math.max(0, Math.min(a, lev * puesto - nocional));
@@ -5347,9 +5348,9 @@
         c.append(sm, el('b', '', `${f0(e.margen)} USDT`));
         if (Math.abs(e.margen_puesto - e.margen) >= 1) c.append(el('small', '', `queda · pusiste ${f0(e.margen_puesto)}`));
         kv.append(c); } cell('Posición', `${f0(e.valor)} USDT`); cell('Apalancamiento real', `${f1(e.apalancamiento_real)}x`);
-      cell('Liquidación', e.liquidacion ? `${fp(e.liquidacion)} (${f0(e.dist_liq)}% abajo)` : 'no se liquida', e.liquidacion && e.dist_liq < 15 ? 'ab-pos-bad' : '');
+      cell('Liquidación', e.liquidacion ? `${fp(e.liquidacion)} (${f0(e.dist_liq)}% ${e.corto ? 'arriba' : 'abajo'})` : 'no se liquida', e.liquidacion && e.dist_liq < 15 ? 'ab-pos-bad' : '');
       box.append(kv);
-      const lr = e.liq_plan || e.liquidacion, pb = lr ? pisoProbBajista(m, d.precio, lr) : null, pp = lr ? (pb ? pb.p : pisoProb(m, d.precio, lr)) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);   // null sin modelo de volatilidad
+      const lr = e.corto ? null : (e.liq_plan || e.liquidacion), pb = lr ? pisoProbBajista(m, d.precio, lr) : null, pp = lr ? (pb ? pb.p : pisoProb(m, d.precio, lr)) : null, n95 = pisoNivel(m, d.precio, 95), n90 = pisoNivel(m, d.precio, 90);   // null sin modelo de volatilidad
       if (n95 || pb) {      // sin modelo de volatilidad (p. ej. MSTR) alcanza con los años bajistas
         // visual: la chance de tocar la liquidacion (marca: 5%, el objetivo) y una regla de precios con la liquidacion, los
         // pisos al 90 y 95% y la peor caida de años bajistas; el texto completo queda en "Detalle"
@@ -5684,7 +5685,7 @@
           const e = planEstado(m, d);
           if (e.cantidad === undefined) return;
           cuando(`lq:${m}`, e.liquidacion && e.dist_liq < 10, () => nueva(`lq:${m}:${hoy}`, '⚠️', `${m}: liquidación a ${f1(e.dist_liq)}%`, `liquidación ${fp(e.liquidacion)}`,
-            [`Tu posición de ${m} se liquida en ~${fp(e.liquidacion)} y el precio está en ${fp(d.precio)} (tendría que caer ${f1(e.dist_liq)}%).`, 'Si querés alejarla, agregá margen (⊕) en BingX. La liquidación exacta la muestra BingX.'], 'posiciones'));
+            [`Tu posición de ${m} se liquida en ~${fp(e.liquidacion)} y el precio está en ${fp(d.precio)} (tendría que ${e.corto ? 'subir' : 'caer'} ${f1(e.dist_liq)}%).`, 'Si querés alejarla, agregá margen (⊕) en BingX. La liquidación exacta la muestra BingX.'], 'posiciones'));
           (e.ganancias || []).forEach((g) => cuando(`tp:${m}:${g.k}`, g.alcanzado, () => nueva(`tp:${m}:${g.k}`, '💰', `${m} llegó a tu toma de ganancias +${f0(g.k * reglas().ganancias.cada * 100)}%`,
             `${fp(g.precio)} · pasar ${ar.format(',.4f')(g.vender)} ${m}`, [`${m} llegó a ${fp(g.precio)}, +${f0(g.k * reglas().ganancias.cada * 100)}% sobre tu equilibrio.`, `Según tu plan: pasá ${ar.format(',.4f')(g.vender)} ${m} (~${f0(g.usdt)} USDT) a spot.`], 'posiciones')));
           if (e.piramidar) cuando(`pz:${m}`, e.piramidar.disponible && e.piramidar.sumar > 0, () => nueva(`pz:${m}:${hoy}`, '📈', `${m}: podés piramidar`, `sumar ~${f0(e.piramidar.sumar)} USDT de posición`,
