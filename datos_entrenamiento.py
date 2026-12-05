@@ -9,6 +9,8 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 
 
 def _zip(u):
+    # Un archivo que falla no puede quedar como hueco callado: el job falla y no se sube nada.
+    ultima = None
     for k in range(3):
         try:
             z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(u, timeout=60).read()))
@@ -17,10 +19,12 @@ def _zip(u):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return []
+            ultima = e
             time.sleep(5)
-        except Exception:
+        except Exception as e:
+            ultima = e
             time.sleep(5)
-    return []
+    raise RuntimeError(f"no pude bajar {u}: {ultima}")
 
 
 def velas(sym="BTCUSDT"):
