@@ -2,10 +2,10 @@
  * Service worker: la app abre sin conexion y mas rapido.
  * - La pagina: primero la red (asi siempre es la ultima version); si no responde en 3 s o no hay conexion, la guardada.
  * - Lo que tiene huella o version en el nombre (lib/, p-*.css/js, los .js con ?v=): del telefono, sin preguntar.
- * - Todo lo demas (exchanges, api/, version.txt, los .json): pasa directo, sin cache.
+ * - Todo lo demas (exchanges, api/, version.txt, los .json, manifest e iconos): pasa directo, sin cache.
  */
 const CACHE = 'analista-btc-2';   // cambio de nombre: borra lo guardado antes (por si quedo algo roto)
-const FIJO = /^\/(lib\/.+|p-[0-9a-f]+\.(css|js)|icono-\d+\.png|manifest\.json)$/;
+const FIJO = /^\/(lib\/.+|p-[0-9a-f]+\.(css|js))$/;
 const CON_VERSION = /^\/(app|worker|analisis|datos|indicadores|aprendizaje|fuerte)\.js$/;
 
 self.addEventListener('install', () => self.skipWaiting());
