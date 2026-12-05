@@ -16,9 +16,9 @@ import urllib.request
 from datetime import date, datetime, timezone
 
 # Decisiones de tasa (segundo dia de cada reunion), de federalreserve.gov/monetarypolicy/fomccalendars.htm.
-# 2027: fechas tentativas hasta que cada reunion confirma la siguiente. Hay que agregar las de 2028 a fin de 2027.
+# Calendario revisado por la Fed el 12/11/2026 (octubre 2027 sin decision). Agregar las de 2028 cuando se publiquen.
 REUNIONES = ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
-             "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-10-27", "2027-11-17"]
+             "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17", "2028-01-26"]
 LETRA = "FGHJKMNQUVXZ"                     # meses de los futuros: F = enero ... Z = diciembre
 PASO = 0.25
 

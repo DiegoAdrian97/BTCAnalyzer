@@ -24,9 +24,10 @@ const ESPERA_FONDO = 60000;                                         // los activ
 let previo = null, sinGuardar = null;     // lo que se uso en el ultimo analisis del activo a la vista; filas por guardar
 
 /** En los textos del analisis dice BTC: para otro activo se cambia el nombre. */
-function renombrar(rows, mon) {
+function renombrar(rows, mon, ext = new Set()) {
   if (mon === 'BTC') return rows;
   return rows.map((r) => {
+    if (ext.has(r)) return r;
     const o = {};
     for (const [k, v] of Object.entries(r)) o[k] = typeof v === 'string' ? v.replace(/\bBTC\b/g, mon) : v;
     return o;
@@ -93,7 +94,8 @@ function calcular(sym, input) {
   input.escenarios = false;          // la simulacion de futuro no se muestra (SIN_FUTURO en la pagina): no se arma
   const { rows, log } = Analisis.analizar(input);
   Datos.guardarLog(log, sym);
-  return renombrar(rows, mon);
+  const ext = new Set((input.externo && input.externo.rows) || []);
+  return renombrar(rows, mon, ext);
 }
 
 /** Lo que mira el analisis para saber si hace falta rehacerlo. Los datos del momento (contexto, libros, noticias...)

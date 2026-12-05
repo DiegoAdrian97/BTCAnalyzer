@@ -463,9 +463,9 @@ function miedoCodicia(data) {
 
 // ---------- Lo que espera el mercado de la Fed (como el FedWatch de CME). Igual que tasas_fed.py ----------
 // Futuros de Fed Funds a 30 dias (ZQ, CBOT) de TradingView + la tasa efectiva (EFFR) de la Fed de Nueva York.
-// Hay que agregar las reuniones de 2028 a fin de 2027.
+// Calendario revisado por la Fed el 12/11/2026 (octubre 2027 sin decision). Agregar las de 2028 cuando se publiquen.
 const REUNIONES = ['2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16', '2026-10-28', '2026-12-09',
-  '2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17'];
+  '2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17', '2028-01-26'];
 const LETRA = 'FGHJKMNQUVXZ', PASO = 0.25;
 const r3 = (x) => Math.floor(x * 1000 + 0.5) / 1000;      // igual que r3() de tasas_fed.py
 const r1 = (x) => Math.floor(x * 10 + 0.5) / 10;

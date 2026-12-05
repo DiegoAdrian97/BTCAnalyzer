@@ -21,6 +21,8 @@ jobs:
       - run: python pruebas/paridad.py
       - run: python pruebas/sesgo.py
       - run: node pruebas/widget_api.js   # /api/widget y el capital, con BingX simulado
+      - run: node pruebas/liquidaciones.js   # /api/liquidaciones con exchanges simulados (sin red)
+      - run: python pruebas/historial.py    # registro de cada hora, libro de ordenes y conclusion
       - run: python pruebas/triples.py    # triple techo / triple piso (Python = JS)
       - run: python pruebas/figuras_objetivos.py    # objetivos de las figuras en porcentaje, nunca negativos (Python = JS)
       - run: python pruebas/calendario.py    # calendario economico con el efecto de cada dato (Python = JS)
