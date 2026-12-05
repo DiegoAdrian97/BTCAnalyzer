@@ -530,8 +530,10 @@ def _tg(metodo, datos):
 def _a_json(k, v):
     if isinstance(v, set):
         return {"_set": [list(x) if isinstance(x, tuple) else x for x in v]}
+    if k == "registro":
+        return [[round(t), n, round(r, 3), round(u, 2)] for t, n, r, u in v[-40:]]
     if k == "pre":
-        return [[list(c), t] for c, t in v.items()]
+        return [[list(c), t] for c, t in v.items() if time.time() - t < 12 * 3600]
     return v
 
 
@@ -579,7 +581,12 @@ def _guardar_estado(ahora):
         if k in datos:
             datos[k]["_set"] = datos[k]["_set"][-60:]
     txt = ESTADO_TAG + json.dumps(datos, ensure_ascii=False, separators=(",", ":"), default=list)
-    if txt == _estado.get("estado_txt") or len(txt) > 4096:
+    if txt == _estado.get("estado_txt"):
+        return
+    if len(txt) > 4096:
+        if not _estado.get("aviso_largo"):
+            _estado["aviso_largo"] = True
+            print("(memoria del vigía: no entra en un mensaje de Telegram, no se guarda)", flush=True)
         return
     _estado["estado_t"] = ahora
     try:
