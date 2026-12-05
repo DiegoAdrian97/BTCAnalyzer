@@ -4,7 +4,9 @@ Cada 4 horas (GitHub Actions, .github/workflows/archivar.yml) guarda en la rama 
   archivo/opciones/<moneda>/<dia>.csv   t, vencimiento, strike, tipo, open interest, IV de marca, precio de marca, subyacente
                                         (toda la cadena de opciones de Deribit: de ahi salen skew, max pain, gamma)
   archivo/perp/<dia>.csv                t, exchange, moneda, precio, funding, open interest, volumen 24 h
-                                        (Hyperliquid, OKX y Bybit: funding y open interest por exchange)
+                                        (Hyperliquid y OKX: funding y open interest por exchange; unidades como vienen de cada API:
+                                        funding = tasa por periodo de cada exchange, Hyperliquid cada 1 h y OKX cada 8 h;
+                                        volumen_24h = USD en Hyperliquid, moneda base en OKX: multiplicar por precio)
 Cada fuente que falla se saltea (queda anotado en la salida). No usa claves: todo es publico.
 Uso: python archivar.py <carpeta de la rama archivo>
 """
@@ -71,11 +73,6 @@ def main(base):
             P.append(",".join([str(t), "okx", m, g(tk.get("last")), g(fr.get("fundingRate")), g(oi.get("oiUsd")), g(tk.get("volCcy24h"))]))
         except Exception as e:
             print(f"(okx {m}: {type(e).__name__}: {e})")
-        try:
-            x = pedir(f"https://api.bybit.com/v5/market/tickers?category=linear&symbol={m}USDT")["result"]["list"][0]
-            P.append(",".join([str(t), "bybit", m, g(x.get("lastPrice")), g(x.get("fundingRate")), g(x.get("openInterestValue")), g(x.get("turnover24h"))]))
-        except Exception as e:
-            print(f"(bybit {m}: {type(e).__name__}: {e})")
     agregar(f"{base}/archivo/perp/{dia}.csv", "t,exchange,moneda,precio,funding,oi_usd,volumen_24h", P)
     print(f"perp: {len(P)}")
 

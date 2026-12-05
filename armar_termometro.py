@@ -236,9 +236,9 @@ def ciclo(t, c, fng):
     return out
 
 
-def temperatura_historica(c, comps):
+def temperatura_historica(c, comps, M=None):
     """Temperatura de cada dia comparando solo con la historia que habia hasta ese dia; y la historia completa."""
-    M = metricas(c); hist = {k: [] for k in comps}; T = np.full(len(c), np.nan)
+    M = metricas(c) if M is None else M; hist = {k: [] for k in comps}; T = np.full(len(c), np.nan)
     for i in range(len(c)):
         p = []
         for k in comps:
@@ -375,20 +375,12 @@ def main():
         Mo, vivo = onchain(t, c, sys.argv[4])
         M.update(Mo); comps = COMP + ONCHAIN
     # temperatura de cada dia con la historia que habia hasta ese dia (sin mirar el futuro), para medir las zonas
-    hist = {k: [] for k in comps}; T = np.full(len(c), np.nan)
-    for i in range(len(c)):
-        p = []
-        for k in comps:
-            v = M[k][i]
-            if np.isfinite(v):
-                if len(hist[k]) >= 365: p.append(bisect.bisect_left(hist[k], v) / len(hist[k]) * 100)
-                bisect.insort(hist[k], v)
-        if len(p) == len(comps): T[i] = temperatura(p)
+    T, hist = temperatura_historica(c, comps, M)
     # medidor: mitad valuacion (1 - temperatura) y mitad ciclo; zonas medidas año por año desde 2019 sin mirar el futuro
     from sklearn.linear_model import LogisticRegression
     import datetime as dt
     años = np.array([dt.datetime.fromtimestamp(x / 1000, dt.timezone.utc).year for x in t])
-    fut365 = np.r_[c[365:] / c[:-365] - 1, np.full(365, np.nan)]; fut180 = np.r_[c[180:] / c[:-180] - 1, np.full(180, np.nan)]
+    fut365 = np.r_[c[365:] / c[:-365] - 1, np.full(365, np.nan)]
     Xc = X_ciclo(años, [avance_año(x) for x in t]); okc = t >= 1325376000000          # ciclo desde 2012
     Pc = np.full(len(c), np.nan)
     for Y in range(2019, int(años[-1]) + 1):
@@ -397,15 +389,7 @@ def main():
         if tr.sum() > 300 and te.any():
             Pc[te] = LogisticRegression(max_iter=4000).fit(Xc[tr], fut365[tr] > 0).predict_proba(Xc[te])[:, 1]
     S = PESO_VALUACION * (1 - T / 100) + (1 - PESO_VALUACION) * Pc
-    zonas_s = []
-    for lo, hi, nom in ZONAS_S:
-        z = {"desde": lo, "hasta": hi, "nombre": nom}
-        for hz, fut in ((180, fut180), (365, fut365)):
-            m = np.isfinite(S) & (S >= lo) & (S < hi) & np.isfinite(fut)
-            z[f"sube_{hz}"] = round(float(np.mean(fut[m] > 0)) * 100) if m.sum() >= 30 else None
-            z[f"mediana_{hz}"] = round(float(np.median(fut[m])) * 100) if m.sum() >= 30 else None
-            z[f"dias_{hz}"] = int(m.sum())
-        zonas_s.append(z)
+    zonas_s = zonas_medidor(S, c, t >= 1546300800000)
     medir_cortos(S, c, t)
     # lo mismo con el ciclo entrenado año por año desde 2015 (mas ciclos: 2015-18, 2019-22 y 2023-26)
     Pl = np.full(len(c), np.nan)
