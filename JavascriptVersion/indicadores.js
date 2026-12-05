@@ -131,13 +131,9 @@
     return out;
   }
 
-  function rolling(v, n, fn) {
-    return v.map((_, i) => (i < n - 1 ? null : fn(v.slice(i - n + 1, i + 1))));
-  }
   const maxOf = (a) => Math.max(...a);
   const minOf = (a) => Math.min(...a);
-  /** Maximo (o minimo) de las ultimas n velas en cada vela, en una pasada (cola monotona): da lo mismo que
-   *  rolling(v, n, maxOf) sin armar una ventana por vela. */
+  /** Maximo (o minimo) de las ultimas n velas en cada vela, en una pasada (cola monotona): da lo mismo que Math.max sobre cada ventana de n, sin armarla. */
   function ventanaExtremo(v, n, max) {
     const out = new Array(v.length).fill(null), q = new Int32Array(v.length); let a = 0, b = 0;
     for (let i = 0; i < v.length; i++) {
@@ -708,34 +704,6 @@
     for (let k = 0; k < nB; k++) {
       let lg = 0, sh = 0; for (let i = 0; i < T; i++) { lg += Lt[i][k]; sh += St[i][k]; }
       if (lg || sh) out.push({ precio: rnd(loE + (k + 0.5) * paso, 1), longs: rnd(lg / 1e6, 2), shorts: rnd(sh / 1e6, 2) });
-    }
-    return out;
-  }
-  function mapaLiquidaciones(priceByHour, oiHist, lsHist, afterExtremes, levWeights = null, band = 0.12, step = 0.0025) {
-    levWeights = levWeights || [[10, 0.3], [25, 0.3], [50, 0.25], [100, 0.15]];
-    const prices = [...priceByHour.values()];
-    const ref = prices[prices.length - 1];
-    const loEdge = ref * (1 - band), nBins = Math.trunc((2 * band) / step);
-    const longs = new Array(nBins).fill(0), shorts = new Array(nBins).fill(0);
-    for (let x = 1; x < oiHist.length; x++) {
-      const [, oi0] = oiHist[x - 1], [t1, oi1] = oiHist[x];
-      const nuevo = oi1 - oi0, entry = priceByHour.get(t1);
-      if (nuevo <= 0 || entry === undefined) continue;
-      const r = lsHist.has(t1) ? lsHist.get(t1) : 1;
-      const shareLong = r / (1 + r);
-      const [low, high] = afterExtremes(t1);
-      levWeights.forEach(([lev, w]) => {
-        [['long', nuevo * shareLong * w, entry * (1 - 1 / lev + 0.004)], ['short', nuevo * (1 - shareLong) * w, entry * (1 + 1 / lev - 0.004)]]
-          .forEach(([side, size, liq]) => {
-            if ((side === 'long' && low <= liq) || (side === 'short' && high >= liq)) return;   // ya ocurrio
-            const k = Math.trunc((liq - loEdge) / (ref * step));
-            if (k >= 0 && k < nBins) (side === 'long' ? longs : shorts)[k] += size;
-          });
-      });
-    }
-    const out = [];
-    for (let k = 0; k < nBins; k++) {
-      if (longs[k] || shorts[k]) out.push({ precio: rnd(loEdge + (k + 0.5) * ref * step, 1), longs: rnd(longs[k] / 1e6, 2), shorts: rnd(shorts[k] / 1e6, 2) });
     }
     return out;
   }
@@ -1363,7 +1331,7 @@
   const Ind = {
     ar, rnd, roundEven, sma, ema, rma, wma, hma, vwma, rsi, stoch, stochRsi, cci, williamsR, momentum, macd,
     awesome, bullBearPower, ultimate, dmi, atrW, atrDe, mfi, cmf, obv, bollinger, keltner, psar, supertrend, ichimoku,
-    vwapSession, calificar, ratingTxt, divergencia, fvg, zigzag, elliott, mapaLiquidaciones, liqPerfil, liqEscala, LIQ_NIVELES, LIQ_MANT, patronesVelas,
+    vwapSession, calificar, ratingTxt, divergencia, fvg, zigzag, elliott, liqPerfil, liqEscala, LIQ_NIVELES, LIQ_MANT, patronesVelas,
     estadisticaVelas, patronGrafico, figuraLineas, wyckoff, divergencias, pivotes, perfilVolumen, ict, ictDescripcion, ICT_NOMBRE, flujoSenales, huecoCme,
   };
   root.Ind = Ind;

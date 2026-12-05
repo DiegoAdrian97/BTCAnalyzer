@@ -395,6 +395,7 @@ def juntar(listas, maximo=30):
 INGLES = set("the of to and in for on with as after is are says over from by at its will amid into than about could would has have this what why how approves approved hacked hack falls fell rises rose surges surged drops dropped plunges jumps hits record inflows outflows breaks slips soars tumbles rally rallies crash crashes sees amid week weeks year high low".split())
 ESPANOL = set("el la los las de del y en por para con que se un una sus es son tras sobre como pero".split())
 _TRAD = {}
+_TRAD_MAX = 2000  # cache de traducciones; se vacia al pasar _TRAD_MAX (proceso --vivo de larga vida), igual que contexto.js
 
 
 def _palabras(titulo):
@@ -453,6 +454,7 @@ def traducir(rows, feed_ingles=False):
     """Pasa al español los titulares en ingles (guarda el original). feed_ingles: el feed es en ingles, asi que se
     traduce todo lo que no este claramente en español. Lo que no se pudo traducir no se muestra (las noticias van
     siempre en español), salvo el hackeo de un exchange: se avisa igual, con el nombre del exchange. Igual en JS."""
+    if len(_TRAD) > _TRAD_MAX: _TRAD.clear()
     hay = (lambda t: not en_espanol(t)) if feed_ingles else en_ingles
     pend = list(dict.fromkeys(r["titulo"] for r in rows if hay(r["titulo"]) and r["titulo"] not in _TRAD))
     for base in TRADUCTORES:

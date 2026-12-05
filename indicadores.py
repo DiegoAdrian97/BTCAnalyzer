@@ -732,36 +732,6 @@ def liq_perfil(velas, ois, lss, ms, vida_ms, ref, band=0.12, step=0.0025, nivele
     return out
 
 
-def mapa_liquidaciones(price_by_hour, oi_hist, ls_hist, after_extremes, lev_weights=None, band=0.12, step=0.0025):
-    """Estimacion de donde quedan liquidaciones pendientes (mismo enfoque que los heatmaps publicos).
-
-    price_by_hour: {ts: precio}; oi_hist: [(ts, oi_usd)]; ls_hist: {ts: ratio long/short de cuentas};
-    after_extremes(ts) -> (minimo, maximo) del precio despues de ts, para descartar lo ya liquidado.
-    """
-    lev_weights = lev_weights or {10: 0.3, 25: 0.3, 50: 0.25, 100: 0.15}
-    ref = list(price_by_hour.values())[-1]
-    lo_edge, n_bins = ref * (1 - band), int(2 * band / step)
-    longs, shorts = [0.0] * n_bins, [0.0] * n_bins
-    for (t0, oi0), (t1, oi1) in zip(oi_hist, oi_hist[1:]):
-        new = oi1 - oi0
-        entry = price_by_hour.get(t1)
-        if new <= 0 or entry is None:
-            continue
-        r = ls_hist.get(t1, 1.0)
-        share_long = r / (1 + r)
-        low, high = after_extremes(t1)
-        for lev, w in lev_weights.items():
-            for side, size, liq in (("long", new * share_long * w, entry * (1 - 1 / lev + 0.004)),
-                                    ("short", new * (1 - share_long) * w, entry * (1 + 1 / lev - 0.004))):
-                if (side == "long" and low <= liq) or (side == "short" and high >= liq):
-                    continue  # el precio ya paso por ahi: esa liquidacion ocurrio
-                k = int((liq - lo_edge) / (ref * step))
-                if 0 <= k < n_bins:
-                    (longs if side == "long" else shorts)[k] += size
-    return [{"precio": round(lo_edge + (k + 0.5) * ref * step, 1), "longs": round(longs[k] / 1e6, 2),
-             "shorts": round(shorts[k] / 1e6, 2)} for k in range(n_bins) if longs[k] or shorts[k]]
-
-
 def patrones_velas(o, h, l, c, atr_, trend, i):
     """Patrones de velas japonesas que terminan en la vela i, del mas fuerte al mas debil: [(nombre, sesgo)]."""
     if i < 3 or atr_[i] is None:
