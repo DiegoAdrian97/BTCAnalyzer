@@ -1,0 +1,4 @@
+t,h,precio,sube,min,max,mediana,obj_arriba,obj_abajo,toca_arriba,toca_abajo,primero_arriba,fuerte,prob_fuerte,prob_normal,umbral_fuerte,toca_arriba_sin_vivo,toca_abajo_sin_vivo,primero_sin_vivo
+1796688000000,3,46396.7,50,44212.1,48739.8,46506.2,47400,45400,55.9,52.2,50,alta,26.1,12.4,1.52,55.9,52.2,50
+1796688000000,7,46396.7,50,45353.9,49382.9,46260.8,47400,45400,78,73.2,50,alta,26.1,12.4,1.52,78,73.2,50
+1796688000000,30,46396.7,50,41193.2,49798.3,46528.1,51400,41400,31.3,41,50,alta,26.1,12.4,1.52,31.3,41,50
