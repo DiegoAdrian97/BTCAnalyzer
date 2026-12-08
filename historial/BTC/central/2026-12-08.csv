@@ -104,3 +104,10 @@ t,plazo,precio,direccion,puntos,a_favor,en_contra,fuerza,senales,t_real
 1796738400000,15 min,47617,neutral,0,0,0,alta,,1796738419659
 1796738400000,4 horas,47617,neutral,-1,0,1,media,indicadores:-1,1796738419659
 1796738400000,5 min,47617,neutral,0,0,0,media,indicadores:1,1796738419659
+1796742000000,1 día,46698,neutral,0,1,1,baja,fed_esperada:-1;liquidaciones:1,1796742021766
+1796742000000,1 hora,46698,neutral,1,1,0,alta,bollinger:0.5;indicadores:1;liquidaciones:1;rsi:0.5,1796742021766
+1796742000000,1 mes,46698,neutral,1,1,0,baja,estado_ciclo:1,1796742021766
+1796742000000,1 semana,46698,neutral,0.5,1.5,1,baja,estado_ciclo:0.5;fed_esperada:-1;rsi:1,1796742021766
+1796742000000,15 min,46698,neutral,1,1,0,alta,bollinger:1;indicadores:1,1796742021766
+1796742000000,4 horas,46698,neutral,2,2,0,media,indicadores:1;liquidaciones:1,1796742021766
+1796742000000,5 min,46698,neutral,1,1,0,alta,bollinger:1;indicadores:1,1796742021766
