@@ -1,5 +1,5 @@
 {
- "actualizado": 1796943008876,
+ "actualizado": 1797001899661,
  "desde": 1794769200000,
  "hasta": 1796796000000,
  "plazos": [
@@ -73,7 +73,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 353
+   "laterales": 370
   }
  ],
  "senales": [
@@ -361,9 +361,9 @@
    "plazo": "1 semana",
    "clave": "rsi",
    "nombre": "RSI extremo: posible reversión (15 min y 1 h)",
-   "n": 301,
+   "n": 318,
    "n_ef": 2,
-   "acierto": 20.6,
+   "acierto": 19.5,
    "esperado": 54.5,
    "estado": "pocos"
   },
@@ -371,7 +371,7 @@
    "plazo": "1 semana",
    "clave": "estado_ciclo",
    "nombre": "Estado del ciclo (1 semana débil, 1 mes)",
-   "n": 164,
+   "n": 181,
    "n_ef": 1,
    "acierto": 0.0,
    "esperado": 50,
@@ -381,7 +381,7 @@
    "plazo": "1 semana",
    "clave": "fed_esperada",
    "nombre": "fed_esperada",
-   "n": 1,
+   "n": 14,
    "n_ef": 0,
    "acierto": 100.0,
    "esperado": 50,
@@ -805,22 +805,22 @@
    "tf": "1d",
    "h": 3,
    "horizonte": "3 días",
-   "n": 24,
-   "n_ef": 8.0,
+   "n": 25,
+   "n_ef": 8.3,
    "brier": 0.25,
    "ventaja_50": 0.0,
-   "ventaja_normal": -40.6,
-   "n_normal": 24,
-   "n_ef_normal": 8.0,
+   "ventaja_normal": -26.46,
+   "n_normal": 25,
+   "n_ef_normal": 8.3,
    "clima_dias": 26.2,
    "logloss": 0.6931,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 24,
+     "n": 25,
      "prob": 50.0,
-     "real": 20.8
+     "real": 24.0
     }
    ],
    "pocos": true
@@ -829,22 +829,22 @@
    "tf": "1d",
    "h": 7,
    "horizonte": "7 días",
-   "n": 20,
-   "n_ef": 2.9,
+   "n": 21,
+   "n_ef": 3.0,
    "brier": 0.2501,
    "ventaja_50": -0.04,
-   "ventaja_normal": -148.8,
-   "n_normal": 20,
-   "n_ef_normal": 2.9,
+   "ventaja_normal": -161.01,
+   "n_normal": 21,
+   "n_ef_normal": 3.0,
    "clima_dias": 26.2,
    "logloss": 0.6933,
    "calibracion": [
     {
      "desde": 40,
      "hasta": 60,
-     "n": 20,
+     "n": 21,
      "prob": 50.0,
-     "real": 10.0
+     "real": 9.5
     }
    ],
    "pocos": true
@@ -1004,26 +1004,26 @@
    "tf": "1d",
    "h": 3,
    "horizonte": "3 días",
-   "n": 24,
-   "n_ef": 8.0,
-   "cobertura": 50.0,
-   "ancho": 9.74,
-   "winkler": 54.914,
+   "n": 25,
+   "n_ef": 8.3,
+   "cobertura": 52.0,
+   "ancho": 9.741,
+   "winkler": 53.108,
    "factor_80": 2.779,
-   "cobertura_factor": 83.3,
+   "cobertura_factor": 84.0,
    "pocos": true
   },
   {
    "tf": "1d",
    "h": 7,
    "horizonte": "7 días",
-   "n": 20,
-   "n_ef": 2.9,
-   "cobertura": 40.0,
-   "ancho": 14.151,
-   "winkler": 80.764,
-   "factor_80": 3.292,
-   "cobertura_factor": 85.0,
+   "n": 21,
+   "n_ef": 3.0,
+   "cobertura": 38.1,
+   "ancho": 14.158,
+   "winkler": 83.558,
+   "factor_80": 2.788,
+   "cobertura_factor": 81.0,
    "pocos": true
   }
  ],
@@ -2388,22 +2388,22 @@
    "tf": "1d",
    "h": 3,
    "horizonte": "3 días",
-   "n": 24,
-   "n_ef": 8.0,
+   "n": 25,
+   "n_ef": 8.3,
    "arriba": {
-    "n": 24,
-    "prob": 66.9,
-    "real": 54.2,
-    "brier": 0.2809,
-    "brier_const": 0.2483,
-    "ventaja": -13.16,
-    "acierto": 54.2,
+    "n": 25,
+    "prob": 66.5,
+    "real": 56.0,
+    "brier": 0.2775,
+    "brier_const": 0.2464,
+    "ventaja": -12.61,
+    "acierto": 56.0,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 2,
-      "prob": 55.0,
+      "n": 3,
+      "prob": 55.3,
       "real": 100.0
      },
      {
@@ -2416,20 +2416,20 @@
     ]
    },
    "abajo": {
-    "n": 24,
-    "prob": 62.6,
-    "real": 87.5,
-    "brier": 0.1624,
-    "brier_const": 0.1094,
-    "ventaja": -48.49,
-    "acierto": 91.7,
+    "n": 25,
+    "prob": 62.2,
+    "real": 84.0,
+    "brier": 0.1668,
+    "brier_const": 0.1344,
+    "ventaja": -24.12,
+    "acierto": 88.0,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 3,
-      "prob": 53.0,
-      "real": 66.7
+      "n": 4,
+      "prob": 52.8,
+      "real": 50.0
      },
      {
       "desde": 60,
@@ -2441,20 +2441,20 @@
     ]
    },
    "primero": {
-    "n": 24,
+    "n": 25,
     "prob": 50.0,
-    "real": 37.5,
+    "real": 40.0,
     "brier": 0.25,
-    "brier_const": 0.2344,
-    "ventaja": -6.67,
-    "acierto": 37.5,
+    "brier_const": 0.24,
+    "ventaja": -4.17,
+    "acierto": 40.0,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 24,
+      "n": 25,
       "prob": 50.0,
-      "real": 37.5
+      "real": 40.0
      }
     ]
    },
@@ -2464,59 +2464,59 @@
    "tf": "1d",
    "h": 7,
    "horizonte": "7 días",
-   "n": 20,
-   "n_ef": 2.9,
+   "n": 21,
+   "n_ef": 3.0,
    "arriba": {
-    "n": 20,
+    "n": 21,
     "prob": 51.1,
-    "real": 20.0,
-    "brier": 0.2564,
-    "brier_const": 0.16,
-    "ventaja": -60.23,
-    "acierto": 30.0,
+    "real": 19.0,
+    "brier": 0.2571,
+    "brier_const": 0.1542,
+    "ventaja": -66.72,
+    "acierto": 28.6,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 20,
+      "n": 21,
       "prob": 51.1,
-      "real": 20.0
+      "real": 19.0
      }
     ]
    },
    "abajo": {
-    "n": 20,
-    "prob": 51.6,
-    "real": 90.0,
-    "brier": 0.2331,
-    "brier_const": 0.09,
-    "ventaja": -158.97,
-    "acierto": 65.0,
+    "n": 21,
+    "prob": 51.8,
+    "real": 90.5,
+    "brier": 0.2319,
+    "brier_const": 0.0862,
+    "ventaja": -169.15,
+    "acierto": 66.7,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 20,
-      "prob": 51.6,
-      "real": 90.0
+      "n": 21,
+      "prob": 51.8,
+      "real": 90.5
      }
     ]
    },
    "primero": {
-    "n": 20,
+    "n": 21,
     "prob": 50.1,
-    "real": 15.0,
+    "real": 14.3,
     "brier": 0.2493,
-    "brier_const": 0.1275,
-    "ventaja": -95.5,
-    "acierto": 15.0,
+    "brier_const": 0.1224,
+    "ventaja": -103.59,
+    "acierto": 14.3,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 20,
+      "n": 21,
       "prob": 50.1,
-      "real": 15.0
+      "real": 14.3
      }
     ]
    },
