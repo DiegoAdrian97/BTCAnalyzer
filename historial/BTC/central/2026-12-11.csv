@@ -6,3 +6,10 @@ t,plazo,precio,direccion,puntos,a_favor,en_contra,fuerza,senales,t_real
 1797019200000,15 min,46601,neutral,0,0,0,baja,indicadores:1,1797019645563
 1797019200000,4 horas,46601,neutral,2,2,0,baja,indicadores:1;liquidaciones:1,1797019645563
 1797019200000,5 min,46601,neutral,0,0,0,baja,indicadores:1,1797019645563
+1797022800000,1 día,46502.5,neutral,1,1,0,baja,liquidaciones:1,1797022805163
+1797022800000,1 hora,46502.5,neutral,1,1,0,baja,indicadores:1;liquidaciones:1;oi:1,1797022805163
+1797022800000,1 mes,46502.5,neutral,1,1,0,baja,estado_ciclo:1,1797022805163
+1797022800000,1 semana,46502.5,neutral,1.5,1.5,0,baja,estado_ciclo:0.5;rsi:1,1797022805163
+1797022800000,15 min,46502.5,neutral,0,0,0,baja,indicadores:1,1797022805163
+1797022800000,4 horas,46502.5,neutral,2,2,0,baja,indicadores:1;liquidaciones:1,1797022805163
+1797022800000,5 min,46502.5,neutral,0,0,0,baja,indicadores:1,1797022805163
