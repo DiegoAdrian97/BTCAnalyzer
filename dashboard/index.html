@@ -1997,7 +1997,9 @@
   .ab-hoja .ab-tm-tab b { font-size: 1.05rem; font-weight: 700; }
   .ab-hoja .ab-tm-tab #tm-zona { font-weight: 500; }
   html:not(.ab-simple) .ab-rs-ciclo, html.ab-simple #rs-riesgo { display: none !important; }
-  html.ab-simple .ab-hoja > .ab-tm-tab, html.ab-simple #orden-btn, html.ab-simple #grafico:not(.ab-fs) > #ex-box { display: none !important; }
+  html.ab-simple .ab-hoja > .ab-tm-tab, html.ab-simple #orden-btn { display: none !important; }
+  html.ab-simple:not(.ab-capas-extra) #grafico:not(.ab-fs) > #ex-box { display: none !important; }
+  @media (max-width: 999.98px) { #ex-box > summary { scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 84px); } }
 
   :root { --ab-css: 1; }   /* marca: la pagina comprueba con esto que el estilo cargo */
   /* ===== análisis completo, versión visual: cada bloque son fichas, barras y chips; el texto largo va en el tooltip (title) ===== */
@@ -3144,6 +3146,7 @@
   S.nbars = defBars();
   // en el celu arranca con lo esencial (velas, medias, patrones y liquidaciones); el resto se prende en "Capas"
   if (window.innerWidth < 600) Object.assign(S.layers, { bb: false, fvg: false, ondas: false, osc: false });
+  const CAPAS_INI = { ...S.layers };   // capas por defecto (antes de restaurar las guardadas): lo que no esta aca cuenta como "extra"
   const TF_MIN = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080, '1M': 43200 };
   const dur = (min) => (min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`);
   const M = (v) => `US$ ${f1(v)} M`;
@@ -3182,7 +3185,16 @@
     const planChip = document.querySelector('#layers [data-layer="plan"]');
     const all = Object.keys(S.layers).filter((k) => k !== 'plan' || (planChip && !planChip.hidden));
     document.getElementById('capas-n').textContent = `${all.filter((k) => S.layers[k]).length}/${all.length}`;
+    // capas prendidas que no estaban por defecto: en la vista simple muestran "Que estas viendo"
+    document.documentElement.classList.toggle('ab-capas-extra', Object.keys(S.layers).some((k) => S.layers[k] && !CAPAS_INI[k]));
+    cerrarExOculto();
   };
+  // si el recuadro quedo oculto por CSS (vista simple sin capas extra, fuera de pantalla completa) no puede quedar abierto:
+  // el toggle limpia ab-ex-largo y el grafico conserva su sticky
+  function cerrarExOculto() {
+    const h = document.documentElement, ex = document.getElementById('ex-box');
+    if (ex.open && !S.fs && h.classList.contains('ab-simple') && !h.classList.contains('ab-capas-extra')) ex.open = false;
+  }
   syncLayers();
   // capas y zoom (en el celu se abren con "Capas") y ayuda de gestos
   const capasBtn = document.getElementById('capas-btn'), capas = document.getElementById('capas');
@@ -3201,6 +3213,16 @@
   document.getElementById('layers').addEventListener('click', (e) => {
     const b = e.target.closest('[data-layer]'); if (!b) return;
     const k = b.dataset.layer; S.layers[k] = !S.layers[k]; syncLayers(); draw();
+    // al prender una capa se abre la explicacion (el toggle de ex-box ajusta el layout); no en pantalla completa
+    const h = document.documentElement;
+    if (S.layers[k] && !S.fs && (!h.classList.contains('ab-simple') || h.classList.contains('ab-capas-extra'))) {
+      const ex = document.getElementById('ex-box'); if (!ex.open) ex.open = true;
+      // en el celu el recuadro se abre abajo del todo: se lleva a la vista, por encima de la barra de pestañas
+      requestAnimationFrame(() => requestAnimationFrame(() => {   // dos cuadros: el toggle de ex-box ya reacomodo el layout
+        const sm = ex.querySelector('summary'); if (!sm || sm.getBoundingClientRect().bottom <= window.innerHeight - (innerWidth < 1000 ? 84 : 0)) return;
+        sm.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }));
+    }
   });
   document.getElementById('replay').addEventListener('click', () => { ghostK += 1; draw(); });
   function setPlazo(name) { S.offset = 0; setTf(S.tf === '30m' && name === '1 hora' ? '30m' : PLAZO_VIEW[name] || S.tf); }
@@ -4396,6 +4418,7 @@
   const VISTA_BTN = document.getElementById('vista-btn');
   function vista(completa, guardar) {
     document.documentElement.classList.toggle('ab-simple', !completa);
+    cerrarExOculto();
     VISTA_BTN.setAttribute('aria-expanded', String(completa));
     document.getElementById('vista-txt').textContent = completa ? 'Volver a la vista simple' : 'Ver el análisis completo';
     document.getElementById('vista-sub').textContent = completa ? 'solo la respuesta y el gráfico' : 'por qué, qué puede mover el precio y cuánto le creo';

@@ -7,11 +7,23 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const dir = path.join(os.tmpdir(), 'ptr-vercel');
-if (!fs.existsSync(path.join(dir, 'node_modules', 'path-to-regexp'))) {
+const ptrDir = path.join(dir, 'node_modules', 'path-to-regexp');
+const instalacionValida = () => {
+  try { return JSON.parse(fs.readFileSync(path.join(ptrDir, 'package.json'), 'utf8')).version === '6.1.0'; } catch (e) { return false; }
+};
+const instalar = () => {
+  fs.rmSync(ptrDir, { recursive: true, force: true }); // la limpieza de temporales de Windows la deja a medias
   fs.mkdirSync(dir, { recursive: true });
   execSync('npm install --silent --no-save --prefix . path-to-regexp@6.1.0', { cwd: dir, stdio: 'ignore' });
+};
+if (!instalacionValida()) instalar();
+let pathToRegexp;
+try {
+  ({ pathToRegexp } = require(ptrDir));
+} catch (e) {
+  instalar();
+  ({ pathToRegexp } = require(ptrDir));
 }
-const { pathToRegexp } = require(path.join(dir, 'node_modules', 'path-to-regexp'));
 const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'JavascriptVersion', 'vercel.json'), 'utf8'));
 const fuentes = [...(v.headers || []), ...(v.rewrites || []), ...(v.redirects || [])].map((h) => h.source);
 const mal = [];
