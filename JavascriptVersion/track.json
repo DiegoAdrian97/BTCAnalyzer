@@ -1,5 +1,5 @@
 {
- "actualizado": 1797410234751,
+ "actualizado": 1797455189255,
  "desde": 1794769200000,
  "hasta": 1797022800000,
  "plazos": [
@@ -85,7 +85,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 14
+   "laterales": 27
   }
  ],
  "senales": [
@@ -403,7 +403,7 @@
    "plazo": "1 mes",
    "clave": "ciclo",
    "nombre": "Zona del ciclo (1 mes)",
-   "n": 9,
+   "n": 22,
    "n_ef": 0,
    "acierto": 0.0,
    "esperado": 50,
