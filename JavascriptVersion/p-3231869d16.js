@@ -173,7 +173,7 @@
   const placeSc = seg(document.getElementById('scens'), 'data-scen', (v) => { S.scen = v; draw(); });
   document.getElementById('layers').addEventListener('click', (e) => {
     const b = e.target.closest('[data-layer]'); if (!b) return;
-    const k = b.dataset.layer; S.layers[k] = !S.layers[k]; syncLayers(); draw();
+    const k = b.dataset.layer; S.layers[k] = !S.layers[k]; if (k === 'fib') { G.fibPend = null; G.fibSel = false; } syncLayers(); draw();
     // al prender una capa se abre la explicacion (el toggle de ex-box ajusta el layout); no en pantalla completa
     const h = document.documentElement;
     if (S.layers[k] && !S.fs && (!h.classList.contains('ab-simple') || h.classList.contains('ab-capas-extra'))) {
@@ -3712,18 +3712,18 @@
       return { t: d.t0 + k * d.tfMs, p: pp };
     };
     box.addEventListener('pointerdown', (e) => {
-      if (!G.chart || !G.d || !S.layers.fib || e.button !== 0 || e.target.tagName !== 'CANVAS' || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
+      if (!G.chart || !G.d || e.button !== 0 || e.target.tagName !== 'CANVAS' || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
       const [x, y] = local(e); if (!enPanel(x, y)) return;
       if (G.fibPend && G.fibPend.m === MON()) {            // segundo clic: cierra el tramo que abrio el primero
         const pt = punto(x, y, e), a = G.fibPend.a; if (!pt) return;
         e.preventDefault(); e.stopImmediatePropagation();
         if (a.t === pt.t && a.p === pt.p) return;
-        G.fibPend = null; FIBU[MON()] = { a, b: pt }; guardarFib(); drawChart(S.rows, S.sum); return;
+        G.fibPend = null; FIBU[MON()] = { a, b: pt }; guardarFib(); S.layers.fib = false; syncLayers(); drawChart(S.rows, S.sum); return;
       }
       const k = G.d.fib ? fibHit(x, y, tol(e)) : null;
       if (!k) {
         G.fibSel = false;
-        if (G.d.fib) { G.over.update(); return; }          // ya hay un tramo: un clic en el vacio no lo cambia (se mueven sus puntas o se borra)
+        if (!S.layers.fib || G.d.fib) { G.over.update(); return; }   // sin la herramienta Fibonacci activa, o con un dibujo ya puesto: el clic no dibuja
         const pt = punto(x, y, e); if (!pt) return;
         G.d.fib = { a: pt, b: { ...pt }, mano: true }; G.d.fibs = fibNiveles(G.d);
         drag = { k: 'nuevo' }; G.fibDrag = 'b';
@@ -3771,13 +3771,13 @@
       drag = null; G.fibDrag = null;
       const fb = G.d && G.d.fib, igual = fb && fb.a.t === fb.b.t && fb.a.p === fb.b.p;
       if (nuevo && igual) G.fibPend = { a: { ...fb.a }, m: MON() };    // fue un clic: el segundo define el fin
-      else if (fb && fb.mano) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); }
+      else if (fb && fb.mano) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); if (nuevo) { S.layers.fib = false; syncLayers(); } }
       if (S.rows) drawChart(S.rows, S.sum);               // la leyenda pasa a "ajustado a mano"
     };
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && G.fibPend) { G.fibPend = null; if (S.rows) drawChart(S.rows, S.sum); }
+      if (e.key === 'Escape' && (G.fibPend || S.layers.fib)) { G.fibPend = null; S.layers.fib = false; syncLayers(); if (S.rows) drawChart(S.rows, S.sum); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && G.fibSel && G.d && G.d.fib && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
         G.fibSel = false; G.fibPend = null; delete FIBU[MON()]; guardarFib(); if (S.rows) drawChart(S.rows, S.sum);
       }
@@ -6317,7 +6317,7 @@
     d.fibReb = {}; pick(rows, 'nivel').forEach((n) => { if (n.fib !== undefined && n.fib !== null) d.fibReb[num(n.fib)] = num(n.rebote); });
     d.fibNarrow = narrow;
     // capa "Fibonacci": sin dibujo automatico; se dibuja solo el tramo que vos abris (dos clics o arrastrando)
-    d.fib = !L.fib ? null : G.fibPend && G.fibPend.m === MON() ? { a: { ...G.fibPend.a }, b: { ...G.fibPend.a }, mano: true }
+    d.fib = G.fibPend && G.fibPend.m === MON() ? { a: { ...G.fibPend.a }, b: { ...G.fibPend.a }, mano: true }
       : fu ? { a: { ...fu.a }, b: { ...fu.b }, mano: true } : null;
     d.fibs = fibNiveles(d);
     // tu plan (plan_compras.json): en tinta neutra para no confundirlo con las marcas del analisis
