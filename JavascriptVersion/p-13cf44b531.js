@@ -96,7 +96,7 @@
   const LINEA_K = 'ab-grafico-linea';
   const lineaGuardada = (() => { try { return localStorage.getItem(LINEA_K) === '1'; } catch (e) { return false; } })();
   const S = { linea: lineaGuardada, plazo: '1 hora', tf: '1h', scen: 'tipico', hz: null, nbars: 90, offset: 0, yzoom: 1, ypan: 0, geom: null, rows: null, sum: null,
-    layers: { ema: false, bb: false, fvg: false, patrones: false, ondas: false, fib: false, liq: false, osc: false, plan: true, opc: false, flujo: false, vp: true, ict: false, libro: false, mvrv: false }, log: false, medir: false, iman: false };
+    layers: { ema: false, bb: false, fvg: false, patrones: false, ondas: false, fib: false, fibext: false, liq: false, osc: false, plan: true, opc: false, flujo: false, vp: true, ict: false, libro: false, mvrv: false }, log: false, medir: false, iman: false };
   // rango por defecto: la ultima vela real en el centro del ancho (a la derecha queda lugar para la proyeccion)
   const rangoCentrado = () => {
     if (!G.chart || !G.d) return;
@@ -173,7 +173,10 @@
   const placeSc = seg(document.getElementById('scens'), 'data-scen', (v) => { S.scen = v; draw(); });
   document.getElementById('layers').addEventListener('click', (e) => {
     const b = e.target.closest('[data-layer]'); if (!b) return;
-    const k = b.dataset.layer; S.layers[k] = !S.layers[k]; if (k === 'fib') { G.fibPend = null; G.fibSel = false; } syncLayers(); draw();
+    const k = b.dataset.layer; S.layers[k] = !S.layers[k];
+    if (S.layers[k]) for (const o of ['fib', 'fibext']) if (o !== k) S.layers[o] = false;   // una herramienta armada a la vez
+    if (k === 'fib') { G.fibPend = null; G.fibSel = false; } if (k === 'fibext') G.extPts = null;
+    syncLayers(); draw();
     // al prender una capa se abre la explicacion (el toggle de ex-box ajusta el layout); no en pantalla completa
     const h = document.documentElement;
     if (S.layers[k] && !S.fs && (!h.classList.contains('ab-simple') || h.classList.contains('ab-capas-extra'))) {
@@ -3672,18 +3675,50 @@
   const Y = (p, s = G.c) => (p === null || p === undefined ? null : s.priceToCoordinate(p));
   const dimA = (k) => (S.focus && !S.focus.has(k) ? 0.12 : 1);
   // ---------- Fibonacci: niveles, puntos y arrastre ----------
-  const FIB_N = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  // niveles: la lista de TradingView y los que estan activos (por defecto 0 a 1); se configuran con el boton "Niveles…"
+  const NIV_TV = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3, 3.618, 4.236, 4.618];
+  let CFG = { niv: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], izq: false, der: true };
+  try { CFG = { ...CFG, ...(JSON.parse(localStorage.getItem('ab-fibcfg')) || {}) }; } catch (e) { /* sin almacenamiento */ }
+  const guardarCfg = () => { try { localStorage.setItem('ab-fibcfg', JSON.stringify(CFG)); } catch (e) { /* sin almacenamiento */ } };
+  // Fib tendencia: tres puntos (inicio del movimiento, fin del movimiento, fin de la correccion); precio = C + r·(B − A)
+  let EXTU = {};
+  try { EXTU = JSON.parse(localStorage.getItem('ab-ext')) || {}; } catch (e) { EXTU = {}; }
+  const guardarExt = () => { try { localStorage.setItem('ab-ext', JSON.stringify(EXTU)); } catch (e) { /* sin almacenamiento */ } };
   let FIBU = {};                                           // los que ajustaste a mano, por activo: { BTC: { a: {t, p}, b: {t, p} } }
   try { FIBU = JSON.parse(localStorage.getItem('ab-fib')) || {}; } catch (e) { FIBU = {}; }
   const guardarFib = () => { try { localStorage.setItem('ab-fib', JSON.stringify(FIBU)); } catch (e) { /* sin almacenamiento */ } };
   const fibX = (pt) => X(pt.t);
   function fibNiveles(d) {
     const fb = d.fib; if (!fb) return [];
-    return FIB_N.map((f) => {
+    return [...CFG.niv].sort((x, y) => x - y).map((f) => {
       const p = fb.b.p + (fb.a.p - fb.b.p) * f, r = fb.mano ? null : d.fibReb[f], pc = `${f === 0 || f === 1 ? f0(f * 100) : f1(f * 100)}%`;
       return { f, p, extremo: f === 0 || f === 1, fuerte: r !== null && r !== undefined && r >= 55,
         txt: d.fibNarrow ? `Fib ${pc} ${fp(p)}` : `Fib ${pc} · ${fp(p)}${r !== null && r !== undefined ? ` · rebotó ${f0(r)}%` : ''}` };
     });
+  }
+  function extNiveles(e) {
+    return [...CFG.niv].sort((x, y) => x - y).map((r) => {
+      const p = e.p3.p + r * (e.p2.p - e.p1.p), pc = `${r === 0 || r === 1 ? f0(r * 100) : f1(r * 100)}%`;
+      return { r, p, txt: `Ext ${pc} · ${fp(p)}` };
+    });
+  }
+  const extPrevia = (pts, cur) => { const v = cur && pts.length < 3 ? [...pts, cur] : [...pts]; return { p1: v[0], p2: v[1] || v[0], p3: v[2] || v[1] || v[0] }; };
+  function fibPanel() {                                    // panel de niveles (casillas), una sola vez
+    let p = document.getElementById('fibcfg-pan'); if (p) return p;
+    p = document.createElement('div'); p.id = 'fibcfg-pan'; p.hidden = true;
+    p.style.cssText = 'position:fixed;right:12px;top:96px;z-index:80;max-height:60vh;overflow:auto;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:12px;min-width:170px';
+    const h = document.createElement('b'); h.textContent = 'Niveles de Fibonacci'; p.append(h);
+    const cajas = NIV_TV.map((v) => {
+      const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = CFG.niv.includes(v);
+      c.addEventListener('change', () => { CFG.niv = NIV_TV.filter((q, i) => cajas[i].checked); guardarCfg(); if (S.rows) drawChart(S.rows, S.sum); });
+      l.append(c, ` ${v === 0 || v === 1 ? f0(v * 100) : f1(v * 100)}%`); p.append(l); return c;
+    });
+    [['izq', 'Extender a la izquierda'], ['der', 'Extender a la derecha']].forEach(([k, t]) => {
+      const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!CFG[k];
+      c.addEventListener('change', () => { CFG[k] = c.checked; guardarCfg(); if (S.rows) drawChart(S.rows, S.sum); });
+      l.append(c, ` ${t}`); p.append(l);
+    });
+    document.body.append(p); return p;
   }
   // que parte del fib hay bajo el puntero: un punto ('a' inicio, 'b' fin), la diagonal ('cuerpo') o nada
   function fibHit(x, y, tol) {
@@ -3700,6 +3735,7 @@
   function fibInput(box) {
     if (box.abFib) return;
     box.abFib = true;
+    const cfgBtn = document.getElementById('fibcfg-btn'); if (cfgBtn) cfgBtn.addEventListener('click', () => { const p = fibPanel(); p.hidden = !p.hidden; });
     let drag = null;
     const local = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const enPanel = (x, y) => { try { const ps = G.chart.paneSize(0); return x >= 0 && x <= ps.width && y >= 0 && y <= ps.height; } catch (err) { return false; } };
@@ -3714,6 +3750,16 @@
     box.addEventListener('pointerdown', (e) => {
       if (!G.chart || !G.d || e.button !== 0 || e.target.tagName !== 'CANVAS' || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
       const [x, y] = local(e); if (!enPanel(x, y)) return;
+      if (S.layers.fibext) {                               // Fib tendencia: tres clics (inicio, fin del movimiento, fin de la correccion)
+        const pt = punto(x, y, e); if (!pt) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        G.extPts = [...(G.extPts && G.extM === MON() ? G.extPts : []), pt]; G.extM = MON();
+        if (G.extPts.length === 3) { EXTU[MON()] = { p1: G.extPts[0], p2: G.extPts[1], p3: G.extPts[2] }; guardarExt(); G.extPts = null; S.layers.fibext = false; syncLayers(); }
+        if (S.rows) drawChart(S.rows, S.sum); return;
+      }
+      const ex = EXTU[MON()];                              // seleccionar el Fib tendencia tocando una de sus puntas
+      G.extSel = !!ex && [ex.p1, ex.p2, ex.p3].some((q) => Math.hypot(x - fibX(q), y - Y(q.p)) <= tol(e));
+      if (G.extSel) { G.fibSel = false; G.over.update(); return; }
       if (G.fibPend && G.fibPend.m === MON()) {            // segundo clic: cierra el tramo que abrio el primero
         const pt = punto(x, y, e), a = G.fibPend.a; if (!pt) return;
         e.preventDefault(); e.stopImmediatePropagation();
@@ -3776,8 +3822,16 @@
     };
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
+    window.addEventListener('pointermove', (e) => {        // Fib tendencia: el ultimo punto sigue al puntero mientras se arma
+      if (!G.extPts || !G.extPts.length || !G.chart || !G.d) return;
+      const [x, y] = local(e), pt = enPanel(x, y) ? punto(x, y, e) : null; if (!pt) return;
+      G.extCur = pt; G.d.ext = extPrevia(G.extPts, pt); G.d.extL = extNiveles(G.d.ext); G.under.update(); G.over.update();
+    });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && (G.fibPend || S.layers.fib)) { G.fibPend = null; S.layers.fib = false; syncLayers(); if (S.rows) drawChart(S.rows, S.sum); }
+      if (e.key === 'Escape' && (G.fibPend || S.layers.fib || S.layers.fibext)) { G.fibPend = null; G.extPts = null; S.layers.fib = false; S.layers.fibext = false; syncLayers(); if (S.rows) drawChart(S.rows, S.sum); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && G.extSel && EXTU[MON()] && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+        G.extSel = false; delete EXTU[MON()]; guardarExt(); if (S.rows) drawChart(S.rows, S.sum);
+      }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && G.fibSel && G.d && G.d.fib && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
         G.fibSel = false; G.fibPend = null; delete FIBU[MON()]; guardarFib(); if (S.rows) drawChart(S.rows, S.sum);
       }
@@ -3844,6 +3898,21 @@
   function drawUnder(ctx, w, h) {
     const d = G.d, P = G.P, L = S.layers;
     if (!d) return;
+    if (d.ext && d.extL.length) {                          // Fib tendencia: la linea A-B-C y los niveles desde C
+      const e = d.ext, xs = [fibX(e.p1), fibX(e.p2), fibX(e.p3)], ys = [Y(e.p1.p), Y(e.p2.p), Y(e.p3.p)], col = P.c2 || P.mute;
+      ctx.save(); ctx.globalAlpha = dimA('fib'); ctx.lineWidth = 1;
+      if (ys.every((y) => y !== null)) { ctx.setLineDash([5, 4]); ctx.strokeStyle = alpha(col, 0.5); ctx.beginPath(); ctx.moveTo(xs[0], ys[0]); ctx.lineTo(xs[1], ys[1]); ctx.lineTo(xs[2], ys[2]); ctx.stroke(); }
+      ctx.setLineDash([2, 4]); ctx.font = `500 10px ${P.font}`; ctx.textBaseline = 'bottom';
+      const xa = Math.min(xs[0], xs[2]), xb = Math.max(xs[0], xs[2]);
+      d.extL.forEach((n) => {
+        const y = Y(n.p); if (y === null || y < 0 || y > h) return;
+        const x0 = CFG.izq ? 0 : xa, x1 = CFG.der ? w : xb;
+        ctx.strokeStyle = alpha(col, n.r === 0 || n.r === 1 ? 0.6 : 0.4); ctx.beginPath(); ctx.moveTo(x0, Math.round(y) + 0.5); ctx.lineTo(x1, Math.round(y) + 0.5); ctx.stroke();
+        ctx.fillStyle = alpha(col, 0.95); ctx.fillText(n.txt, x0 + 4, y - 2);
+      });
+      ctx.setLineDash([]); [[xs[0], ys[0]], [xs[1], ys[1]], [xs[2], ys[2]]].forEach(([x, y]) => { if (y === null) return; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = P.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); });
+      ctx.restore();
+    }
     if (d.fib && d.fibs.length) {
       const x0 = Math.max(0, Math.min(fibX(d.fib.a), fibX(d.fib.b)));
       ctx.save(); ctx.globalAlpha = dimA('fib'); ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
@@ -6320,6 +6389,7 @@
     d.fib = G.fibPend && G.fibPend.m === MON() ? { a: { ...G.fibPend.a }, b: { ...G.fibPend.a }, mano: true }
       : fu ? { a: { ...fu.a }, b: { ...fu.b }, mano: true } : null;
     d.fibs = fibNiveles(d);
+    { const pv = G.extPts && G.extM === MON() && G.extPts.length ? G.extPts : null; d.ext = pv ? extPrevia(pv, G.extCur) : (EXTU[MON()] || null); d.extL = d.ext ? extNiveles(d.ext) : []; }
     // tu plan (plan_compras.json): en tinta neutra para no confundirlo con las marcas del analisis
     d.plan = 0;
     const planChip = document.querySelector('#layers [data-layer="plan"]');

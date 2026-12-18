@@ -58,11 +58,11 @@ window.abCss = function () { try { var n = (window.abCssN = (window.abCssN || 0)
   document.head.appendChild(l); } catch (e) {} };
 addEventListener('load', function () { try { if (!getComputedStyle(document.documentElement).getPropertyValue('--ab-css')) window.abCss(); } catch (e) {} });</script>
 <link rel="stylesheet" href="p-26968725e9.css" onerror="abCss()">
-<script>window.AB_PAGINA = "a8ec16110b";</script>
+<script>window.AB_PAGINA = "9a51ce35c5";</script>
 <script defer src="app.js?v=400b30c126"></script>
 <script defer src="lib/d3-7.9-reducido.min.js"></script>
 <script defer src="lib/lightweight-charts-5.1.0.js"></script>
-<script defer src="p-3231869d16.js"></script>
+<script defer src="p-13cf44b531.js"></script>
 </head><body><div id="dash-root">
 
 
@@ -158,6 +158,8 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
           <button type="button" class="ab-chipbtn" data-layer="patrones" aria-pressed="true"><i style="background: var(--color-warn)"></i>Patrones</button>
           <button type="button" class="ab-chipbtn" data-layer="ondas" aria-pressed="true"><i style="background: var(--color-fg)"></i>Ondas</button>
           <button type="button" class="ab-chipbtn" data-layer="fib" aria-pressed="true"><i style="background: var(--ab-c2)"></i>Fibonacci</button>
+          <button type="button" class="ab-chipbtn" data-layer="fibext" aria-pressed="false"><i style="background: var(--ab-c2)"></i>Fib tendencia</button>
+          <button type="button" class="ab-chipbtn" id="fibcfg-btn"><i style="background: var(--ab-c2)"></i>Niveles…</button>
           <button type="button" class="ab-chipbtn" data-layer="liq" aria-pressed="true"><i style="background: var(--color-bad)"></i>Liquidaciones</button>
           <button type="button" class="ab-chipbtn" data-layer="osc" aria-pressed="true"><i style="background: var(--ab-c2)"></i>RSI · MACD</button>
           <button type="button" class="ab-chipbtn" data-layer="libro" aria-pressed="true" title="Mapa de calor del libro: dónde había órdenes esperando a cada hora"><i style="background: linear-gradient(90deg, #2878ff, #ffc837)"></i>Libro</button>
