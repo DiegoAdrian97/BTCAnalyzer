@@ -6751,9 +6751,16 @@
       return { t: d.t0 + k * d.tfMs, p: pp };
     };
     box.addEventListener('pointerdown', (e) => {
-      if (!G.chart || !G.d || !G.d.fib || e.button !== 0 || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
+      if (!G.chart || !G.d || !S.layers.fib || e.button !== 0 || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
       const [x, y] = local(e); if (!enPanel(x, y)) return;
-      const k = fibHit(x, y, tol(e)); if (!k) return;
+      const k = G.d.fib ? fibHit(x, y, tol(e)) : null;
+      if (!k) {                                            // sobre espacio vacio: arrastrar define un tramo nuevo (inicio y fin)
+        const pt = punto(x, y, e); if (!pt) return;
+        G.d.fib = { a: pt, b: { ...pt }, mano: true }; G.d.fibs = fibNiveles(G.d);
+        drag = { k: 'nuevo' }; G.fibDrag = 'b';
+        e.preventDefault(); e.stopImmediatePropagation(); G.over.update();
+        return;
+      }
       const fb = G.d.fib;
       drag = { k, a0: { ...fb.a }, b0: { ...fb.b }, l0: G.chart.timeScale().coordinateToLogical(x), p0: G.c.coordinateToPrice(y) };
       G.fibDrag = k; e.preventDefault(); e.stopImmediatePropagation(); G.over.update();
@@ -6771,6 +6778,11 @@
         return;
       }
       const fb = G.d.fib;
+      if (drag.k === 'nuevo') {                            // tramo nuevo: el punto de inicio queda fijo y el fin sigue al puntero
+        const pt = punto(x, y, e); if (!pt) return;
+        fb.b = pt; G.d.fibs = fibNiveles(G.d); G.under.update(); G.over.update();
+        return;
+      }
       if (drag.k === 'cuerpo') {
         const l = G.chart.timeScale().coordinateToLogical(x), p = G.c.coordinateToPrice(y);
         if (l === null || p === null || drag.l0 === null || drag.p0 === null) return;
@@ -6784,7 +6796,7 @@
       if (!drag) return;
       drag = null; G.fibDrag = null;
       const fb = G.d && G.d.fib;
-      if (fb && fb.mano) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); }
+      if (fb && fb.mano && !(fb.a.t === fb.b.t && fb.a.p === fb.b.p)) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); }
       if (S.rows) drawChart(S.rows, S.sum);               // la leyenda pasa a "ajustado a mano"
     };
     window.addEventListener('pointerup', soltar);
