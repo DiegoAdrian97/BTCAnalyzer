@@ -1,5 +1,5 @@
 {
- "actualizado": 1797598213826,
+ "actualizado": 1797631278002,
  "desde": 1794769200000,
  "hasta": 1797022800000,
  "plazos": [
@@ -73,7 +73,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 481
+   "laterales": 483
   },
   {
    "plazo": "1 mes",
@@ -373,9 +373,9 @@
    "plazo": "1 semana",
    "clave": "rsi",
    "nombre": "RSI extremo: posible reversión (15 min y 1 h)",
-   "n": 429,
+   "n": 431,
    "n_ef": 3,
-   "acierto": 27.5,
+   "acierto": 27.4,
    "esperado": 54.5,
    "estado": "pocos"
   },
@@ -383,9 +383,9 @@
    "plazo": "1 semana",
    "clave": "estado_ciclo",
    "nombre": "Estado del ciclo (1 semana débil, 1 mes)",
-   "n": 292,
+   "n": 294,
    "n_ef": 2,
-   "acierto": 19.2,
+   "acierto": 19.0,
    "esperado": 50,
    "estado": "pocos"
   },
