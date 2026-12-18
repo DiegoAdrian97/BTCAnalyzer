@@ -6751,7 +6751,7 @@
       return { t: d.t0 + k * d.tfMs, p: pp };
     };
     box.addEventListener('pointerdown', (e) => {
-      if (!G.chart || !G.d || !S.layers.fib || e.button !== 0 || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
+      if (!G.chart || !G.d || !S.layers.fib || e.button !== 0 || e.target.tagName !== 'CANVAS' || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
       const [x, y] = local(e); if (!enPanel(x, y)) return;
       if (G.fibPend && G.fibPend.m === MON()) {            // segundo clic: cierra el tramo que abrio el primero
         const pt = punto(x, y, e), a = G.fibPend.a; if (!pt) return;
@@ -6760,7 +6760,9 @@
         G.fibPend = null; FIBU[MON()] = { a, b: pt }; guardarFib(); drawChart(S.rows, S.sum); return;
       }
       const k = G.d.fib ? fibHit(x, y, tol(e)) : null;
-      if (!k) {                                            // espacio vacio: un clic abre el tramo; arrastrar tambien
+      if (!k) {
+        G.fibSel = false;
+        if (G.d.fib) { G.over.update(); return; }          // ya hay un tramo: un clic en el vacio no lo cambia (se mueven sus puntas o se borra)
         const pt = punto(x, y, e); if (!pt) return;
         G.d.fib = { a: pt, b: { ...pt }, mano: true }; G.d.fibs = fibNiveles(G.d);
         drag = { k: 'nuevo' }; G.fibDrag = 'b';
@@ -6769,7 +6771,7 @@
       }
       const fb = G.d.fib;
       drag = { k, a0: { ...fb.a }, b0: { ...fb.b }, l0: G.chart.timeScale().coordinateToLogical(x), p0: G.c.coordinateToPrice(y) };
-      G.fibDrag = k; e.preventDefault(); e.stopImmediatePropagation(); G.over.update();
+      G.fibDrag = k; G.fibSel = true; e.preventDefault(); e.stopImmediatePropagation(); G.over.update();
     }, { capture: true });
     // el motor escucha mousedown y touchstart: mientras se arrastra el fib no les llegan (ni se mueve la pagina)
     const bloquear = (e) => { if (drag) { e.preventDefault(); e.stopImmediatePropagation(); } };
@@ -6813,7 +6815,12 @@
     };
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.fibPend) { G.fibPend = null; if (S.rows) drawChart(S.rows, S.sum); } });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && G.fibPend) { G.fibPend = null; if (S.rows) drawChart(S.rows, S.sum); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && G.fibSel && G.d && G.d.fib && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+        G.fibSel = false; G.fibPend = null; delete FIBU[MON()]; guardarFib(); if (S.rows) drawChart(S.rows, S.sum);
+      }
+    });
   }
   function pillC(ctx, x, y, text, col, solid, anchor, w) {
     ctx.font = `600 10.5px ${G.P.font}`;
@@ -6966,7 +6973,7 @@
       });
       ['a', 'b'].forEach((k) => {                            // los dos puntos: se arrastran (como en TradingView)
         const x = fibX(d.fib[k]), y = Y(d.fib[k].p); if (y === null || x < -10 || x > w + 10 || y < -10 || y > h + 10) return;
-        const r = G.fibDrag === k || G.fibHover === k ? 6.5 : 4.5;
+        const r = G.fibDrag === k || G.fibHover === k || G.fibSel ? 6.5 : 4.5;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = P.panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
       });
       ctx.restore();
