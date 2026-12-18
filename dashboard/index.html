@@ -6753,8 +6753,14 @@
     box.addEventListener('pointerdown', (e) => {
       if (!G.chart || !G.d || !S.layers.fib || e.button !== 0 || S.medir || (e.shiftKey && e.pointerType === 'mouse') || (e.target.closest && e.target.closest('.ab-dib-bar'))) return;
       const [x, y] = local(e); if (!enPanel(x, y)) return;
+      if (G.fibPend && G.fibPend.m === MON()) {            // segundo clic: cierra el tramo que abrio el primero
+        const pt = punto(x, y, e), a = G.fibPend.a; if (!pt) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (a.t === pt.t && a.p === pt.p) return;
+        G.fibPend = null; FIBU[MON()] = { a, b: pt }; guardarFib(); drawChart(S.rows, S.sum); return;
+      }
       const k = G.d.fib ? fibHit(x, y, tol(e)) : null;
-      if (!k) {                                            // sobre espacio vacio: arrastrar define un tramo nuevo (inicio y fin)
+      if (!k) {                                            // espacio vacio: un clic abre el tramo; arrastrar tambien
         const pt = punto(x, y, e); if (!pt) return;
         G.d.fib = { a: pt, b: { ...pt }, mano: true }; G.d.fibs = fibNiveles(G.d);
         drag = { k: 'nuevo' }; G.fibDrag = 'b';
@@ -6771,6 +6777,10 @@
     window.addEventListener('pointermove', (e) => {
       if (!G.chart || !G.d || !G.d.fib) return;
       const [x, y] = local(e);
+      if (!drag && G.fibPend) {                            // con el primer clic dado: el fin sigue al puntero
+        const pt = punto(x, y, e); if (pt && G.d.fib) { G.d.fib.b = pt; G.d.fibs = fibNiveles(G.d); G.over.update(); }
+        return;
+      }
       if (!drag) {                                         // con el mouse: el cursor avisa que se puede arrastrar
         if (e.pointerType !== 'mouse') return;
         const k = enPanel(x, y) ? fibHit(x, y, 9) : null;
@@ -6794,13 +6804,16 @@
     });
     const soltar = () => {
       if (!drag) return;
+      const nuevo = drag.k === 'nuevo';
       drag = null; G.fibDrag = null;
-      const fb = G.d && G.d.fib;
-      if (fb && fb.mano && !(fb.a.t === fb.b.t && fb.a.p === fb.b.p)) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); }
+      const fb = G.d && G.d.fib, igual = fb && fb.a.t === fb.b.t && fb.a.p === fb.b.p;
+      if (nuevo && igual) G.fibPend = { a: { ...fb.a }, m: MON() };    // fue un clic: el segundo define el fin
+      else if (fb && fb.mano) { FIBU[MON()] = { a: fb.a, b: fb.b }; guardarFib(); }
       if (S.rows) drawChart(S.rows, S.sum);               // la leyenda pasa a "ajustado a mano"
     };
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.fibPend) { G.fibPend = null; if (S.rows) drawChart(S.rows, S.sum); } });
   }
   function pillC(ctx, x, y, text, col, solid, anchor, w) {
     ctx.font = `600 10.5px ${G.P.font}`;
@@ -9332,12 +9345,12 @@
     // el swing de 90 dias en 4 h (el unico que mostro ventaja, con cuanto rebotó cada nivel). Si lo ajustaste arrastrando
     // sus puntos o la diagonal, va ese (guardado por activo en este navegador). Se ve en todas las temporalidades si la
     // capa esta prendida, y se dibuja en el grafico (lineas punteadas tenues con su texto), no en el eje de precios.
-    const tr = pick(rows, 'fib_tramo')[0], fu = FIBU[MON()];
+    const fu = FIBU[MON()];
     d.fibReb = {}; pick(rows, 'nivel').forEach((n) => { if (n.fib !== undefined && n.fib !== null) d.fibReb[num(n.fib)] = num(n.rebote); });
     d.fibNarrow = narrow;
-    // capa "Fibonacci": se prende y se apaga como las demas, en todos los activos y temporalidades
-    d.fib = !L.fib ? null : fu ? { a: { ...fu.a }, b: { ...fu.b }, mano: true }
-      : tr ? { a: { t: num(tr.t_inicio), p: num(tr.p_inicio) }, b: { t: num(tr.t_fin), p: num(tr.p_fin) }, mano: false } : null;
+    // capa "Fibonacci": sin dibujo automatico; se dibuja solo el tramo que vos abris (dos clics o arrastrando)
+    d.fib = !L.fib ? null : G.fibPend && G.fibPend.m === MON() ? { a: { ...G.fibPend.a }, b: { ...G.fibPend.a }, mano: true }
+      : fu ? { a: { ...fu.a }, b: { ...fu.b }, mano: true } : null;
     d.fibs = fibNiveles(d);
     // tu plan (plan_compras.json): en tinta neutra para no confundirlo con las marcas del analisis
     d.plan = 0;
@@ -9431,7 +9444,7 @@
         d.fib.mano ? 'el Fibonacci que acomodaste, del punto de inicio (100%) al de fin (0%). Arrastrá los puntos para cambiarlo o la diagonal para moverlo entero.'
           : 'Fibonacci del swing de 90 días, del inicio (100%) al fin (0%); el texto dice cuántas veces rebotó el precio en cada nivel (más fuerte si rebotó 55% o más). Arrastrá los puntos (o la diagonal) para ajustarlo, como en TradingView.');
       if (d.fib.mano) {
-        const it = leg.querySelector('[data-ex="fib"] .ab-ex-lin'), bt = el('button', 'ab-ex-limpiar', 'Volver al automático'); bt.type = 'button';
+        const it = leg.querySelector('[data-ex="fib"] .ab-ex-lin'), bt = el('button', 'ab-ex-limpiar', 'Quitar este Fibonacci'); bt.type = 'button';
         bt.style.margin = '4px 0 0'; bt.addEventListener('click', (e) => { e.stopPropagation(); delete FIBU[MON()]; guardarFib(); if (S.rows) drawChart(S.rows, S.sum); });
         if (it) it.append(document.createElement('br'), bt);
       }
