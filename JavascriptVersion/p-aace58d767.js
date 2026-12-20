@@ -1727,6 +1727,8 @@
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
     function cambiar(pagina) {
       root.dataset.page = pagina;
+      $('desk-title').textContent = { resumen:'Panorama del mercado', grafico:'Gráfico avanzado', analisis:'Análisis de señales' }[pagina];
+      if (S.rows) desktopHistory(S.rows);
       tabs.forEach(t => {
         const activa = t.dataset.tab === pagina;
         t.classList.toggle('on', activa);
@@ -3304,7 +3306,89 @@
   // ---------- cabecera y precio ----------
   let SPARK_W = 0;
   { const sp = document.getElementById('spark'); if (sp && 'ResizeObserver' in window) new ResizeObserver((en) => { SPARK_W = Math.round(en[0].contentRect.width); }).observe(sp); }
+  // Historial de escritorio. Sólo consulta las velas que ya recibió el analista.
+  const desktopHistory = (() => {
+    const canvas = document.getElementById('desk-line'), tip = document.getElementById('desk-hover');
+    const buttons = [...document.querySelectorAll('#desk-period button')];
+    const periods = [['5m',288],['1h',168],['4h',180],['1d',90]];
+    const desktop = matchMedia('(min-width:1000px)');
+    let source, period = 0, bars = [], index = -1, frame;
+    function render() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = w * ratio; canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      const style = getComputedStyle(canvas);
+      const color = key => style.getPropertyValue(key).trim();
+      const ink = color('--curve'), mute = color('--t2-mute');
+      ctx.fillStyle = mute; ctx.font = '12px ' + getComputedStyle(root).fontFamily; ctx.textBaseline = 'middle';
+      tip.hidden = true;
+      if (bars.length < 2) { ctx.fillText('Historial insuficiente para este período', 8, h/2); return; }
+      const max = Math.max(...bars.map(r => r.h)), min = Math.min(...bars.map(r => r.l));
+      const delta = max - min || 1, right = w - 74, floor = h - 32;
+      const x = i => 4 + i * (right - 4) / (bars.length - 1);
+      const y = price => 10 + (max - price) / delta * (floor - 10);
+      ctx.lineWidth = 1; ctx.strokeStyle = color('--t2-line');
+      for (let i = 0; i <= 4; i++) {
+        const n = max - i * delta / 4;
+        ctx.beginPath(); ctx.moveTo(4,y(n)); ctx.lineTo(right,y(n)); ctx.stroke();
+        ctx.fillText(fp(n),right+10,y(n));
+      }
+      const fmt = new Intl.DateTimeFormat('es-AR',period === 0 ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'} : {day:'2-digit',month:'short'});
+      for (let i = 0; i <= 4; i++) {
+        const k = Math.round(i*(bars.length-1)/4);
+        ctx.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+        ctx.fillText(fmt.format(bars[k].t),x(k),h-10);
+      }
+      const fade = ctx.createLinearGradient(0,0,0,floor);
+      fade.addColorStop(0,ink+'55'); fade.addColorStop(1,ink+'00');
+      ctx.beginPath(); bars.forEach((b,i) => ctx.lineTo(x(i),y(b.c)));
+      ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.lineTo(right,floor); ctx.lineTo(4,floor); ctx.closePath(); ctx.fillStyle = fade; ctx.fill();
+      const k = index < 0 ? bars.length-1 : Math.min(index,bars.length-1);
+      const px = x(k), py = y(bars[k].c);
+      if (index >= 0) {
+        ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,floor); ctx.stroke();
+        const when = new Date(bars[k].t).toLocaleString('es-AR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+        tip.textContent = when + ' · ' + fp(bars[k].c) + ' USDT';
+        tip.style.left = Math.max(0,Math.min(w-224,px-105))+'px';
+        tip.style.top = (py < 55 ? py+16 : py-48)+'px'; tip.hidden=false;
+      }
+      for (const r of [9,4]) { ctx.beginPath(); ctx.arc(px,py,r,0,2*Math.PI); ctx.fillStyle = r===9 ? ink+'33' : ink; ctx.fill(); }
+    }
+    function schedule() { cancelAnimationFrame(frame); frame=requestAnimationFrame(render); }
+    function update(rows) {
+      source=rows;
+      if (!desktop.matches || root.dataset.page !== 'resumen' || !rows) return;
+      const [tf,n] = periods[period];
+      const extremes = document.getElementById("desk-extremes");
+      bars=pick(rows,'vela',tf).map(r => ({t:num(r.t),c:num(r.c),h:num(r.h),l:num(r.l)}))
+        .filter(b => Object.values(b).every(Number.isFinite)).sort((a,b)=>a.t-b.t).slice(-n);
+      extremes.textContent = bars.length < 2 ? "" : "Mín. " + fp(Math.min(...bars.map(b=>b.l))) + "    ·    Máx. " + fp(Math.max(...bars.map(b=>b.h))) + "    ·    " + bars.length + " velas de " + tf;
+      canvas.setAttribute('aria-label', 'Precio de '+MON()+' · '+buttons[period].textContent+'. Flechas para recorrer las velas.');
+      schedule();
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      period=i; index=-1; buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b))); update(source);
+    }));
+    canvas.addEventListener('pointermove',e=>{
+      index=Math.max(0,Math.min(bars.length-1,Math.round((e.offsetX-4)/(canvas.clientWidth-78)*(bars.length-1)))); schedule();
+    });
+    for (const name of ['pointerleave','blur']) canvas.addEventListener(name,()=>{ index=-1; schedule(); });
+    canvas.addEventListener('keydown',e=>{
+      if (!['ArrowLeft','ArrowRight','Escape'].includes(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      index=e.key==='Escape' ? -1 : Math.max(0,Math.min(bars.length-1,(index<0?bars.length-1:index)+(e.key==='ArrowRight'?1:-1))); schedule();
+    });
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(canvas);
+    desktop.addEventListener('change',()=>update(source));
+    return update;
+  })();
   function drawHeader(rows, s) {
+    desktopHistory(rows);
+    document.getElementById('desk-symbol').textContent = MON() + '/USDT · Perpetuo';
     root.querySelector('[data-field="hora_local"]').textContent = s.hora_local;
     const hour = Number(String(s.hora_local).slice(-5, -3));
     const next = [0, 8, 12, 16, 20].find((h) => h > hour);

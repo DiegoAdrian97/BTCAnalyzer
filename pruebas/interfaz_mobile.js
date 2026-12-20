@@ -16,7 +16,7 @@ const worker = 'postMessage(' + JSON.stringify({ tipo:'analisis', sym:'BTCUSDT',
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args:['--no-sandbox'] });
   try {
-    for (const [width, colorScheme] of [[320,'dark'],[390,'dark'],[390,'light'],[430,'light'],[1440,'dark']]) {
+    for (const [width, colorScheme] of [[320,'dark'],[390,'dark'],[390,'light'],[430,'light'],[1000,'light'],[1280,'dark'],[1440,'dark'],[1920,'light']]) {
       const mobile = width < 1000;
       const page = await browser.newPage({ viewport:{width,height:844}, colorScheme, isMobile:mobile, hasTouch:mobile, serviceWorkers:'block' });
       const errors = [];
@@ -49,10 +49,22 @@ const worker = 'postMessage(' + JSON.stringify({ tipo:'analisis', sym:'BTCUSDT',
         await page.locator('#pulse-history').tap();
         await page.locator('#pulse-explain').tap();
       } else {
-        assert(await visible('#spark'));
-        assert(await visible('#rs-bar .native-dial'));
-        await page.locator('#rs-plz [data-plazo="4 horas"]').click();
-        await page.locator('[data-native-page="analisis"]').click();
+        assert(await visible('#desk-line'));
+        assert(await visible('#pulse-list'));
+        assert(!(await visible('#rs-bar .native-dial')));
+        for (const range of ['7 d','30 d','90 d','24 h']) {
+          const button = page.locator('#desk-period button').getByText(range,{exact:true});
+          await button.click();
+          assert.equal(await button.getAttribute('aria-pressed'),'true');
+          await page.locator('#desk-line').focus();
+          await page.keyboard.press('ArrowLeft');
+          await page.locator('#desk-hover').waitFor({timeout:3000});
+          assert.match(await page.locator('#desk-hover').textContent(), /USDT/);
+          await page.keyboard.press('Escape');
+        }
+        await page.locator('#pulse-list [data-period="4 horas"]').click();
+        assert.equal(await page.locator('#pulse-unit').textContent(),'4 horas · USDT');
+        await page.locator('#pulse-explain').click();
       }
       assert(await visible('#esencial'));
       await page.locator('[data-tab="resumen"]').click();

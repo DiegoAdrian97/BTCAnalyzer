@@ -54,15 +54,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 <link rel="preconnect" href="https://api.bybit.com" crossorigin>
 <script>/* si el estilo no llega (falla de red o un despliegue a medias), se pide de nuevo sin cache: antes quedaba la pagina sin estilo */
 window.abCss = function () { try { var n = (window.abCssN = (window.abCssN || 0) + 1); if (n > 3) return;
-  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-f942519a40.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-33003279b3.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
   document.head.appendChild(l); } catch (e) {} };
 addEventListener('load', function () { try { if (!getComputedStyle(document.documentElement).getPropertyValue('--ab-css')) window.abCss(); } catch (e) {} });</script>
-<link rel="stylesheet" href="p-f942519a40.css" onerror="abCss()">
-<script>window.AB_PAGINA = "0b2111988f";</script>
+<link rel="stylesheet" href="p-33003279b3.css" onerror="abCss()">
+<script>window.AB_PAGINA = "9ea019b975";</script>
 <script defer src="app.js?v=400b30c126"></script>
 <script defer src="lib/d3-7.9-reducido.min.js"></script>
 <script defer src="lib/lightweight-charts-5.1.0.js"></script>
-<script defer src="p-2510238a4d.js"></script>
+<script defer src="p-aace58d767.js"></script>
 </head><body><div id="dash-root">
 
 
@@ -70,6 +70,7 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
   <a class="ab-skip" href="#respuesta" id="saltar">Saltar al análisis</a>
   <div class="ab-amb" id="amb" aria-hidden="true"><i></i><i></i><b></b></div>
   <!-- Cabecera, cotización y gráfico compartidos por las vistas -->
+  <div class="desk-heading"><span id="desk-title">Panorama del mercado</span><small id="desk-symbol"></small></div>
   <div class="ab-escena" id="escena">
   <header class="ab-top" id="resumen">
     <div class="ab-top-l">
@@ -138,6 +139,15 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
       </div>
       <div class="ab-hero-verd" id="hero-verd" aria-hidden="true"></div>
       <div class="ab-hero-linea" id="hero-sub" aria-hidden="true"></div>
+      <div id="desk-history">
+        <div class="desk-tools"><strong>Evolución del precio</strong>
+          <div role="group" aria-label="Período del historial" id="desk-period">
+            <button type="button" aria-pressed="true">24 h</button><button type="button" aria-pressed="false">7 d</button><button type="button" aria-pressed="false">30 d</button><button type="button" aria-pressed="false">90 d</button>
+          </div>
+        </div>
+        <div id="desk-plot"><canvas id="desk-line" tabindex="0" aria-label="Historial de precios. Usá las flechas para recorrer los datos."></canvas><output hidden id="desk-hover"></output></div>
+        <div id="desk-extremes"></div>
+      </div>
       <div class="native-chart-label" id="native-chart-label" hidden><span id="native-chart-start"></span><span>48 velas · 1 h</span><span id="native-chart-end"></span></div>
       <div class="market-range" id="market-range" hidden>
         <span>48 velas · 1 h</span><span>Mín. <b id="low48"></b></span><span>Máx. <b id="high48"></b></span>
@@ -520,7 +530,7 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
   </div>
   <button type="button" class="ab-arriba" id="arriba-btn" aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <nav class="ab-tabbar" id="tabbar" aria-label="Secciones">
-    <div class="market-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#56744a"/><path d="M6 21L13 13L18 18L26 9M20 9H26V15" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BTC Analyzer</span></div>
+    <div class="market-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#3957f5"/><path d="M6 21L13 13L18 18L26 9M20 9H26V15" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BTC Analyzer</span></div>
     <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Mercado" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Mercado</span></button>
     <button type="button" class="ab-tab" data-tab="grafico" aria-label="Gráfico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M4 9h6M14 15h6"/><rect x="5" y="9" width="4" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="7" width="4" height="8" rx="1" fill="currentColor" stroke="none"/></svg><span>Gráfico</span></button>
     <button type="button" class="ab-tab" data-tab="analisis" aria-label="Análisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 17l5.5-6 4 3.5 7-8M15 6.5h5.5V12"/></svg><span>Análisis</span></button>
