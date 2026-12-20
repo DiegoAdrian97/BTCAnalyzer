@@ -15,8 +15,8 @@ Los expertos:
 
 La mezcla: pesos exponenciales (Hedge) con "reparto fijo": cada resultado nuevo baja el peso de los expertos que
 se equivocaron y sube el de los que acertaron; una pequena parte del peso se reparte siempre entre todos, para que
-el equipo se adapte rapido cuando el mercado cambia de humor. Encima, una confianza aprendida: si las
-probabilidades del equipo vienen exageradas las modera; si vienen timidas, las refuerza.
+el equipo se adapte rapido cuando el mercado cambia de humor. Encima, una confianza aprendida: cada objetivo modera su propia
+distancia al 50% segun los resultados ya vencidos y el solapamiento del plazo.
 
 Medicion honesta: cada prediccion se juzga con los pesos y la confianza que habia ANTES de conocer el resultado,
 y un resultado solo se usa para aprender cuando ya se conoce (h velas despues). Se compara contra la tasa base
@@ -30,19 +30,19 @@ dan exactamente los mismos numeros.
 Traduccion 1:1 en JavascriptVersion/aprendizaje.js: mismas cuentas, mismos numeros.
 """
 
+from bisect import bisect_left, insort
+
 import indicadores as ind
 
 MIN_CASOS = 40          # casos parecidos minimos para usar una situacion (como en el analisis)
 MIN_EXPERIENCIA = 300   # velas de historia antes de la primera prediccion repasada
 REPASO = 1000           # predicciones que se repasan por plazo (las mas recientes)
 ARRANQUE = 60           # predicciones repasadas antes de empezar a medir (el equipo se acomoda)
-HISTERESIS = 0.004      # cambia de confianza solo si lo nuevo viene al menos 0,4% mejor (no por ruido)
 VENTANA = 150           # predicciones por punto de la curva de aprendizaje
 PUNTOS_CURVA = 30
 VOL_N = 100             # velas para el ATR promedio (volatilidad alta o baja)
 # confianza en las propias probabilidades: 1 = tal cual, menos = las modera hacia 50%, mas = las refuerza.
 # El orden decide los empates: ante la duda, sin cambios.
-FACTORES = (1.0, 0.75, 0.5, 0.25, 0.0, 1.25, 1.5)
 # escalones "redondos" de 1, 2,5 y 5 por cada potencia de 10: sirven para BTC (25, 50, 100...) y para ZEC (0,5, 1, 2,5...)
 NICE_STEPS = tuple(m * 10.0 ** k for k in range(-4, 6) for m in (1, 2.5, 5))
 ETA = 2.0               # cuanto castiga Hedge cada error (sobre el error cuadratico de las dos predicciones)
@@ -322,7 +322,27 @@ def prediccion(res, k, x):
     st = res["_estado"]
     preds = _equipo(st["tabs"], st["tot"], st["m_sube"], st["m_prim"], k, x)
     ps, pf = _mezclar(res["pesos"], preds)
-    return ajustar(ps, res["factor"]), ajustar(pf, res["factor"])
+    return ajustar(ps, res["factor"]), ajustar(pf, res["factor_primero"])
+
+
+def distancias_causales(c, h, warmup):
+    """Escalón de cada cierre, con los retornos a h ya vencidos en ese instante.
+    La última distancia coincide con la estimación sobre toda la historia cerrada.
+    No se imputa un toque cuando todavía faltan datos para los percentiles.
+    """
+    vencidos, pasos = [], [None] * len(c)
+    for t in range(warmup + h, len(c)):
+        insort(vencidos, c[t] / c[t - h] - 1)
+        n = len(vencidos)
+        if n < MIN_CASOS:
+            continue
+        ideal = (vencidos[int(0.9 * n)] - vencidos[int(0.1 * n)]) * c[t] / 4
+        i = bisect_left(NICE_STEPS, ideal)
+        if i == len(NICE_STEPS) or (i and ideal - NICE_STEPS[i - 1] <= NICE_STEPS[i] - ideal):
+            i -= 1
+        paso = NICE_STEPS[i]
+        pasos[t] = int(paso) if paso >= 1 else paso
+    return pasos
 
 
 def aprender(bars, combo, h, warmup, X=None, reg=None):
@@ -344,20 +364,17 @@ def aprender(bars, combo, h, warmup, X=None, reg=None):
         return None
     if X is None:
         X = [None] * len(combo)
-    ends = sorted(c[j + h] / c[j] - 1 for j in range(warmup, end + 1))
-    q = lambda p: ends[min(int(p * len(ends)), len(ends) - 1)]
-    price = c[-1]
-    spread = (q(0.9) - q(0.1)) * price
-    unit = min(NICE_STEPS, key=lambda s: abs(s - spread / 4))
-    unit = int(unit) if unit >= 1 else unit
-    rel = unit / price
-
+    distancias = distancias_causales(c, h, warmup)
+    unit = distancias[-1]
     sube, prim = [0] * n, [None] * n
     for j in range(warmup, end + 1):
         sube[j] = 1 if c[j + h] > c[j] else 0
+        paso = distancias[j]
+        if paso is None:
+            continue
         for k in range(1, h + 1):
-            a = bars[j + k][2] / c[j] - 1 >= rel
-            b = bars[j + k][3] / c[j] - 1 <= -rel
+            a = bars[j + k][2] >= c[j] + paso
+            b = bars[j + k][3] <= c[j] - paso
             if a or b:
                 prim[j] = 0.5 if a and b else 1.0 if a else 0.0
                 break
@@ -430,17 +447,28 @@ def aprender(bars, combo, h, warmup, X=None, reg=None):
     def equipo(t):
         return _equipo(tabs, tot, m_sube, m_prim, combo[t], X[t])
 
-    E, K = EXPERTOS, len(FACTORES)
+    E = EXPERTOS
     pesos = [1.0 / E] * E
     por_reg = {}                          # con reg: un juego de pesos por regimen (arrancan iguales)
     pesos_de = (lambda t: pesos) if reg is None else (lambda t: por_reg.setdefault(reg[t], [1.0 / E] * E))
-    score = [0.0] * K                     # error de cada confianza sobre la mezcla
-    factor = 0
+    # Ajuste lineal al 50% por objetivo. Minimiza la suma del Brier + (h/4)*(f-0.25)²:
+    # la penalización se escala por el solapamiento de hasta h observaciones.
+    # Arranca reteniendo 1/4 de la señal. Nunca la invierte ni la amplifica.
+    conf_cierre, conf_toque = [h / 16, h / 4], [h / 16, h / 4]
+
+    def calibrar(st, p, y):
+        st[0] += (p - 0.5) * (y - 0.5)
+        st[1] += (p - 0.5) ** 2
+
+    def confianza(st):
+        return max(0.0, min(1.0, st[0] / st[1]))
+
     pend = {}                             # predicciones esperando su resultado: t -> (expertos, mezcla)
     cambios, lider, m = 0, None, 0
     # aprendido, original (receta 0 tal cual) y tasa base: suma del error cuadratico, predicciones medidas,
     # aciertos y decisivas en "que toca primero"
     ap, og, bs = [0.0, 0, 0, 0], [0.0, 0, 0, 0], [0.0, 0, 0, 0]
+    cierre, toque = [0.0, 0.0, 0], [0.0, 0.0, 0]  # Brier del equipo, de la base y cantidad
     seg = [0, 0]                          # aciertos y casos cuando se anima
     cal = [[0, 0.0, 0] for _ in range(len(CAL_CORTES) + 1)]   # por grupo de probabilidad: casos, suma p, cuantas subieron
     sep = [0, 0.0, 0, 0.0]                # mas chances arriba que lo normal: casos y arriba; menos: casos y arriba
@@ -477,27 +505,26 @@ def aprender(bars, combo, h, warmup, X=None, reg=None):
             tot_w += w[e]
         for e in range(E):
             w[e] = (1.0 - REPARTO) * w[e] / tot_w + REPARTO / E
-        for k in range(K):
-            f = FACTORES[k]
-            score[k] += error(ajustar(mix[0], f), ajustar(mix[1], f), os_, of)
+        calibrar(conf_cierre, mix[0], os_)
+        if of is not None and of != 0.5:
+            calibrar(conf_toque, mix[1], of)
 
     for t in range(t0, end + 1):
-        resolver(t - h)                   # el resultado de t - h se conoce al cerrar la vela t
-        if m >= ARRANQUE:
-            best = 0
-            for k in range(K):
-                if score[k] < score[best]:
-                    best = k
-            if best != factor and score[best] < score[factor] * (1 - HISTERESIS):
-                factor = best
+        resolver(t - h)  # solo ahora conocemos el resultado de t - h
         preds = equipo(t)
         if preds is not None:
             mix = _mezclar(pesos_de(t), preds)
             if m >= ARRANQUE:             # desde aca se mide: el equipo ya tuvo tiempo de acomodarse
-                f_ = FACTORES[factor]
-                ps, pf = ajustar(mix[0], f_), ajustar(mix[1], f_)
+                ps, pf = ajustar(mix[0], confianza(conf_cierre)), ajustar(mix[1], confianza(conf_toque))
                 os_, of = sube[t], prim[t]
                 e_ap, h_ap = medir(ap, ps, pf, os_, of)
+                cierre[0] += (ps - os_) ** 2
+                cierre[1] += (preds[BASE][0] - os_) ** 2
+                cierre[2] += 1
+                if of is not None and of != 0.5:  # con OHLC no se conoce el orden dentro de una vela
+                    toque[0] += (pf - of) ** 2
+                    toque[1] += (preds[BASE][1] - of) ** 2
+                    toque[2] += 1
                 g = sum(1 for x in CAL_CORTES if ps >= x)
                 cal[g][0] += 1
                 cal[g][1] += ps
@@ -566,7 +593,15 @@ def aprender(bars, combo, h, warmup, X=None, reg=None):
     ranking = sorted(range(E), key=lambda e: (-pesos[e], e))
     br = lambda st: st[0] / st[1] if st[1] else None
     pct = lambda a, b: a / b * 100 if b else None
-    return {"receta": recetas[0], "factor": FACTORES[factor], "repasadas": m, "desde": bars[t0][0],
+    def metricas(nombre, st):
+        return {f"brier_{nombre}": st[0] / st[2] if st[2] else None,
+                f"brier_base_{nombre}": st[1] / st[2] if st[2] else None,
+                f"habilidad_{nombre}": (1 - st[0] / st[1]) * 100 if st[1] else None,
+                f"medidas_{nombre}": st[2]}
+
+    return {**metricas("cierre", cierre), **metricas("toque", toque),
+            "receta": recetas[0], "factor": confianza(conf_cierre), "factor_primero": confianza(conf_toque),
+            "repasadas": m, "desde": bars[t0][0],
             "hasta": bars[end][0], "cambios": cambios, "distancia": unit,
             "brier_aprendido": br(ap), "brier_original": br(og), "brier_base": br(bs),
             "habilidad": (1 - br(ap) / br(bs)) * 100 if br(ap) is not None and br(bs) else None,
@@ -617,7 +652,7 @@ REGISTRO = None
 
 def aprendido(clave, bars, combo, h, warmup, X=None):
     """aprender() solo cuando cerro una vela nueva: mientras tanto el resultado es el mismo."""
-    stamp = (len(bars), bars[-1][0], h, warmup)
+    stamp = (len(bars), tuple(bars[0]), tuple(bars[-1]), h, warmup)
     hit = _CACHE.get(clave)
     if hit and hit[0] == stamp:
         return hit[1]

@@ -539,6 +539,21 @@ def scenarios(bars, idxs, price, tf_ms, F=None, ancho=1.0):
 NICE_STEPS = apr.NICE_STEPS
 
 
+def margen_wilson(p, n, h):
+    """Margen conservador en puntos sobre la frecuencia histórica, ajustado por solapamiento."""
+    if not n:
+        return 100.0
+    lo, hi = apr.wilson(p * (n / h), n / h)
+    return max(p * 100 - lo, hi - p * 100)
+
+
+def ventaja_medida(L, objetivo, h):
+    """Requiere superar a la tasa histórica y a una probabilidad constante del 50%."""
+    br = L.get("brier_" + objetivo)
+    return (L.get("medidas_" + objetivo, 0) >= 40 * h and br is not None and br < 0.25
+            and (L.get("habilidad_" + objetivo) or 0) > 0)
+
+
 def targets(bars, idxs, price, h, when, f=1.0, unit=None, pf_ap=None, F=None):
     """Probabilidad de TOCAR precios redondos antes de 'when', y precio mas probable a esa hora.
 
@@ -593,7 +608,7 @@ def targets(bars, idxs, price, h, when, f=1.0, unit=None, pf_ap=None, F=None):
              "primero_arriba": (round(pf_ap * 100, 1) if pf_ap is not None else
                                 None if pf is None else round(apr.ajustar(pf, f) * 100, 1)),
              "primero_crudo": None if pf is None else round(pf * 100, 1),
-             "margen_primero": None if pf is None else round(196 * (pf * (1 - pf) / len(first)) ** 0.5 * f, 1),
+             "margen_primero": None if pf is None else round(margen_wilson(pf, len(first), h) * f, 1),
              "ninguno": round((1 - len(first) / len(usable)) * 100, 1)}
     return rows, close
 
@@ -635,6 +650,9 @@ def learning_rows(name, tf, h, fit):
              "brier_aprendido": r2("brier_aprendido", 4), "brier_original": r2("brier_original", 4),
              "aciertos_aprendido": r2("aciertos_aprendido", 1), "aciertos_original": r2("aciertos_original", 1),
              "decisivas_aprendido": L.get("decisivas_aprendido", 0), "decisivas_original": L.get("decisivas_original", 0),
+             "factor_primero": L.get("factor_primero"),
+             **{k: r2(k, 6) for k in ("brier_cierre", "brier_base_cierre", "brier_toque", "brier_base_toque",
+                                       "habilidad_cierre", "habilidad_toque", "medidas_cierre", "medidas_toque")},
              "habilidad": r2("habilidad", 2), "habilidad_original": r2("habilidad_original", 2),
              "ic_bajo": r2("ic_bajo", 1), "ic_alto": r2("ic_alto", 1), "independientes": L.get("independientes", 0),
              "aciertos_seguro": r2("aciertos_seguro", 1), "decisivas_seguro": L.get("decisivas_seguro", 0),
@@ -970,11 +988,17 @@ def rasgos_direccion(velas_1h):
     n = len(velas_1h)
     if n < 169:
         return None
+    if any(len(b) < 6 or not all(type(x) in (float, int) and math.isfinite(x) for x in b[:6])
+           or min(b[1:5]) <= 0 or b[5] < 0 or (i and b[0] - velas_1h[i-1][0] != bg.HOUR_MS)
+           for i, b in enumerate(velas_1h)):
+        return None
     t, h, l, c, vol = ([b[k] for b in velas_1h] for k in (0, 2, 3, 4, 5))
     lc = [math.log(x) for x in c]
     i = n - 1
     r1 = [lc[k] - lc[k - 1] for k in range(i - 167, i + 1)]
     v24, v168 = _std1(r1[-24:]), _std1(r1)
+    if v168 <= 0:
+        return None
     emas = {}
     for k in (20, 50, 200):
         a, m = 2.0 / (k + 1), c[0]
@@ -1014,7 +1038,7 @@ def velas_direccion(h1, c5, price, now_ms):
     if not h1 or h1[-1][0] != t0 - bg.HOUR_MS:
         return None
     o = h1[-1][4]
-    adentro = [b for b in c5 if b[0] >= t0]
+    adentro = [b for b in c5 if t0 <= b[0] <= now_ms]
     hi = max([o, price] + [b[2] for b in adentro])
     lo = min([o, price] + [b[3] for b in adentro])
     return list(h1) + [[t0, o, hi, lo, price, h1[-1][5]]]
@@ -1048,25 +1072,34 @@ def aplicar_modelo(prob, tf, h, velas_1h):
     prob["sube_casos"] = prob["sube"]
     prob["sube"], prob["baja"], prob["base"] = round(p * 100, 1), round(100 - p * 100, 1), round(m["normal"], 1)
     prob["fuente_sube"], prob["modelo_ventaja"] = "modelo", round(m["ventaja"], 2)
-    prob["veredicto"] = ("Casi moneda" if abs(p - 0.5) < m["u10"] else "Sesgo alcista" if p > 0.5 else "Sesgo bajista")
+    prob["sin_ventaja"] = prob.get("sin_ventaja_vivo", False)
+    prob["modelo_umbral"] = round(m["u10"] * 100, 2)
+    prob["veredicto"] = ("Casi moneda" if prob["sin_ventaja"] or abs(p - 0.5) < m["u10"] else "Sesgo alcista" if p > 0.5 else "Sesgo bajista")
     return prob
 
 
 def modelo_valido(j):
     """{H: modelo} con los H del json que estan bien armados (rasgos que la app sabe calcular, todo finito); el resto se descarta."""
     out = {}
-    for k, m in ((j.get("H") if isinstance(j, dict) else None) or {}).items():
+    if not isinstance(j, dict) or not isinstance(j.get("H"), dict):
+        return out
+    for k, m in j["H"].items():
         try:
+            if str(k) not in ("1", "4") or not all(isinstance(m[v], list) for v in ("media", "escala", "coef")):
+                continue
+            ic = m.get("ic90")
+            if not isinstance(ic, list) or len(ic) != 2 or not 0 < ic[0] <= ic[1] or m["ventaja"] <= 0:
+                continue
             n = len(m["rasgos"])
-            nums = [*m["media"], *m["escala"], *m["coef"], m["intercepto"], m["normal"], m["u10"], m["ventaja"]]
+            nums = [*ic, *m["media"], *m["escala"], *m["coef"], m["intercepto"], m["normal"], m["u10"], m["ventaja"]]
             # los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
             if not isinstance(m["rasgos"], list) or n == 0 or len(set(m["rasgos"])) != n or not set(m["rasgos"]) <= set(RASGOS_APP) \
                     or not (len(m["media"]) == len(m["escala"]) == len(m["coef"]) == n) \
-                    or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in nums) \
+                    or not all(type(v) in (int, float) and math.isfinite(v) for v in nums) \
                     or min(m["escala"]) <= 0 or not 0 < m["u10"] < 0.5 or not 0 < m["normal"] < 100:
                 continue
             out[int(k)] = {f: m[f] for f in ("rasgos", "media", "escala", "coef", "intercepto", "normal", "u10", "ventaja")}
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             continue
     return out
 
@@ -1144,18 +1177,16 @@ def horizon_stats(tf, s, h, price, fit):
     up = (fit["p_sube"] * 100 if fit.get("p_sube") is not None else
           o["up"] if f == 1.0 else apr.ajustar(o["up"] / 100, f) * 100)
     # contra la tasa normal moderada igual que la prediccion: si aprendio que no hay ventaja (confianza 0), es moneda
-    edge = up - (apr.ajustar(b["up"] / 100, f) * 100 if fit.get("p_sube") is not None else b["up"])
-    # la tasa normal que se muestra va en la misma escala que "sube" (moderada con la misma confianza); la cruda queda aparte
     base_aj = apr.ajustar(b["up"] / 100, f) * 100
-    # margen de error del 95%: con pocos casos, una diferencia chica contra la tasa normal es ruido
-    # (los resultados a h velas de casos vecinos se pisan: cuentan como 1 de cada h)
-    margin = 196 * ((o["up"] / 100) * (1 - o["up"] / 100) / max(1, o["n"] / h)) ** 0.5 * f
+    edge = up - base_aj
+    margin = margen_wilson(o["up"] / 100, o["n"], h) * f
     L = fit.get("learn") or {}
-    # si en su repaso honesto no le gano a la tasa base, una diferencia contra lo normal no es una ventaja: es ruido
-    sin_ventaja = L.get("habilidad") is not None and L["habilidad"] <= 0
+    ft = L.get("factor_primero", f)
+    sin_ventaja = not ventaja_medida(L, "cierre", h)
+    sin_toque = not ventaja_medida(L, "toque", h)
     when_ms = bars[-1][0] + (h + 1) * s["tf_ms"]
     when = datetime.fromtimestamp(when_ms / 1000, LOCAL_TZ).strftime("%d/%m %H:%M")
-    tg, close = targets(bars, sample, price, h, when, f, L.get("distancia"), fit.get("p_primero"), F)
+    tg, close = targets(bars, sample, price, h, when, ft, L.get("distancia"), fit.get("p_primero"), F)
     close = aplicar_toca_vivo(tf, h, close) if close else None      # "toca" y "primero" con lo medido en vivo
     cal = calibracion(s, fit["receta"], h)
     k = cal["k"]
@@ -1165,11 +1196,12 @@ def horizon_stats(tf, s, h, price, fit):
         vivo["cobertura_vivo"] = vivo["cobertura_n"] = None
     # ni a la tasa normal le gano en vivo (con casos de sobra): tampoco es una ventaja
     sin_ventaja = sin_ventaja or sin_vivo
-    verdict = ("Casi moneda" if sin_ventaja or abs(edge) < max(3, margin) else
+    verdict = ("Casi moneda" if not o["n"] or sin_ventaja or (up - 50) * edge <= 0 or abs(edge) < max(3, margin) else
                "Sesgo alcista" if edge > 0 else "Sesgo bajista")
     return ({"tf": tf, "horizonte": label(h * s["tf_min"]), "velas": h,
              "sube": round(up, 1), "baja": round(100 - up, 1), "base": round(base_aj, 1), "base_cruda": round(b["up"], 1),
              "sube_crudo": round(o["up"], 1), "receta": fit["receta"], "factor": f,
+             "sin_ventaja_toque": sin_toque, "factor_primero": ft, "sin_ventaja_vivo": sin_vivo,
              "veredicto": verdict, "sin_ventaja": sin_ventaja, "n": o["n"], "dias": s["days"], "hora": when, "t_hasta": when_ms,
              "margen": round(margin, 1), "pocos_casos": o["n"] < 100,
              **rango, **vivo,
@@ -1991,7 +2023,7 @@ def central(rows, price, candles, now_ms):
             if sesgo != "neutral":
                 pu = p.get("primero_arriba")
                 txt = f"Casos parecidos y aprendizaje: {'sube' if sesgo == 'alcista' else 'baja'}" + (f" ({round(pu if sesgo == 'alcista' else 100 - pu)}% toca primero ese lado)" if pu is not None else "")
-                if p.get("sin_ventaja") or p.get("factor") == 0:
+                if p.get("sin_ventaja_toque", p.get("sin_ventaja")) or p.get("factor_primero", p.get("factor")) == 0:
                     # sin ventaja medida no es una prediccion (explain() lo dice): no suma, pero se registra con su peso de siempre
                     _cf(F, "direccion", 1 if sesgo == "alcista" else -1, 0, txt + " · sin ventaja medida: no suma")
                     F[-1].append(1)
@@ -2266,7 +2298,8 @@ def explain(rows, price, spec):
     up, dn, pu, mg = main["obj_arriba"], main["obj_abajo"], main["primero_arriba"], main["margen_primero"] or 0
     n_up = sum(s == "alcista" for _, s, _ in signals)
     n_dn = len(signals) - n_up
-    if main["sin_ventaja"]:
+    sin_toque = main.get("sin_ventaja_toque", main["sin_ventaja"])
+    if sin_toque:
         pu = None       # sin ventaja medida, "que toca primero" tampoco es una prediccion
     # el lado lo decide "primero" SIN el ajuste en vivo (si lo hubo): lo medido cambia la confianza que se muestra, no la direccion
     pd = main.get("primero_sin_vivo")
@@ -2282,7 +2315,7 @@ def explain(rows, price, spec):
         # el rango real: donde termino el 80% de los casos parecidos (los niveles +/- un escalon se pasan seguido)
         lo, hi = main["min"], main["max"]
         rango = f"8 de cada 10 veces terminó entre {ap(lo)} y {ap(hi)}" if lo and hi else f"lo más cerca está {ap(dn)} o {ap(up)}"
-        motivo = " (en su repaso no le ganó a lo normal)" if main["sin_ventaja"] else ""
+        motivo = " (sin ventaja medida para el primer toque)" if sin_toque else ""
         head = f"Hasta las {hh} h, sin dirección clara{motivo}: {rango}."
     agree = n_up if bias == "alcista" else n_dn
     if not signals:
@@ -2346,43 +2379,57 @@ def learning_text(a):
 
 
 def log_and_score(entries, closes_by_tf):
-    rows = []
+    # Primera emisión válida por vencimiento, incluso con duplicados en el mismo lote.
+    rows, seen = [], set()
+
+    def registrar(r):
+        if len(r) not in (5, 7, 8):
+            return
+        try:
+            t, tf, h, p, pr = int(r[0]), r[1], int(r[2]), float(r[3]), float(r[4])
+            if (tf not in TF_MIN or t < 0 or h <= 0 or not math.isfinite(p) or p <= 0 or not 0 <= pr <= 100
+                    or (t, tf, h) in seen):
+                return
+            fila = [t, tf, h, rp(p), round(pr, 1)]
+            if len(r) >= 7 and not (r[5] is None and r[6] is None):
+                lo, hi = float(r[5]), float(r[6])
+                if not (0 < lo <= hi and math.isfinite(hi) and lo * .9 <= p <= hi * 1.1):
+                    return
+                fila.extend((rp(lo), rp(hi)))
+        except (ValueError, TypeError, OverflowError):
+            return
+        seen.add((t, tf, h))
+        rows.append(fila)
+
     if os.path.exists(LOG_FILE):
         with open(LOG_FILE) as f:
-            rows = [r for r in csv.reader(f) if len(r) in (5, 7)]     # 5: registros viejos, sin el rango
-    seen = {(r[0], r[1], r[2]) for r in rows}
-    fmt = lambda x: f"{x:.{dec_precio(x)}f}"
-    def precio_ok(tf, h, p, lo, hi):
-        # un precio fuera de su propio rango (min -10%, max +10%) es un dato roto: no se anota
-        if lo is not None and hi is not None and not lo * 0.9 <= p <= hi * 1.1:
-            print(f"Aviso: no anoto {tf} +{h} ({p}): fuera de su rango {lo}-{hi}")
-            return False
-        return True
-    rows += [[str(t), tf, str(h), fmt(p), f"{pr:.1f}"] + ([] if lo is None or hi is None else [fmt(lo), fmt(hi)])
-             for t, tf, h, p, pr, lo, hi, *_ in entries
-             if (str(t), tf, str(h)) not in seen and precio_ok(tf, h, p, lo, hi)]   # *_: lo demas (historial.py)
-    rows = rows[-20000:]        # como la version JS: el registro no crece sin limite (se lee y se escribe cada analisis)
+            for r in csv.reader(f):
+                registrar(r)
+    for r in entries:
+        registrar(r)
+    rows = rows[-20000:]
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(LOG_FILE, "w", newline="") as f:
         csv.writer(f).writerows(rows)
-    score = {}      # (tf, h) -> [casos, aciertos, brier, con rango, adentro del rango]
+    score = {}      # (tf, h) -> [casos, aciertos, suma Brier, con rango, adentro del rango, total Brier]
     for r in rows:
         t, tf, h, p, pr = r[:5]
         tf_ms = ccxt.Exchange.parse_timeframe(tf) * 1000
         future = closes_by_tf.get(tf, {}).get(int(t) + int(h) * tf_ms)
-        if future is None:
+        if future is None or not math.isfinite(future) or future <= 0:
             continue
-        sc = score.setdefault((tf, int(h)), [0, 0, 0.0, 0, 0])
+        sc = score.setdefault((tf, h), [0, 0, 0.0, 0, 0, 0])
         if len(r) == 7:
             sc[3] += 1
             sc[4] += float(r[5]) <= future <= float(r[6])
         prob = float(pr) / 100
+        up = future > p
+        sc[2] += (prob - up) ** 2
+        sc[5] += 1
         if prob == 0.5:
             continue
-        up = future > float(p)
         sc[0] += 1
         sc[1] += (prob > 0.5) == up
-        sc[2] += (prob - up) ** 2
     return score
 
 
@@ -2622,12 +2669,10 @@ def analyze():
     closes_by_tf = {tf: {c[0] + ccxt.Exchange.parse_timeframe(tf) * 1000: c[4] for c in cs} for tf, cs in candles.items()}
     global ULTIMAS_PREDICCIONES
     ULTIMAS_PREDICCIONES = entries   # las del modo en vivo van al historial constante (historial.py)
-    for (tf, h), (n, hits, brier, nr, adentro) in sorted(log_and_score(entries, closes_by_tf).items()):
-        if not n and not nr:        # sin casos medibles no hay nada que mostrar
-            continue
+    for (tf, h), (n, hits, brier, nr, adentro, total) in sorted(log_and_score(entries, closes_by_tf).items()):
         tf_min = ccxt.Exchange.parse_timeframe(tf) // 60
         rows.append({"tabla": "acierto", "tf": tf, "horizonte": label(h * tf_min), "pronosticos": n,
-                     "aciertos": round(hits / n * 100, 1) if n else None, "brier": round(brier / n, 3) if n else None,
+                     "aciertos": round(hits / n * 100, 1) if n else None, "brier": round(brier / total, 5), "pronosticos_brier": total,
                      # el rango del 80% es honesto si el precio termina adentro ~80% de las veces
                      "con_rango": nr, "en_rango": round(adentro / nr * 100, 1) if nr else None})
 
