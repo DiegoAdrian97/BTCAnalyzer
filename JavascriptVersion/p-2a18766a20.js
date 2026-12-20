@@ -767,7 +767,7 @@
         panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
         panel.classList.remove('on'); panel.hidden = true; borde.hidden = false; desconectar();
       }
-      window.dispatchEvent(new Event('resize'));        // el grafico y lo demas se acomodan al ancho nuevo
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
     }
     function abrir() {
       if (fijo) { const act = filas[A.get()]; if (act) { act.b.scrollIntoView({ block: 'nearest' }); act.b.focus({ preventScroll: true }); } return; }
@@ -1634,7 +1634,7 @@
       btn.setAttribute('aria-pressed', String(v));
       if (v) { pedir(); document.getElementById('vigilia-salir').focus({ preventScroll: true }); window.scrollTo(0, 0); }
       else { soltar(); RADIO.apagar(); btn.focus({ preventScroll: true }); }
-      window.dispatchEvent(new Event('resize'));
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => poner(!on));
@@ -1654,47 +1654,39 @@
     });
     mira();
   })();
-  // ---------- barra de pestañas (celular): Resumen, Gráfico, Análisis, Alertas ----------
+  // ---------- navegación principal: Resumen, Gráfico, Análisis, Alertas ----------
   (function () {
     const bar = document.getElementById('tabbar'); if (!bar) return;
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
-    const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-    const marcar = (k) => tabs.forEach((t) => { const on = t.dataset.tab === k; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
-    const IR = {
-      resumen: () => window.scrollTo({ top: 0, behavior: suave() }),
-      grafico: () => $('grafico').scrollIntoView({ behavior: suave(), block: 'start' }),
-      analisis: () => {   // abre la vista completa con el mismo handler del boton y baja a la primera seccion del analisis
-        if (document.documentElement.classList.contains('ab-simple')) $('vista-btn').click();
-        const d = ['esencial', 'vista-btn'].map($).find((e) => e && e.getClientRects().length); if (d) d.scrollIntoView({ behavior: suave(), block: 'start' });
-      },
-      alertas: () => $('nt-btn').click(),
-    };
-    tabs.forEach((t) => t.addEventListener('click', (e) => {
+    function cambiar(pagina) {
+      root.dataset.page = pagina;
+      tabs.forEach(t => {
+        const activa = t.dataset.tab === pagina;
+        t.classList.toggle('on', activa);
+        if (activa) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+      });
+      const titulo = root.querySelector('.market-caption');
+      titulo.textContent = { resumen:'Mercado', grafico:'Gráfico', analisis:'Análisis' }[pagina];
+      window.scrollTo({ top:0, behavior:'instant' });
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+    }
+    let resumenCompleto = false;
+    tabs.forEach(t => t.addEventListener('click', e => {
       e.stopPropagation();
-      if (t.dataset.tab !== 'alertas') { $('nt-pop').hidden = true; $('nt-btn').setAttribute('aria-expanded', 'false'); }   // las otras pestañas cierran la ventanita de Alertas
-      IR[t.dataset.tab](); if (t.dataset.tab !== 'alertas') marcar(t.dataset.tab);
+      const pagina = t.dataset.tab;
+      if (pagina === 'alertas') { $('nt-btn').click(); return; }
+      $('nt-pop').hidden = true;
+      $('nt-btn').setAttribute('aria-expanded', 'false');
+      if (root.dataset.page === 'resumen') resumenCompleto = !document.documentElement.classList.contains('ab-simple');
+      vista(pagina === 'analisis' || resumenCompleto, false);
+      cambiar(pagina);
     }));
+    $('saltar').addEventListener('click', () => {
+      if (root.dataset.page === 'grafico') cambiar('resumen');
+    }, true);
     { const na = tabs.find((t) => t.dataset.tab === 'alertas'), nbtn = $('nt-btn');   // Alertas copia aria-expanded de la campana
       if (na && nbtn && 'MutationObserver' in window) { const sy = () => na.setAttribute('aria-expanded', nbtn.getAttribute('aria-expanded') || 'false'); new MutationObserver(sy).observe(nbtn, { attributes: true, attributeFilter: ['aria-expanded'] }); sy(); } }   // stopPropagation: si no, el clic de afuera cierra las notificaciones recien abiertas
-    // pestaña activa segun la seccion que cruza el centro de la pantalla
-    if ('IntersectionObserver' in window) {
-      const mapa = new Map(), vis = new Map();
-      [['resumen', 'resumen'], ['respuesta', 'resumen'], ['grafico', 'grafico']].concat(['vista-btn', 'que-pasa', 'compras', 'posiciones', 'esencial', 'que-espero', 'aprendizaje', 'detalle-tec'].map((id) => [id, 'analisis']))
-        .forEach(([id, k]) => { const e = $(id); if (e) mapa.set(e, k); });
-      const io = new IntersectionObserver((es) => {
-        es.forEach((e) => vis.set(e.target, e.isIntersecting));
-        const q = [...mapa.keys()].filter((e) => vis.get(e)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-        if (q) marcar(mapa.get(q));
-        extremos();
-      }, { rootMargin: '-45% 0px -50% 0px' });
-      mapa.forEach((_, e) => io.observe(e));
-      // los extremos mandan: arriba de todo es "Resumen" (el gráfico ya cruza el centro) y al final de la página, "Análisis"
-      function extremos() {
-        const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-        if (scrollY < 80) marcar('resumen'); else if (fin) marcar('analisis');
-      }
-      let er = 0; addEventListener('scroll', () => { if (!er) er = requestAnimationFrame(() => { er = 0; extremos(); }); }, { passive: true });
-    }
     // el punto de Alertas copia al de la campana
     const nb = $('nt-badge'), tb = $('tab-badge');
     if (nb && tb) { const sync = () => { tb.hidden = nb.hidden; tb.textContent = nb.textContent; }; if ('MutationObserver' in window) new MutationObserver(sync).observe(nb, { attributes: true, childList: true, characterData: true, subtree: true }); sync(); }
@@ -3258,7 +3250,13 @@
     put('c24', num(s.cambio_24h), 2); put('c7', num(s.cambio_7d), 2); put('c200', num(s.sma200d_dist), 1); put('e200d', num(s.ema200d_dist), 1);
     const fu = num(s.funding); document.getElementById('fund').textContent = fu === null ? '—' : (fu > 0 ? '+' : '') + ar.format(',.4f')(fu) + '%';
 
-    const bars = pick(rows, 'vela', '1h').map((r) => ({ t: num(r.t), c: num(r.c) })).sort((a, b) => a.t - b.t).slice(-48);
+    const bars = pick(rows, 'vela', '1h').map(r => ({ t:num(r.t), c:num(r.c), l:num(r.l), h:num(r.h) })).sort((a, b) => a.t - b.t).slice(-48);
+    const range = document.getElementById('market-range');
+    range.hidden = bars.length !== 48 || bars.some(b => b.l === null || b.h === null);
+    if (!range.hidden) {
+      document.getElementById('low48').textContent = fp(Math.min(...bars.map(b => b.l)));
+      document.getElementById('high48').textContent = fp(Math.max(...bars.map(b => b.h)));
+    }
     const svg = d3.select('#spark'); svg.selectAll('*').remove();
     const box = document.getElementById('spark'); const W = Math.max(200, 'ResizeObserver' in window ? SPARK_W : box.clientWidth), H = 64;   // ancho cacheado (ResizeObserver): leerlo despues de escribir fuerza un layout
     svg.attr('viewBox', `0 0 ${W} ${H}`);
@@ -7469,12 +7467,12 @@
   document.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
     const k = claveDe(e.target);
-    if (!k) { if (actual) ocultar(); return; }
+    if (!k) { clearTimeout(tShow); if (actual) ocultar(); return; }
     clearTimeout(tShow); clearTimeout(tHide);
     const espera = !card.hidden || Date.now() - caliente < 400 ? 60 : 450;
     tShow = setTimeout(() => mostrar(k[0], k[1], k[2]), espera);
   });
-  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && actual) ocultar(true); }, true);
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { clearTimeout(tShow); if (actual) ocultar(true); } }, true);
   // dedo: mantener apretado
   let hold = null, sinClick = 0;
   document.addEventListener('pointerdown', (e) => {

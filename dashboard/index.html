@@ -2581,15 +2581,161 @@
   }
   /* las partes de abajo se miden y pintan al llegar (la pagina completa pesa ~6.000 px): el IntersectionObserver y el sticky siguen andando */
   .ab-parte:is(#parte-ctx, #parte-conf, #parte-herr) > .ab-parte-c { content-visibility: auto; contain-intrinsic-width: auto 0px; contain-intrinsic-height: auto 900px; }   /* el contenido, no el <summary>: el titulo siempre se pinta */
+  /* Mercado: superficies sólidas y un acento independiente de la dirección del precio. */
+  html:root {
+    --t2-bg:#f3f5f9; --t2-panel:#fff; --t2-ink:#162037; --t2-mute:#536179;
+    --t2-line:#dce2eb; --t2-line2:#c7d0df; --t2-thumb:#e9edf6; --accent:#5145cc;
+    --t2-sunk:color-mix(in srgb,var(--t2-ink) 6%,transparent);
+    --vidrio-p:var(--t2-panel); --vidrio-m:var(--t2-panel); --vidrio-b:var(--t2-panel);
+    --vidrio-c:var(--t2-panel); --vidrio-h:var(--t2-bg); --vidrio-v:var(--t2-sunk);
+    --vidrio-t:var(--t2-thumb); --vidrio-bd:var(--t2-line); --vidrio-sep:var(--t2-line);
+    --vidrio-fx:none; --vidrio-fx-p:none; --vidrio-glow:transparent;
+    --clima-up-base:var(--t2-bg); --clima-dn-base:var(--t2-bg); --clima-nd-base:var(--t2-bg);
+    --wash:color-mix(in srgb,var(--accent) 12%,var(--t2-panel)); --rail:178px;
+  }
+  @media(prefers-color-scheme:dark){
+    html:root:not([data-theme="light"]){ --t2-bg:#0c1019; --t2-panel:#151b28; --t2-ink:#f1f4fb; --t2-mute:#a3b0c7; --t2-line:#273044; --t2-line2:#39445a; --t2-thumb:#303951; --accent:#af9bff; }
+  }
+  html:root[data-theme="dark"]{ --t2-bg:#0c1019; --t2-panel:#151b28; --t2-ink:#f1f4fb; --t2-mute:#a3b0c7; --t2-line:#273044; --t2-line2:#39445a; --t2-thumb:#303951; --accent:#af9bff; }
+  #amb, .market-brand, .market-caption, .market-range { display:none }
+  html:not(.ab-vigilia) #analista {
+    --hero-fg:var(--t2-ink); font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric:tabular-nums; color:var(--t2-ink);
+  }
+  #analista button:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+  html:not(.ab-vigilia) #analista :is(#precio,#grafico:not(.ab-fs),#hoja > .ab-card,#vista-btn,.ab-more-list > .ab-more) {
+    border:1px solid var(--t2-line); border-radius:16px; box-shadow:0 3px 8px #101a3905 !important;
+    background:var(--t2-panel); box-sizing:border-box; margin:0; min-width:0;
+  }
+  html:not(.ab-vigilia) #analista :is(#grafico,#hoja,#hoja > .ab-card,#vista-btn,#tabbar,#resumen)::before,
+  html:not(.ab-vigilia) #analista :is(#hoja > .ab-card,#vista-btn)::after { content:none }
+  html:not(.ab-vigilia) #analista :is(.ab-iconbtn.ab-round,#act-btn,#rs-plz button,#tfs.ab-seg,#tfs.ab-seg button) {
+    border-radius:9px; box-shadow:none; border-color:transparent; background:var(--t2-sunk); color:var(--t2-ink);
+  }
+  html:not(.ab-vigilia) #analista #tfs.ab-seg button { background:transparent }
+  html:not(.ab-vigilia) #analista :is(#tfs.ab-seg,#rs-plz) button[aria-pressed=true],
+  html:not(.ab-vigilia) #analista :is(.ab-iconbtn.ab-round,#act-btn,#rs-plz button,#tfs.ab-seg button):hover,
+  #analista #tabbar .ab-tab.on, #analista #tabbar .ab-tab:hover { background:var(--wash); color:var(--accent); box-shadow:none }
+  html:not(.ab-vigilia) #analista #precio {
+    display:flex!important; flex-direction:column; align-items:stretch!important; justify-content:space-between;
+    gap:12px!important; padding:22px; text-align:left; width:100%; color:var(--t2-ink);
+  }
+  html:not(.ab-vigilia) #analista #precio :is(#hero-verd,#hero-sub) { display:none }
+  html:not(.ab-vigilia) #analista #precio #hero-k:not(:empty) { display:block; color:var(--t2-mute); font-size:14px; font-weight:600; opacity:1 }
+  html:not(.ab-vigilia) #analista #precio .ab-top-price { display:grid; gap:14px; order:0; margin:0; min-width:0 }
+  html:not(.ab-vigilia) #analista #precio .ab-price { font-size:clamp(32px,3.4vw,54px); letter-spacing:-.045em; line-height:1.12; font-weight:650; color:var(--t2-ink) }
+  html:not(.ab-vigilia) #analista #precio .ab-price small { display:inline; font-size:12px; margin-left:8px; color:var(--t2-mute); letter-spacing:.04em }
+  html:not(.ab-vigilia) #analista #precio #spark { display:block; width:100%; height:86px; overflow:visible }
+  html:not(.ab-vigilia) #analista #precio #spark path { vector-effect:non-scaling-stroke }
+  html:not(.ab-vigilia) #analista #precio .ab-pills { display:grid!important; grid-template-columns:repeat(3,1fr); width:100%; height:auto; gap:8px; margin:0; padding:14px 0 0; border-top:1px solid var(--t2-line); overflow:visible }
+  html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(-n+2),:last-child) {
+    display:grid!important; gap:4px; padding:0; margin:0; font-size:12px; text-transform:none; color:var(--t2-mute); background:none; border:0; text-align:left; justify-content:start;
+  }
+  html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(3),:nth-child(4)), #analista #precio .ab-pill::before, #analista #precio .ab-pill::after { display:none!important }
+  html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill b { font-size:15px; font-weight:650; margin:0 }
+  html:not(.ab-vigilia) #analista #precio .market-range:not([hidden]) { display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; font-size:12px; color:var(--t2-mute) }
+  .market-range b { color:var(--t2-ink) }
+  #analista #hoja #respuesta { padding:20px; gap:14px; align-content:center }
+  #analista #hoja #respuesta .ab-rs-h { padding:0; border:0 }
+  #analista #hoja #respuesta .ab-rs-dir { font-size:clamp(23px,2.1vw,32px); letter-spacing:-.035em }
+  #analista #hoja #respuesta #rs-sub:not([hidden]) { display:block; font-size:13px; color:var(--t2-mute) }
+  #analista #hoja #vista-btn { background:var(--wash); border-color:transparent; color:var(--accent); padding:16px }
+  #analista #hoja #vista-btn small { color:var(--t2-mute) }
+  #analista #tabbar { background:var(--t2-panel); box-shadow:none; border-radius:0 }
+  #analista #tabbar .ab-tab { border-radius:10px; cursor:pointer; font-family:inherit }
+  html:not(.ab-vigilia) #analista .market-brand { display:flex; align-items:center; gap:9px; font-size:17px; font-weight:750; letter-spacing:-.045em; color:var(--t2-ink) }
+  .market-brand svg { width:32px; height:32px }
+  @media(min-width:1000px) {
+    html:not(.ab-vigilia) #dash-root { padding-left:calc(var(--rail) + 24px); padding-top:0 }
+    html:not(.ab-vigilia):not(.ab-fs-on) #tabbar {
+      position:fixed; inset:0 auto 0 0; z-index:32; width:var(--rail); display:flex; flex-direction:column;
+      padding:18px 12px; gap:6px; box-sizing:border-box; border-right:1px solid var(--t2-line);
+    }
+    #tabbar .market-brand { margin:0 auto 32px }
+    #tabbar .ab-tab { display:flex; align-items:center; gap:12px; padding:14px; font-size:14px; font-weight:600; color:var(--t2-mute); border:none; background:none; position:relative }
+    #tabbar .ab-tab svg { width:20px; height:20px }
+    html:not(.ab-vigilia) #analista { display:grid; grid-template-columns:minmax(0,1fr) minmax(370px,1.14fr); gap:18px; align-items:stretch }
+    html:not(.ab-vigilia) #analista :is(#escena,#hoja,#resumen) { display:contents; backdrop-filter:none; -webkit-backdrop-filter:none }
+    html:not(.ab-vigilia) #resumen .ab-top-l { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-height:68px; background:var(--t2-bg); position:sticky; top:0; z-index:30; border-bottom:1px solid var(--t2-line) }
+    #resumen .ab-top-l .ab-live { margin-left:auto; display:flex }
+    #resumen .market-caption { display:block; font-weight:700; font-size:20px; letter-spacing:-.03em; margin-right:12px }
+    html:not(.ab-vigilia) #hoja > * { grid-column:1/-1; order:5; min-width:0 }
+    html:not(.ab-vigilia) #hoja > :is(#respuesta,#rs-sin,#rs-skel) { grid-column:2; grid-row:2; order:1 }
+    html:not(.ab-vigilia) #precio { grid-column:1; grid-row:2 }
+    html:not(.ab-vigilia) #analista #escena > #grafico:not(.ab-fs) {
+      grid-column:1/-1; grid-row:3; position:relative; top:auto; max-height:none; padding:18px; order:3;
+    }
+    html:not(.ab-vigilia):not(.ab-multi):not(.ab-ex-largo) #analista #escena > #grafico:not(.ab-fs) { height:clamp(490px,78vh,950px) }
+    html:not(.ab-vigilia) #hoja > :is(#esencial,#detalle-tec,#compras,#posiciones,.ab-card:not(#respuesta,#rs-sin,#rs-skel)) { width:100%; max-width:960px; justify-self:center; padding:22px }
+    html:not(.ab-vigilia) #hoja > #vista-btn { max-width:960px; width:100%; justify-self:center }
+  }
+  @media(max-width:1199px) { :root:root { --rail:82px } #tabbar .market-brand span { display:none } #tabbar .ab-tab { flex-direction:column; font-size:11px; padding:12px 0; gap:6px } }
+  @media(max-width:999.98px) {
+    #analista #tabbar { left:0; right:0; bottom:0; border-top:1px solid var(--t2-line); height:calc(64px + env(safe-area-inset-bottom)); padding:5px 8px calc(5px + env(safe-area-inset-bottom)) }
+    html:not(.ab-vigilia) #analista #tabbar .market-brand { display:none }
+    html:not(.ab-vigilia) #analista #precio { margin-top:12px; padding:16px; gap:9px!important }
+    html:not(.ab-vigilia) #analista #precio #spark { height:60px }
+    html:not(.ab-vigilia) #analista #precio .ab-price { font-size:36px }
+    html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill b { font-size:13px }
+    #analista #hoja #respuesta { padding:16px }
+    #analista #hoja #respuesta #rs-plz button { padding:0 2px }
+    #analista #hoja #respuesta .ab-pbar-n b { font-size:21px }
+    #analista #hoja #respuesta .ab-pbar-n { margin:10px 0 }
+    #analista #resumen .ab-top-l { gap:5px }
+  }
+  /* Los controles comparten estado entre vistas, sin duplicar el gráfico. */
+  html:not(.ab-vigilia) #analista #precio .ab-pill b::after, #analista #grafico:not(.ab-fs)::after { content:none }
+  #analista:is(.ab-cargando,.ab-error) #precio :is(#market-range,#spark,.ab-pills) { display:none!important }
+  #analista.ab-error #precio #hero-verd { display:block }
+  #analista #hoja #respuesta #rs-dir { position:static; width:auto; height:auto; clip-path:none; white-space:normal }
+  #analista #grafico:not(.ab-fs) #tfs.ab-seg { background:var(--t2-sunk); border-radius:10px; border:none }
+  #analista #grafico:not(.ab-fs) #tfs.ab-seg button { border-radius:7px; box-shadow:none; border:0 }
+  #analista #grafico:not(.ab-fs) #tfs.ab-seg button[aria-pressed=true] { background:var(--accent); color:var(--t2-panel) }
+  #analista #grafico:not(.ab-fs) :is(#dib-btn,#tipo-btn,#lm-btn,#repro-btn,#capas-btn) { border-radius:9px; box-shadow:none }
+  #analista #hoja #rs-sin { align-content:center }
+  html:not(.ab-vigilia) #analista:has(#respuesta.ab-oculta) #precio { grid-column:1/-1 }
+  html:not(.ab-vigilia) #analista[data-page="grafico"] #hoja > :not(.ab-credito),
+  html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio :is(#spark,#market-range,.ab-pills),
+  html:not(.ab-vigilia) #analista[data-page="analisis"]:not(.ab-error) #grafico:not(.ab-fs) { display:none!important }
+  html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; align-items:center!important; padding:10px 16px }
+  #analista:is([data-page="grafico"],[data-page="analisis"]) #precio .ab-top-price { width:auto }
+  #analista:is([data-page="grafico"],[data-page="analisis"]) #precio .ab-price { font-size:23px }
+  html:not(.ab-vigilia) #analista #hoja > .ab-credito { order:10 }
+  @media(max-width:999.98px){
+    #analista #resumen .ab-top-l { margin-bottom:12px }
+    html:not(.ab-vigilia) #analista #precio { margin-top:0 }
+    #analista #hoja #respuesta { padding:16px; gap:10px }
+    #analista #hoja #respuesta .ab-rs-h { margin:0 }
+  }
+  #analista #act-borde { display:none }
+  html.ab-vigilia .market-caption { display:none }
+  #analista[data-page="analisis"] #vista-btn { display:none }
+  @media(min-width:1000px) {
+    #analista #mini { inset:auto auto 18px 10px; width:calc(var(--rail) - 20px); box-sizing:border-box;
+      flex-direction:column; align-items:center; gap:4px; border-radius:10px; padding:10px 0; transform:none;
+      background:var(--t2-sunk)!important; box-shadow:none; visibility:hidden; color:var(--t2-ink); font-size:12px }
+    #analista #mini.on { visibility:visible }
+    #mini :is(#mini-h,i) { display:none }
+    #analista[data-page="analisis"] #hoja > #esencial:not(.ab-oculta) { grid-column:1; grid-row:3; align-self:stretch; padding:18px }
+    #analista[data-page="analisis"] #hoja > :is(#respuesta,#rs-skel,#rs-sin) { grid-row:3 }
+    #analista[data-page="analisis"]:has(#esencial.ab-oculta) #hoja > #respuesta,
+    #analista[data-page="analisis"]:has(#respuesta.ab-oculta) #hoja > #esencial:not(.ab-oculta) { grid-column:1/-1 }
+    #analista #hoja > .ab-credito { justify-self:center; text-align:center; width:100% }
+  }
+  @media(min-width:1400px) {
+    html:not(.ab-vigilia) #analista #precio .ab-pills { grid-template-columns:repeat(5,auto); justify-content:space-between }
+    html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(3),:nth-child(4)) { display:grid!important; gap:4px; padding:0; text-align:left; font-size:12px; color:var(--t2-mute) }
+  }
 </style>
 
-<div class="ab ab-first ab-cargando" id="analista" data-source="analisis">
+<div class="ab ab-first ab-cargando" id="analista" data-page="resumen" data-source="analisis">
   <a class="ab-skip" href="#respuesta" id="saltar">Saltar al análisis</a>
   <div class="ab-amb" id="amb" aria-hidden="true"><i></i><i></i><b></b></div>
-  <!-- escena: cabecera y grafico, quietos atras; la hoja con el analisis pasa por encima al subir -->
+  <!-- Cabecera, cotización y gráfico compartidos por las vistas -->
   <div class="ab-escena" id="escena">
   <header class="ab-top" id="resumen">
     <div class="ab-top-l">
+      <span class="market-caption">Mercado</span>
       <span class="ab-live"><i></i><span><span class="ab-live-par"><span id="moneda-lbl">BTC</span>/USDT perpetuo · </span>actualizado <span data-source="analisis" data-field="hora_local" data-where="tabla=resumen">—</span><span class="ab-live-sig"> · <span id="next-run">—</span></span></span><span class="ab-live-state" id="live-state"></span></span>
       <div class="ab-title-row"><h1 class="ab-title" id="ab-title">Analista BTC</h1>
         <button type="button" class="ab-iconbtn ab-round ab-nt-btn" id="nt-btn" aria-label="Notificaciones" aria-expanded="false" aria-controls="nt-pop">
@@ -2630,11 +2776,14 @@
       </div>
       <div class="ab-hero-verd" id="hero-verd" aria-hidden="true"></div>
       <div class="ab-hero-linea" id="hero-sub" aria-hidden="true"></div>
+      <div class="market-range" id="market-range" hidden>
+        <span>48 velas · 1 h</span><span>Mín. <b id="low48"></b></span><span>Máx. <b id="high48"></b></span>
+      </div>
       <div class="ab-pills">
         <span class="ab-pill">24 h <b id="c24" data-source="analisis" data-field="cambio_24h" data-where="tabla=resumen">—</b></span>
         <span class="ab-pill">7 días <b id="c7" data-source="analisis" data-field="cambio_7d" data-where="tabla=resumen">—</b></span>
         <span class="ab-pill" title="Contra la EMA 200 diaria (la línea gris del gráfico diario)">vs EMA 200 d <b id="e200d" data-source="analisis" data-field="ema200d_dist" data-where="tabla=resumen">—</b></span>
-        <span class="ab-pill" title="Contra el promedio simple de los últimos 200 cierres diarios (no es la EMA del gráfico)">vs media simple 200 d <b id="c200" data-source="analisis" data-field="sma200d_dist" data-where="tabla=resumen">—</b></span>
+        <span class="ab-pill" title="Contra el promedio simple de los últimos 200 cierres diarios (no es la EMA del gráfico)">vs SMA 200 d <b id="c200" data-source="analisis" data-field="sma200d_dist" data-where="tabla=resumen">—</b></span>
         <span class="ab-pill">Funding <b id="fund" data-source="analisis" data-field="funding" data-where="tabla=resumen">—</b></span>
       </div>
     </div>
@@ -3006,7 +3155,8 @@
   </div>
   <button type="button" class="ab-arriba" id="arriba-btn" aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <nav class="ab-tabbar" id="tabbar" aria-label="Secciones">
-    <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Resumen" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Resumen</span></button>
+    <div class="market-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#7155ef"/><path d="M6 21L13 13L18 18L26 9M20 9H26V15" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BTC Analyzer</span></div>
+    <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Resumen" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Resumen</span></button>
     <button type="button" class="ab-tab" data-tab="grafico" aria-label="Gráfico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M4 9h6M14 15h6"/><rect x="5" y="9" width="4" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="7" width="4" height="8" rx="1" fill="currentColor" stroke="none"/></svg><span>Gráfico</span></button>
     <button type="button" class="ab-tab" data-tab="analisis" aria-label="Análisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 17l5.5-6 4 3.5 7-8M15 6.5h5.5V12"/></svg><span>Análisis</span></button>
     <button type="button" class="ab-tab" data-tab="alertas" aria-label="Alertas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"/></svg><span>Alertas</span><span class="ab-nt-badge" id="tab-badge" hidden>0</span></button>
@@ -3808,7 +3958,7 @@
         panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
         panel.classList.remove('on'); panel.hidden = true; borde.hidden = false; desconectar();
       }
-      window.dispatchEvent(new Event('resize'));        // el grafico y lo demas se acomodan al ancho nuevo
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
     }
     function abrir() {
       if (fijo) { const act = filas[A.get()]; if (act) { act.b.scrollIntoView({ block: 'nearest' }); act.b.focus({ preventScroll: true }); } return; }
@@ -4675,7 +4825,7 @@
       btn.setAttribute('aria-pressed', String(v));
       if (v) { pedir(); document.getElementById('vigilia-salir').focus({ preventScroll: true }); window.scrollTo(0, 0); }
       else { soltar(); RADIO.apagar(); btn.focus({ preventScroll: true }); }
-      window.dispatchEvent(new Event('resize'));
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => poner(!on));
@@ -4695,47 +4845,39 @@
     });
     mira();
   })();
-  // ---------- barra de pestañas (celular): Resumen, Gráfico, Análisis, Alertas ----------
+  // ---------- navegación principal: Resumen, Gráfico, Análisis, Alertas ----------
   (function () {
     const bar = document.getElementById('tabbar'); if (!bar) return;
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
-    const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-    const marcar = (k) => tabs.forEach((t) => { const on = t.dataset.tab === k; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
-    const IR = {
-      resumen: () => window.scrollTo({ top: 0, behavior: suave() }),
-      grafico: () => $('grafico').scrollIntoView({ behavior: suave(), block: 'start' }),
-      analisis: () => {   // abre la vista completa con el mismo handler del boton y baja a la primera seccion del analisis
-        if (document.documentElement.classList.contains('ab-simple')) $('vista-btn').click();
-        const d = ['esencial', 'vista-btn'].map($).find((e) => e && e.getClientRects().length); if (d) d.scrollIntoView({ behavior: suave(), block: 'start' });
-      },
-      alertas: () => $('nt-btn').click(),
-    };
-    tabs.forEach((t) => t.addEventListener('click', (e) => {
+    function cambiar(pagina) {
+      root.dataset.page = pagina;
+      tabs.forEach(t => {
+        const activa = t.dataset.tab === pagina;
+        t.classList.toggle('on', activa);
+        if (activa) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+      });
+      const titulo = root.querySelector('.market-caption');
+      titulo.textContent = { resumen:'Mercado', grafico:'Gráfico', analisis:'Análisis' }[pagina];
+      window.scrollTo({ top:0, behavior:'instant' });
+      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+    }
+    let resumenCompleto = false;
+    tabs.forEach(t => t.addEventListener('click', e => {
       e.stopPropagation();
-      if (t.dataset.tab !== 'alertas') { $('nt-pop').hidden = true; $('nt-btn').setAttribute('aria-expanded', 'false'); }   // las otras pestañas cierran la ventanita de Alertas
-      IR[t.dataset.tab](); if (t.dataset.tab !== 'alertas') marcar(t.dataset.tab);
+      const pagina = t.dataset.tab;
+      if (pagina === 'alertas') { $('nt-btn').click(); return; }
+      $('nt-pop').hidden = true;
+      $('nt-btn').setAttribute('aria-expanded', 'false');
+      if (root.dataset.page === 'resumen') resumenCompleto = !document.documentElement.classList.contains('ab-simple');
+      vista(pagina === 'analisis' || resumenCompleto, false);
+      cambiar(pagina);
     }));
+    $('saltar').addEventListener('click', () => {
+      if (root.dataset.page === 'grafico') cambiar('resumen');
+    }, true);
     { const na = tabs.find((t) => t.dataset.tab === 'alertas'), nbtn = $('nt-btn');   // Alertas copia aria-expanded de la campana
       if (na && nbtn && 'MutationObserver' in window) { const sy = () => na.setAttribute('aria-expanded', nbtn.getAttribute('aria-expanded') || 'false'); new MutationObserver(sy).observe(nbtn, { attributes: true, attributeFilter: ['aria-expanded'] }); sy(); } }   // stopPropagation: si no, el clic de afuera cierra las notificaciones recien abiertas
-    // pestaña activa segun la seccion que cruza el centro de la pantalla
-    if ('IntersectionObserver' in window) {
-      const mapa = new Map(), vis = new Map();
-      [['resumen', 'resumen'], ['respuesta', 'resumen'], ['grafico', 'grafico']].concat(['vista-btn', 'que-pasa', 'compras', 'posiciones', 'esencial', 'que-espero', 'aprendizaje', 'detalle-tec'].map((id) => [id, 'analisis']))
-        .forEach(([id, k]) => { const e = $(id); if (e) mapa.set(e, k); });
-      const io = new IntersectionObserver((es) => {
-        es.forEach((e) => vis.set(e.target, e.isIntersecting));
-        const q = [...mapa.keys()].filter((e) => vis.get(e)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-        if (q) marcar(mapa.get(q));
-        extremos();
-      }, { rootMargin: '-45% 0px -50% 0px' });
-      mapa.forEach((_, e) => io.observe(e));
-      // los extremos mandan: arriba de todo es "Resumen" (el gráfico ya cruza el centro) y al final de la página, "Análisis"
-      function extremos() {
-        const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-        if (scrollY < 80) marcar('resumen'); else if (fin) marcar('analisis');
-      }
-      let er = 0; addEventListener('scroll', () => { if (!er) er = requestAnimationFrame(() => { er = 0; extremos(); }); }, { passive: true });
-    }
     // el punto de Alertas copia al de la campana
     const nb = $('nt-badge'), tb = $('tab-badge');
     if (nb && tb) { const sync = () => { tb.hidden = nb.hidden; tb.textContent = nb.textContent; }; if ('MutationObserver' in window) new MutationObserver(sync).observe(nb, { attributes: true, childList: true, characterData: true, subtree: true }); sync(); }
@@ -6299,7 +6441,13 @@
     put('c24', num(s.cambio_24h), 2); put('c7', num(s.cambio_7d), 2); put('c200', num(s.sma200d_dist), 1); put('e200d', num(s.ema200d_dist), 1);
     const fu = num(s.funding); document.getElementById('fund').textContent = fu === null ? '—' : (fu > 0 ? '+' : '') + ar.format(',.4f')(fu) + '%';
 
-    const bars = pick(rows, 'vela', '1h').map((r) => ({ t: num(r.t), c: num(r.c) })).sort((a, b) => a.t - b.t).slice(-48);
+    const bars = pick(rows, 'vela', '1h').map(r => ({ t:num(r.t), c:num(r.c), l:num(r.l), h:num(r.h) })).sort((a, b) => a.t - b.t).slice(-48);
+    const range = document.getElementById('market-range');
+    range.hidden = bars.length !== 48 || bars.some(b => b.l === null || b.h === null);
+    if (!range.hidden) {
+      document.getElementById('low48').textContent = fp(Math.min(...bars.map(b => b.l)));
+      document.getElementById('high48').textContent = fp(Math.max(...bars.map(b => b.h)));
+    }
     const svg = d3.select('#spark'); svg.selectAll('*').remove();
     const box = document.getElementById('spark'); const W = Math.max(200, 'ResizeObserver' in window ? SPARK_W : box.clientWidth), H = 64;   // ancho cacheado (ResizeObserver): leerlo despues de escribir fuerza un layout
     svg.attr('viewBox', `0 0 ${W} ${H}`);
@@ -10510,12 +10658,12 @@
   document.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
     const k = claveDe(e.target);
-    if (!k) { if (actual) ocultar(); return; }
+    if (!k) { clearTimeout(tShow); if (actual) ocultar(); return; }
     clearTimeout(tShow); clearTimeout(tHide);
     const espera = !card.hidden || Date.now() - caliente < 400 ? 60 : 450;
     tShow = setTimeout(() => mostrar(k[0], k[1], k[2]), espera);
   });
-  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && actual) ocultar(true); }, true);
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { clearTimeout(tShow); if (actual) ocultar(true); } }, true);
   // dedo: mantener apretado
   let hold = null, sinClick = 0;
   document.addEventListener('pointerdown', (e) => {
