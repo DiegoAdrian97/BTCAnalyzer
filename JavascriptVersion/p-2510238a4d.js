@@ -71,6 +71,7 @@
   // precio en cifras de ancho fijo; con dir (1 sube, -1 baja) las que cambiaron entran rodando desde ese lado
   const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
   function ponerPrecio(pe, txt, dir) {
+    document.getElementById("pulse-price").textContent = txt;
     let w = pe.querySelector('.ab-pd');
     if (!w) { w = el('span', 'ab-pd'); pe.prepend(w); }
     const viejo = w.textContent;
@@ -886,10 +887,64 @@
   // ---------- analisis central (fila 'central' de analisis.js): 5 puntos en la temporalidad elegida ----------
   const CE_PLAZO = { '5m': '5 min', '15m': '15 min', '1h': '1 hora', '4h': '4 horas', '1d': '1 día', '1w': '1 semana', '1M': '1 mes' };
   const okv = (x) => x !== null && x !== undefined;
+  // Portada móvil. Las filas usan las mismas probabilidades de cierre que el análisis.
+  const pulse = document.getElementById('pulse');
+  const pulseEl = id => document.getElementById('pulse-' + id);
+  const pulseList = pulseEl('list');
+  const pulsePeriods = ['1 hora','4 horas','1 día','1 semana','1 mes'];
+  for (const period of pulsePeriods) {
+    const button = el('button');
+    button.type = 'button'; button.dataset.period = period;
+    button.append(el('span','',period), el('b'), el('i'), el('b'));
+    button.addEventListener('click', () => setPlazo(period));
+    pulseList.append(button);
+  }
+  // Relieve decorativo sin escala ni datos de mercado.
+  const art = d3.select('#pulse-art');
+  for (let i = 0; i < 37; i++) {
+    art.append('path').attr('d', `M ${80+i*5} 260 C ${320+i*2} ${198-i*2}, ${168+i*5} ${130-i*4}, 410 ${38+i*4}`)
+      .attr('stroke','white').attr('stroke-opacity',.14 + i*.007).attr('stroke-width',.9).attr('fill','none');
+  }
+  pulseEl('explain').addEventListener('click', () => root.querySelector('[data-tab="analisis"]').click());
+  pulseEl('history').addEventListener('click', e => {
+    const open = root.classList.toggle('history-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.lastElementChild.textContent = open ? '−' : '＋';
+    if (open) e.currentTarget.scrollIntoView({block:'start'});
+  });
+  function paintPulse(rows, sum, c) {
+    const periods = pick(rows,'plazo');
+    const active = c && (c.plazo || CE_PLAZO[c.tf]);
+    pulseEl('period').textContent = c ? [document.getElementById('rs-t').textContent, hastaFrase(c)].filter(Boolean).join(' · ') : '';
+    pulseEl('call').textContent = c ? document.getElementById('rs-dir').textContent : 'Sin pronóstico';
+    pulseEl('change').textContent = okv(sum.cambio_24h) ? sg(num(sum.cambio_24h),2) + ' · 24 h' : '';
+    for (const b of pulseList.children) {
+      const name = b.dataset.period;
+      const p = periods.find(x => x.plazo === name);
+      const has = p && okv(p.sube);
+      const u = has ? Math.round(num(p.sube)) : null;
+      b.disabled = !has && !pick(rows,'central').some(x => x.tf === PLAZO_VIEW[name]);
+      b.setAttribute('aria-pressed',String(active === name));
+      b.setAttribute('aria-label',has ? `${name}, sube ${u}%, baja ${100-u}%` : name + ', sin datos');
+      b.children[1].textContent = has ? u + '%' : '—';
+      b.children[3].textContent = has ? (100-u) + '%' : '—';
+      b.style.setProperty('--up-share',has ? num(p.sube)+'%' : '0%');
+    }
+    pulseEl('levels').hidden = !c;
+    if (!c) return;
+    pulseEl('unit').textContent = (active || c.tf) + ' · USDT';
+    pulseEl('low').textContent = okv(c.soporte) ? fp(num(c.soporte)) : '—';
+    pulseEl('high').textContent = okv(c.resistencia) ? fp(num(c.resistencia)) : '—';
+    const p = periods.find(x => x.plazo === active);
+    pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
+      ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
+    pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
+  }
   function drawCentro(rows, sum) {
     const sec = document.getElementById('centro'), todas = pick(rows, 'central');
     const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === S.tf) || todas.find((x) => x.tf === '1h');
     drawRespuesta(rows, sum, c);
+    paintPulse(rows, sum, c);
     // "Por qué / qué mueve / cuánto le creo" solo se rehace si cambió algo de lo que lo arma (el calendario, con una suma de control: no se serializa entero)
     { const suma = (xs) => xs.reduce((a, r) => a + (num(r.t) || 0) + (num(r.actual) || 0) + (num(r.previsto) || 0), 0);
       const fz = [c, pick(rows, 'plazo').find((r) => r.plazo === S.plazo), pick(rows, 'termometro')[0], (pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'porque') || {}).texto, pick(rows, 'movimiento')[0],

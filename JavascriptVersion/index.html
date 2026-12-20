@@ -54,15 +54,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 <link rel="preconnect" href="https://api.bybit.com" crossorigin>
 <script>/* si el estilo no llega (falla de red o un despliegue a medias), se pide de nuevo sin cache: antes quedaba la pagina sin estilo */
 window.abCss = function () { try { var n = (window.abCssN = (window.abCssN || 0) + 1); if (n > 3) return;
-  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-6a9c33cfd9.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-f942519a40.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
   document.head.appendChild(l); } catch (e) {} };
 addEventListener('load', function () { try { if (!getComputedStyle(document.documentElement).getPropertyValue('--ab-css')) window.abCss(); } catch (e) {} });</script>
-<link rel="stylesheet" href="p-6a9c33cfd9.css" onerror="abCss()">
-<script>window.AB_PAGINA = "f95e3fc1c7";</script>
+<link rel="stylesheet" href="p-f942519a40.css" onerror="abCss()">
+<script>window.AB_PAGINA = "0b2111988f";</script>
 <script defer src="app.js?v=400b30c126"></script>
 <script defer src="lib/d3-7.9-reducido.min.js"></script>
 <script defer src="lib/lightweight-charts-5.1.0.js"></script>
-<script defer src="p-869f9e26c3.js"></script>
+<script defer src="p-2510238a4d.js"></script>
 </head><body><div id="dash-root">
 
 
@@ -108,6 +108,27 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
         <span class="ab-asset-k">Activo</span><b id="act-chip-t">BTC · Bitcoin</b>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
+  <section id="pulse" aria-label="Resumen del mercado">
+    <div class="pulse-cover">
+      <svg viewBox="0 0 390 235" preserveAspectRatio="none" aria-hidden="true" id="pulse-art"></svg>
+      <div class="pulse-quote"><strong id="pulse-price">—</strong> USDT <span id="pulse-change"></span></div>
+      <div class="pulse-caption" id="pulse-period"></div>
+      <h2 id="pulse-call" aria-live="polite">Preparando análisis</h2>
+      <button type="button" id="pulse-explain">Ver señales <span>↗</span></button>
+    </div>
+    <div class="pulse-paper">
+      <div class="pulse-section"><h2>Horizontes</h2><span>Probabilidad de cierre</span></div>
+      <div id="pulse-list" role="group" aria-label="Elegí un plazo para ver su pronóstico"></div>
+      <p id="pulse-note"><span>↑ Sube</span><span>↓ Baja</span></p>
+      <div id="pulse-levels">
+        <div class="pulse-section"><h2>Niveles</h2><span id="pulse-unit"></span></div>
+        <div class="pulse-values"><div>Soporte<b id="pulse-low"></b></div><div>Resistencia<b id="pulse-high"></b></div></div>
+        <div id="pulse-band"></div>
+        <p id="pulse-risk"></p>
+      </div>
+      <button type="button" id="pulse-history" aria-expanded="false" aria-controls="precio">Historial y métricas <span aria-hidden="true">＋</span></button>
+    </div>
+  </section>
     <div class="ab-top-r" id="precio">
       <div class="ab-hero-k" id="hero-k" aria-hidden="true"></div>
       <div class="ab-hero-vivo" id="hero-vivo" aria-hidden="true"></div>

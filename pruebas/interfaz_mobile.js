@@ -30,18 +30,33 @@ const worker = 'postMessage(' + JSON.stringify({ tipo:'analisis', sym:'BTCUSDT',
         return route.abort();
       });
       await page.goto('http://localhost/index.html');
-      await page.locator('#respuesta:not([hidden])').waitFor();
+      await page.locator('#respuesta:not([hidden])').waitFor({ state:'attached' });
       const visible = id => page.locator(id).isVisible();
-      assert(await visible('#spark'));
-      assert(await visible('#rs-bar .native-dial'));
       assert(!(await visible('#grafico')));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      await page.locator('#rs-plz [data-plazo="4 horas"]').click();
-      assert.equal(await page.locator('#rs-plz [data-plazo="4 horas"]').getAttribute('aria-pressed'),'true');
-      await page.locator('[data-native-page="analisis"]').click();
+      if (mobile) {
+        assert(await visible('#pulse'));
+        assert(!(await visible('#respuesta')));
+        assert(!(await visible('#spark')));
+        const row = page.locator('#pulse-list [data-period="4 horas"]');
+        await row.tap();
+        assert.equal(await row.getAttribute('aria-pressed'), 'true');
+        const period = fixture.rows.find(r => r.tabla === 'plazo' && r.plazo === '4 horas');
+        assert.equal(await row.locator('b').first().textContent(), Math.round(period.sube) + '%');
+        assert.equal(await page.locator('#pulse-call').textContent(),await page.locator('#rs-dir').textContent());
+        await page.locator('#pulse-history').tap();
+        assert(await visible('#spark'));
+        await page.locator('#pulse-history').tap();
+        await page.locator('#pulse-explain').tap();
+      } else {
+        assert(await visible('#spark'));
+        assert(await visible('#rs-bar .native-dial'));
+        await page.locator('#rs-plz [data-plazo="4 horas"]').click();
+        await page.locator('[data-native-page="analisis"]').click();
+      }
       assert(await visible('#esencial'));
       await page.locator('[data-tab="resumen"]').click();
-      await page.locator('[data-native-page="grafico"]').click();
+      await page.locator('[data-tab="grafico"]').click();
       assert(await visible('#grafico'));
       await page.locator('#tfs [data-tf="4h"]').click();
       await page.locator('#fs-btn').click();

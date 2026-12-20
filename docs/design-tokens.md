@@ -1,5 +1,7 @@
 # Diseño de la interfaz actual
 
+En celular, Mercado usa una portada propia (#pulse). Cada fila compara las probabilidades de cierre para un plazo y actualiza el pronóstico y los niveles. El historial de precios se abre desde Historial y métricas. La vista de escritorio conserva el indicador circular.
+
 Tres vistas comparten una única instancia del motor y del gráfico. Mercado presenta la cotización, los últimos 48 cierres horarios y una perspectiva con el mismo porcentaje y tasa base del modelo. Gráfico abre las velas y herramientas; Análisis conserva las señales, posiciones y el detalle técnico. En móvil las opciones de conexión, vigilia y tema se agrupan en un menú y las alertas quedan en la cabecera.
 
 La capa de estilos mobile-first en `dashboard/index.html` usa variables `--native-*` para las superficies y el indicador circular. Respeta el tema del sistema y las preferencias guardadas. Los datos del indicador circular se crean en `rsBarra` a partir de la misma probabilidad existente y no requieren una fuente adicional.

@@ -2910,6 +2910,90 @@
     html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn { min-width:0; gap:5px; }
     html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn b { font-size:15px; }
   }
+  #pulse { display:none }
+  @media(max-width:999.98px) {
+    html:root:root { --t2-bg:#f8f9fc; --t2-panel:#fff; --t2-ink:#10162b; --t2-mute:#606980; --t2-line:#dfe3ed; --t2-line2:#c8cfde; --t2-thumb:#e7ebf6; --accent:#334be0; --native-highlight:#e9edff; --native-active:#304bea; --native-on:white; --rise:#007967; --fall:#c63b57 }
+    @media(prefers-color-scheme:dark) {
+      html:root:root:not([data-theme="light"]) { --t2-bg:#0e1120; --t2-panel:#181d32; --t2-ink:#f3f5ff; --t2-mute:#a6aec8; --t2-line:#292f46; --t2-line2:#414863; --t2-thumb:#303858; --accent:#adbbff; --native-highlight:#222d56; --native-active:#465bf0; --native-on:white; --rise:#57d9bd; --fall:#ff889c }
+    }
+    html:root:root[data-theme="dark"] { --t2-bg:#0e1120; --t2-panel:#181d32; --t2-ink:#f3f5ff; --t2-mute:#a6aec8; --t2-line:#292f46; --t2-line2:#414863; --t2-thumb:#303858; --accent:#adbbff; --native-highlight:#222d56; --native-active:#465bf0; --native-on:white; --rise:#57d9bd; --fall:#ff889c }
+    html:not(.ab-vigilia) #analista { max-width:none; padding-bottom:calc(122px + env(safe-area-inset-bottom)) }
+    html:not(.ab-vigilia):not(.ab-fs-on) #analista #tabbar {
+      width:min(92%,400px); bottom:calc(12px + env(safe-area-inset-bottom)); margin:auto; height:66px; padding:6px; background:var(--t2-ink);
+      border-radius:35px; box-shadow:0 8px 26px #050c2a35; gap:0; border:0
+    }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab { color:var(--t2-bg); opacity:.7; border-radius:30px; height:54px; font-size:11px; gap:3px }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab.on { background:#394ff0; color:white; opacity:1 }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab.on::before { content:none }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab svg { width:20px; height:20px }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen { background:#293ddf; margin:calc(-1 * max(12px,env(safe-area-inset-top))) calc(-1 * max(var(--native-gap),env(safe-area-inset-right))) 0 calc(-1 * max(var(--native-gap),env(safe-area-inset-left))); padding:max(12px,env(safe-area-inset-top)) max(var(--native-gap),env(safe-area-inset-right)) 0 max(var(--native-gap),env(safe-area-inset-left)); color:white; position:relative }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen .ab-top-l { margin:0; position:relative; z-index:3; gap:2px }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen .ab-top-l :is(#act-btn,#nt-btn,#native-settings-toggle) { color:white }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen #act-btn::before { background:#ffffff25; color:white }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen #native-settings-toggle[aria-expanded=true] { background:#ffffff24 }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen .ab-top-l > .ab-live { color:#e2e6ff; font-size:11px }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen .ab-live i { background:#96fbe1 }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #resumen #precio { display:none!important }
+    html:not(.ab-vigilia) #analista[data-page="resumen"].history-open #resumen #precio { display:flex!important; background:var(--t2-bg); margin:0 calc(-1 * var(--native-gap)); width:auto; padding:0 var(--native-gap) 24px }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #mini { display:none }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #hoja > :is(#respuesta,#rs-sin,#rs-skel) { display:none!important }
+    html:not(.ab-vigilia) #analista[data-page="resumen"] #pulse { display:block; margin:0 calc(-1 * var(--native-gap)); text-align:left; color:var(--t2-ink) }
+    #pulse .pulse-cover { position:relative; isolation:isolate; overflow:hidden; padding:12px var(--native-gap) 48px; color:white; background:linear-gradient(#293ddf,#384dff 66%,#5164ff) }
+    #pulse-art { position:absolute; inset:auto 0 0; width:100%; height:100%; z-index:-1; pointer-events:none }
+    #pulse .pulse-quote { display:flex; gap:6px; align-items:baseline; font-size:12px; font-weight:550; color:#e2e6ff }
+    #pulse-price { font-size:21px; color:white; letter-spacing:-.035em }
+    #pulse-change { margin-left:5px; color:white }
+    #pulse .pulse-caption { margin-top:22px; font-size:13px; color:#e0e6ff; font-weight:550 }
+    #pulse #pulse-call { color:white; font-size:clamp(33px,9.7vw,51px); line-height:1.01; letter-spacing:-.052em; font-weight:720; max-width:11ch; margin:8px 0 16px; text-wrap:balance }
+    #pulse button { font:inherit; cursor:pointer; border:0; color:inherit; background:none; padding:0 }
+    #pulse #pulse-explain { border-radius:24px; display:flex; align-items:center; gap:14px; font-size:13px; font-weight:650; background:white; color:#1c32bf; padding:0 17px; height:42px }
+    #pulse-explain span { font-size:18px }
+    #pulse .pulse-paper { position:relative; margin-top:-26px; background:var(--t2-bg); border-radius:26px 26px 0 0; padding:21px var(--native-gap) 0 }
+    #pulse .pulse-section { display:flex; align-items:baseline; justify-content:space-between; gap:6px; flex-wrap:wrap }
+    #pulse .pulse-section h2 { font-size:21px; font-weight:730; letter-spacing:-.04em; margin:0; color:var(--t2-ink) }
+    #pulse .pulse-section span,#pulse p { color:var(--t2-mute); font-size:12px; margin:0; line-height:1.45 }
+    #pulse-list { margin:10px -9px 7px }
+    #pulse-list button { display:grid; align-items:center; grid-template-columns:64px 42px 1fr 42px 17px; gap:7px; width:100%; min-height:46px; padding:0 10px; font-size:13px; font-weight:650; text-align:left; border-radius:11px }
+    #pulse-list button[aria-pressed=true] { background:var(--native-highlight); color:var(--accent) }
+    #pulse-list button::after { content:'›'; justify-self:end; font-size:20px; color:var(--t2-mute) }
+    #pulse-list button[aria-pressed=true]::after { content:'✓'; font-size:15px; color:var(--accent) }
+    #pulse-list b { font-weight:650; font-size:12px; color:var(--rise); text-align:right }
+    #pulse-list b:last-child { color:var(--fall); text-align:left }
+    #pulse-list i { height:7px; border-radius:7px; background:linear-gradient(to right,var(--rise) 0 var(--up-share),transparent var(--up-share) calc(var(--up-share) + 2px),var(--fall) calc(var(--up-share) + 2px)); }
+    #pulse-list button:disabled { cursor:default; opacity:.65 }
+    #pulse-list button:disabled i { background:var(--t2-line) }
+    #pulse #pulse-levels { border-top:1px solid var(--t2-line); padding:16px 0; margin-top:16px }
+    #pulse .pulse-values { display:flex; justify-content:space-between; margin:12px 0; font-size:12px; color:var(--t2-mute) }
+    #pulse .pulse-values div:last-child { text-align:right }
+    #pulse .pulse-values b { display:block; color:var(--t2-ink); font-size:21px; letter-spacing:-.03em }
+    #pulse-band { font-size:13px; line-height:1.5 }
+    #pulse #pulse-risk:not(:empty) { margin-top:10px; color:var(--t2-ink) }
+    #pulse #pulse-history { width:100%; display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--t2-line); font-weight:650; font-size:15px; min-height:52px }
+    #pulse-history span { font-size:22px; color:var(--accent) }
+    #analista:is(.ab-cargando,.ab-error) #pulse :is(.pulse-paper,.pulse-quote,#pulse-explain,.pulse-caption) { display:none }
+    #analista.ab-cargando #pulse-call,#analista.ab-error #pulse-call { font-size:0 }
+    #analista.ab-cargando #pulse #pulse-call,#analista.ab-error #pulse #pulse-call { font-size:0 }
+    #analista.ab-cargando #pulse-call::before { content:'Preparando análisis'; font-size:27px }
+    #analista.ab-error #pulse-call::before { content:'Sin conexión'; font-size:27px }
+    html:not(.ab-vigilia) #analista[data-page="resumen"].ab-error #resumen { background:#293ddf }
+    @media(max-width:360px) { #pulse-list button { grid-template-columns:58px 37px 1fr 37px 14px; gap:4px } }
+    @media(prefers-reduced-motion:no-preference) { #pulse .pulse-paper { animation:pulse-enter .28s ease-out } }
+    @keyframes pulse-enter { from { transform:translateY(12px);opacity:.4 } }
+  }
+  @media(max-width:999.98px) {
+    #pulse #pulse-note { display:flex; justify-content:center; gap:24px; font-weight:650; color:var(--rise) }
+    #pulse-note span:last-child { color:var(--fall) }
+    #pulse-list button:disabled::after { content:'' }
+    #pulse-list button span { white-space:nowrap; font-size:12px }
+    #pulse-list button:not([aria-pressed=true]) i { opacity:.78 }
+    #pulse .pulse-cover { min-height:220px; box-sizing:border-box }
+    #analista:is(.ab-cargando,.ab-error) #pulse #pulse-call { max-width:none }
+    #analista #resumen #pulse .pulse-paper { padding-bottom:5px }
+    #analista #resumen #pulse #pulse-history { color:var(--t2-ink) }
+    #pulse #pulse-call { min-height:2.02em }
+    #pulse #pulse-explain { min-height:44px }
+    #pulse #pulse-list button[aria-pressed=true] { box-shadow:inset 3px 0 var(--accent) }
+  }
 </style>
 
 <div class="ab ab-first ab-cargando" id="analista" data-page="resumen" data-source="analisis">
@@ -2954,6 +3038,27 @@
         <span class="ab-asset-k">Activo</span><b id="act-chip-t">BTC · Bitcoin</b>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
+  <section id="pulse" aria-label="Resumen del mercado">
+    <div class="pulse-cover">
+      <svg viewBox="0 0 390 235" preserveAspectRatio="none" aria-hidden="true" id="pulse-art"></svg>
+      <div class="pulse-quote"><strong id="pulse-price">—</strong> USDT <span id="pulse-change"></span></div>
+      <div class="pulse-caption" id="pulse-period"></div>
+      <h2 id="pulse-call" aria-live="polite">Preparando análisis</h2>
+      <button type="button" id="pulse-explain">Ver señales <span>↗</span></button>
+    </div>
+    <div class="pulse-paper">
+      <div class="pulse-section"><h2>Horizontes</h2><span>Probabilidad de cierre</span></div>
+      <div id="pulse-list" role="group" aria-label="Elegí un plazo para ver su pronóstico"></div>
+      <p id="pulse-note"><span>↑ Sube</span><span>↓ Baja</span></p>
+      <div id="pulse-levels">
+        <div class="pulse-section"><h2>Niveles</h2><span id="pulse-unit"></span></div>
+        <div class="pulse-values"><div>Soporte<b id="pulse-low"></b></div><div>Resistencia<b id="pulse-high"></b></div></div>
+        <div id="pulse-band"></div>
+        <p id="pulse-risk"></p>
+      </div>
+      <button type="button" id="pulse-history" aria-expanded="false" aria-controls="precio">Historial y métricas <span aria-hidden="true">＋</span></button>
+    </div>
+  </section>
     <div class="ab-top-r" id="precio">
       <div class="ab-hero-k" id="hero-k" aria-hidden="true"></div>
       <div class="ab-hero-vivo" id="hero-vivo" aria-hidden="true"></div>
@@ -3452,6 +3557,7 @@
   // precio en cifras de ancho fijo; con dir (1 sube, -1 baja) las que cambiaron entran rodando desde ese lado
   const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
   function ponerPrecio(pe, txt, dir) {
+    document.getElementById("pulse-price").textContent = txt;
     let w = pe.querySelector('.ab-pd');
     if (!w) { w = el('span', 'ab-pd'); pe.prepend(w); }
     const viejo = w.textContent;
@@ -4267,10 +4373,64 @@
   // ---------- analisis central (fila 'central' de analisis.js): 5 puntos en la temporalidad elegida ----------
   const CE_PLAZO = { '5m': '5 min', '15m': '15 min', '1h': '1 hora', '4h': '4 horas', '1d': '1 día', '1w': '1 semana', '1M': '1 mes' };
   const okv = (x) => x !== null && x !== undefined;
+  // Portada móvil. Las filas usan las mismas probabilidades de cierre que el análisis.
+  const pulse = document.getElementById('pulse');
+  const pulseEl = id => document.getElementById('pulse-' + id);
+  const pulseList = pulseEl('list');
+  const pulsePeriods = ['1 hora','4 horas','1 día','1 semana','1 mes'];
+  for (const period of pulsePeriods) {
+    const button = el('button');
+    button.type = 'button'; button.dataset.period = period;
+    button.append(el('span','',period), el('b'), el('i'), el('b'));
+    button.addEventListener('click', () => setPlazo(period));
+    pulseList.append(button);
+  }
+  // Relieve decorativo sin escala ni datos de mercado.
+  const art = d3.select('#pulse-art');
+  for (let i = 0; i < 37; i++) {
+    art.append('path').attr('d', `M ${80+i*5} 260 C ${320+i*2} ${198-i*2}, ${168+i*5} ${130-i*4}, 410 ${38+i*4}`)
+      .attr('stroke','white').attr('stroke-opacity',.14 + i*.007).attr('stroke-width',.9).attr('fill','none');
+  }
+  pulseEl('explain').addEventListener('click', () => root.querySelector('[data-tab="analisis"]').click());
+  pulseEl('history').addEventListener('click', e => {
+    const open = root.classList.toggle('history-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.lastElementChild.textContent = open ? '−' : '＋';
+    if (open) e.currentTarget.scrollIntoView({block:'start'});
+  });
+  function paintPulse(rows, sum, c) {
+    const periods = pick(rows,'plazo');
+    const active = c && (c.plazo || CE_PLAZO[c.tf]);
+    pulseEl('period').textContent = c ? [document.getElementById('rs-t').textContent, hastaFrase(c)].filter(Boolean).join(' · ') : '';
+    pulseEl('call').textContent = c ? document.getElementById('rs-dir').textContent : 'Sin pronóstico';
+    pulseEl('change').textContent = okv(sum.cambio_24h) ? sg(num(sum.cambio_24h),2) + ' · 24 h' : '';
+    for (const b of pulseList.children) {
+      const name = b.dataset.period;
+      const p = periods.find(x => x.plazo === name);
+      const has = p && okv(p.sube);
+      const u = has ? Math.round(num(p.sube)) : null;
+      b.disabled = !has && !pick(rows,'central').some(x => x.tf === PLAZO_VIEW[name]);
+      b.setAttribute('aria-pressed',String(active === name));
+      b.setAttribute('aria-label',has ? `${name}, sube ${u}%, baja ${100-u}%` : name + ', sin datos');
+      b.children[1].textContent = has ? u + '%' : '—';
+      b.children[3].textContent = has ? (100-u) + '%' : '—';
+      b.style.setProperty('--up-share',has ? num(p.sube)+'%' : '0%');
+    }
+    pulseEl('levels').hidden = !c;
+    if (!c) return;
+    pulseEl('unit').textContent = (active || c.tf) + ' · USDT';
+    pulseEl('low').textContent = okv(c.soporte) ? fp(num(c.soporte)) : '—';
+    pulseEl('high').textContent = okv(c.resistencia) ? fp(num(c.resistencia)) : '—';
+    const p = periods.find(x => x.plazo === active);
+    pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
+      ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
+    pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
+  }
   function drawCentro(rows, sum) {
     const sec = document.getElementById('centro'), todas = pick(rows, 'central');
     const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === S.tf) || todas.find((x) => x.tf === '1h');
     drawRespuesta(rows, sum, c);
+    paintPulse(rows, sum, c);
     // "Por qué / qué mueve / cuánto le creo" solo se rehace si cambió algo de lo que lo arma (el calendario, con una suma de control: no se serializa entero)
     { const suma = (xs) => xs.reduce((a, r) => a + (num(r.t) || 0) + (num(r.actual) || 0) + (num(r.previsto) || 0), 0);
       const fz = [c, pick(rows, 'plazo').find((r) => r.plazo === S.plazo), pick(rows, 'termometro')[0], (pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'porque') || {}).texto, pick(rows, 'movimiento')[0],
