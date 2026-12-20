@@ -71,6 +71,7 @@
   // precio en cifras de ancho fijo; con dir (1 sube, -1 baja) las que cambiaron entran rodando desde ese lado
   const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
   function ponerPrecio(pe, txt, dir) {
+    document.getElementById("pulse-price").textContent = txt;
     let w = pe.querySelector('.ab-pd');
     if (!w) { w = el('span', 'ab-pd'); pe.prepend(w); }
     const viejo = w.textContent;
@@ -767,7 +768,7 @@
         panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
         panel.classList.remove('on'); panel.hidden = true; borde.hidden = false; desconectar();
       }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
     }
     function abrir() {
       if (fijo) { const act = filas[A.get()]; if (act) { act.b.scrollIntoView({ block: 'nearest' }); act.b.focus({ preventScroll: true }); } return; }
@@ -886,10 +887,64 @@
   // ---------- analisis central (fila 'central' de analisis.js): 5 puntos en la temporalidad elegida ----------
   const CE_PLAZO = { '5m': '5 min', '15m': '15 min', '1h': '1 hora', '4h': '4 horas', '1d': '1 día', '1w': '1 semana', '1M': '1 mes' };
   const okv = (x) => x !== null && x !== undefined;
+  // Portada móvil. Las filas usan las mismas probabilidades de cierre que el análisis.
+  const pulse = document.getElementById('pulse');
+  const pulseEl = id => document.getElementById('pulse-' + id);
+  const pulseList = pulseEl('list');
+  const pulsePeriods = ['1 hora','4 horas','1 día','1 semana','1 mes'];
+  for (const period of pulsePeriods) {
+    const button = el('button');
+    button.type = 'button'; button.dataset.period = period;
+    button.append(el('span','',period), el('b'), el('i'), el('b'));
+    button.addEventListener('click', () => setPlazo(period));
+    pulseList.append(button);
+  }
+  // Relieve decorativo sin escala ni datos de mercado.
+  const art = d3.select('#pulse-art');
+  for (let i = 0; i < 37; i++) {
+    art.append('path').attr('d', `M ${80+i*5} 260 C ${320+i*2} ${198-i*2}, ${168+i*5} ${130-i*4}, 410 ${38+i*4}`)
+      .attr('stroke','white').attr('stroke-opacity',.14 + i*.007).attr('stroke-width',.9).attr('fill','none');
+  }
+  pulseEl('explain').addEventListener('click', () => root.querySelector('[data-tab="analisis"]').click());
+  pulseEl('history').addEventListener('click', e => {
+    const open = root.classList.toggle('history-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.lastElementChild.textContent = open ? '−' : '＋';
+    if (open) e.currentTarget.scrollIntoView({block:'start'});
+  });
+  function paintPulse(rows, sum, c) {
+    const periods = pick(rows,'plazo');
+    const active = c && (c.plazo || CE_PLAZO[c.tf]);
+    pulseEl('period').textContent = c ? [document.getElementById('rs-t').textContent, hastaFrase(c)].filter(Boolean).join(' · ') : '';
+    pulseEl('call').textContent = c ? document.getElementById('rs-dir').textContent : 'Sin pronóstico';
+    pulseEl('change').textContent = okv(sum.cambio_24h) ? sg(num(sum.cambio_24h),2) + ' · 24 h' : '';
+    for (const b of pulseList.children) {
+      const name = b.dataset.period;
+      const p = periods.find(x => x.plazo === name);
+      const has = p && okv(p.sube);
+      const u = has ? Math.round(num(p.sube)) : null;
+      b.disabled = !has && !pick(rows,'central').some(x => x.tf === PLAZO_VIEW[name]);
+      b.setAttribute('aria-pressed',String(active === name));
+      b.setAttribute('aria-label',has ? `${name}, sube ${u}%, baja ${100-u}%` : name + ', sin datos');
+      b.children[1].textContent = has ? u + '%' : '—';
+      b.children[3].textContent = has ? (100-u) + '%' : '—';
+      b.style.setProperty('--up-share',has ? num(p.sube)+'%' : '0%');
+    }
+    pulseEl('levels').hidden = !c;
+    if (!c) return;
+    pulseEl('unit').textContent = (active || c.tf) + ' · USDT';
+    pulseEl('low').textContent = okv(c.soporte) ? fp(num(c.soporte)) : '—';
+    pulseEl('high').textContent = okv(c.resistencia) ? fp(num(c.resistencia)) : '—';
+    const p = periods.find(x => x.plazo === active);
+    pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
+      ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
+    pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
+  }
   function drawCentro(rows, sum) {
     const sec = document.getElementById('centro'), todas = pick(rows, 'central');
     const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === S.tf) || todas.find((x) => x.tf === '1h');
     drawRespuesta(rows, sum, c);
+    paintPulse(rows, sum, c);
     // "Por qué / qué mueve / cuánto le creo" solo se rehace si cambió algo de lo que lo arma (el calendario, con una suma de control: no se serializa entero)
     { const suma = (xs) => xs.reduce((a, r) => a + (num(r.t) || 0) + (num(r.actual) || 0) + (num(r.previsto) || 0), 0);
       const fz = [c, pick(rows, 'plazo').find((r) => r.plazo === S.plazo), pick(rows, 'termometro')[0], (pick(rows, 'explicacion').find((e) => e.plazo === S.plazo && e.tipo === 'porque') || {}).texto, pick(rows, 'movimiento')[0],
@@ -1030,9 +1085,13 @@
     const wrap = el('div', 'ab-pbar-w'); wrap.append(t);
     // celular: los dos numeros grandes arriba de la barra fina (en la compu quedan ocultos y los numeros van dentro de la barra)
     const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
-    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu);
+    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`));
+    const dial = el('div', 'native-dial'), stat = el('div');
+    dial.style.setProperty('--share', `${u}%`); dial.setAttribute('aria-hidden','true');
+    stat.append(el('b', '', `${u0}%`), el('small', '', 'sube')); dial.append(stat);
+    box.append(dial, nu);
     if (base !== null) {   // cuanto se aparta la suba de "lo normal" (la misma marca que se ve en la barra)
-      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; box.append(pts);
+      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; pts.textContent += ` (${pc(base)})`; box.append(pts);
     }
     box.append(wrap);
     if (base !== null) {
@@ -1157,6 +1216,7 @@
     const k = document.getElementById('hero-k'), v = document.getElementById('hero-verd'); if (!k || !v) return;
     const t = (document.getElementById('act-chip-t') || {}).textContent || '', i = t.indexOf('·'), nom = i >= 0 ? t.slice(i + 1).trim() : '';
     k.textContent = `${nom ? `${nom} · ` : ''}${MON()}/USDT`;
+    document.getElementById('act-btn').dataset.mark = MON() === 'BTC' ? '₿' : MON().slice(0,2);
     if (ve !== undefined) { v.className = `ab-hero-verd ${ve ? ve.cls : ''}`.trim(); v.textContent = ve ? ve.label : ''; }
     if (sub !== undefined) { const s = document.getElementById('hero-sub'); if (s) s.textContent = sub || ''; }
   }
@@ -1634,7 +1694,7 @@
       btn.setAttribute('aria-pressed', String(v));
       if (v) { pedir(); document.getElementById('vigilia-salir').focus({ preventScroll: true }); window.scrollTo(0, 0); }
       else { soltar(); RADIO.apagar(); btn.focus({ preventScroll: true }); }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => poner(!on));
@@ -1657,9 +1717,18 @@
   // ---------- navegación principal: Resumen, Gráfico, Análisis, Alertas ----------
   (function () {
     const bar = document.getElementById('tabbar'); if (!bar) return;
+    const menu = document.getElementById('native-settings'), more = document.getElementById('native-settings-toggle');
+    const menuOpen = on => { menu.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on)); };
+    more.addEventListener('click', () => menuOpen(!menu.classList.contains('open')));
+    menu.addEventListener('click', e => { if (e.target.closest('button')) menuOpen(false); });
+    document.addEventListener('click', e => { if (!menu.contains(e.target) && !more.contains(e.target)) menuOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { menuOpen(false); more.focus(); } });
+
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
     function cambiar(pagina) {
       root.dataset.page = pagina;
+      $('desk-title').textContent = { resumen:'Panorama del mercado', grafico:'Gráfico avanzado', analisis:'Análisis de señales' }[pagina];
+      if (S.rows) desktopHistory(S.rows);
       tabs.forEach(t => {
         const activa = t.dataset.tab === pagina;
         t.classList.toggle('on', activa);
@@ -1669,7 +1738,7 @@
       const titulo = root.querySelector('.market-caption');
       titulo.textContent = { resumen:'Mercado', grafico:'Gráfico', analisis:'Análisis' }[pagina];
       window.scrollTo({ top:0, behavior:'instant' });
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     let resumenCompleto = false;
     tabs.forEach(t => t.addEventListener('click', e => {
@@ -1681,6 +1750,9 @@
       if (root.dataset.page === 'resumen') resumenCompleto = !document.documentElement.classList.contains('ab-simple');
       vista(pagina === 'analisis' || resumenCompleto, false);
       cambiar(pagina);
+    }));
+    root.querySelectorAll('[data-native-page]').forEach(b => b.addEventListener('click', () => {
+      tabs.find(t => t.dataset.tab === b.dataset.nativePage).click();
     }));
     $('saltar').addEventListener('click', () => {
       if (root.dataset.page === 'grafico') cambiar('resumen');
@@ -3234,7 +3306,89 @@
   // ---------- cabecera y precio ----------
   let SPARK_W = 0;
   { const sp = document.getElementById('spark'); if (sp && 'ResizeObserver' in window) new ResizeObserver((en) => { SPARK_W = Math.round(en[0].contentRect.width); }).observe(sp); }
+  // Historial de escritorio. Sólo consulta las velas que ya recibió el analista.
+  const desktopHistory = (() => {
+    const canvas = document.getElementById('desk-line'), tip = document.getElementById('desk-hover');
+    const buttons = [...document.querySelectorAll('#desk-period button')];
+    const periods = [['5m',288],['1h',168],['4h',180],['1d',90]];
+    const desktop = matchMedia('(min-width:1000px)');
+    let source, period = 0, bars = [], index = -1, frame;
+    function render() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = w * ratio; canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      const style = getComputedStyle(canvas);
+      const color = key => style.getPropertyValue(key).trim();
+      const ink = color('--curve'), mute = color('--t2-mute');
+      ctx.fillStyle = mute; ctx.font = '12px ' + getComputedStyle(root).fontFamily; ctx.textBaseline = 'middle';
+      tip.hidden = true;
+      if (bars.length < 2) { ctx.fillText('Historial insuficiente para este período', 8, h/2); return; }
+      const max = Math.max(...bars.map(r => r.h)), min = Math.min(...bars.map(r => r.l));
+      const delta = max - min || 1, right = w - 74, floor = h - 32;
+      const x = i => 4 + i * (right - 4) / (bars.length - 1);
+      const y = price => 10 + (max - price) / delta * (floor - 10);
+      ctx.lineWidth = 1; ctx.strokeStyle = color('--t2-line');
+      for (let i = 0; i <= 4; i++) {
+        const n = max - i * delta / 4;
+        ctx.beginPath(); ctx.moveTo(4,y(n)); ctx.lineTo(right,y(n)); ctx.stroke();
+        ctx.fillText(fp(n),right+10,y(n));
+      }
+      const fmt = new Intl.DateTimeFormat('es-AR',period === 0 ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'} : {day:'2-digit',month:'short'});
+      for (let i = 0; i <= 4; i++) {
+        const k = Math.round(i*(bars.length-1)/4);
+        ctx.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+        ctx.fillText(fmt.format(bars[k].t),x(k),h-10);
+      }
+      const fade = ctx.createLinearGradient(0,0,0,floor);
+      fade.addColorStop(0,ink+'55'); fade.addColorStop(1,ink+'00');
+      ctx.beginPath(); bars.forEach((b,i) => ctx.lineTo(x(i),y(b.c)));
+      ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.lineTo(right,floor); ctx.lineTo(4,floor); ctx.closePath(); ctx.fillStyle = fade; ctx.fill();
+      const k = index < 0 ? bars.length-1 : Math.min(index,bars.length-1);
+      const px = x(k), py = y(bars[k].c);
+      if (index >= 0) {
+        ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,floor); ctx.stroke();
+        const when = new Date(bars[k].t).toLocaleString('es-AR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+        tip.textContent = when + ' · ' + fp(bars[k].c) + ' USDT';
+        tip.style.left = Math.max(0,Math.min(w-224,px-105))+'px';
+        tip.style.top = (py < 55 ? py+16 : py-48)+'px'; tip.hidden=false;
+      }
+      for (const r of [9,4]) { ctx.beginPath(); ctx.arc(px,py,r,0,2*Math.PI); ctx.fillStyle = r===9 ? ink+'33' : ink; ctx.fill(); }
+    }
+    function schedule() { cancelAnimationFrame(frame); frame=requestAnimationFrame(render); }
+    function update(rows) {
+      source=rows;
+      if (!desktop.matches || root.dataset.page !== 'resumen' || !rows) return;
+      const [tf,n] = periods[period];
+      const extremes = document.getElementById("desk-extremes");
+      bars=pick(rows,'vela',tf).map(r => ({t:num(r.t),c:num(r.c),h:num(r.h),l:num(r.l)}))
+        .filter(b => Object.values(b).every(Number.isFinite)).sort((a,b)=>a.t-b.t).slice(-n);
+      extremes.textContent = bars.length < 2 ? "" : "Mín. " + fp(Math.min(...bars.map(b=>b.l))) + "    ·    Máx. " + fp(Math.max(...bars.map(b=>b.h))) + "    ·    " + bars.length + " velas de " + tf;
+      canvas.setAttribute('aria-label', 'Precio de '+MON()+' · '+buttons[period].textContent+'. Flechas para recorrer las velas.');
+      schedule();
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      period=i; index=-1; buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b))); update(source);
+    }));
+    canvas.addEventListener('pointermove',e=>{
+      index=Math.max(0,Math.min(bars.length-1,Math.round((e.offsetX-4)/(canvas.clientWidth-78)*(bars.length-1)))); schedule();
+    });
+    for (const name of ['pointerleave','blur']) canvas.addEventListener(name,()=>{ index=-1; schedule(); });
+    canvas.addEventListener('keydown',e=>{
+      if (!['ArrowLeft','ArrowRight','Escape'].includes(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      index=e.key==='Escape' ? -1 : Math.max(0,Math.min(bars.length-1,(index<0?bars.length-1:index)+(e.key==='ArrowRight'?1:-1))); schedule();
+    });
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(canvas);
+    desktop.addEventListener('change',()=>update(source));
+    return update;
+  })();
   function drawHeader(rows, s) {
+    desktopHistory(rows);
+    document.getElementById('desk-symbol').textContent = MON() + '/USDT · Perpetuo';
     root.querySelector('[data-field="hora_local"]').textContent = s.hora_local;
     const hour = Number(String(s.hora_local).slice(-5, -3));
     const next = [0, 8, 12, 16, 20].find((h) => h > hour);
@@ -3251,7 +3405,14 @@
     const fu = num(s.funding); document.getElementById('fund').textContent = fu === null ? '—' : (fu > 0 ? '+' : '') + ar.format(',.4f')(fu) + '%';
 
     const bars = pick(rows, 'vela', '1h').map(r => ({ t:num(r.t), c:num(r.c), l:num(r.l), h:num(r.h) })).sort((a, b) => a.t - b.t).slice(-48);
-    const range = document.getElementById('market-range');
+    const range = document.getElementById('market-range'), timeline = document.getElementById('native-chart-label');
+    const full = bars.length >= 2 && bars.every(b => Number.isFinite(b.t) && Number.isFinite(b.c));
+    timeline.hidden = !full;
+    if (full) {
+      const fmt = new Intl.DateTimeFormat('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+      document.getElementById('native-chart-start').textContent = fmt.format(bars[0].t);
+      document.getElementById('native-chart-end').textContent = fmt.format(bars[bars.length - 1].t);
+    }
     range.hidden = bars.length !== 48 || bars.some(b => b.l === null || b.h === null);
     if (!range.hidden) {
       document.getElementById('low48').textContent = fp(Math.min(...bars.map(b => b.l)));
