@@ -2726,6 +2726,190 @@
     html:not(.ab-vigilia) #analista #precio .ab-pills { grid-template-columns:repeat(5,auto); justify-content:space-between }
     html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(3),:nth-child(4)) { display:grid!important; gap:4px; padding:0; text-align:left; font-size:12px; color:var(--t2-mute) }
   }
+  /* Mobile-first: cotización abierta, perspectiva visual y navegación por pantallas. */
+  html:root {
+    --t2-bg:#f7f6f2; --t2-panel:#fff; --t2-ink:#232621; --t2-mute:#636861;
+    --t2-line:#e2e3db; --t2-line2:#d0d4ca; --t2-thumb:#eaece5; --accent:#8a5311;
+    --native-highlight:#e9efde; --native-active:#243b24; --native-on:#f6f8ed;
+    --native-gauge-up:#30825e; --native-gauge-dn:#cd605b; --native-gap:20px;
+  }
+  @media(prefers-color-scheme:dark) {
+    html:root:not([data-theme="light"]) { --t2-bg:#131711; --t2-panel:#1b2119; --t2-ink:#f4f4e9; --t2-mute:#aab1a1;
+      --t2-line:#343e30; --t2-line2:#465440; --t2-thumb:#313d2b; --accent:#f2cf91; --native-highlight:#252f20; --native-active:#e9efce; --native-on:#202b18;
+      --native-gauge-up:#64bf8a; --native-gauge-dn:#ed8d83; }
+  }
+  html:root[data-theme="dark"] { --t2-bg:#131711; --t2-panel:#1b2119; --t2-ink:#f4f4e9; --t2-mute:#aab1a1;
+    --t2-line:#343e30; --t2-line2:#465440; --t2-thumb:#313d2b; --accent:#f2cf91; --native-highlight:#252f20; --native-active:#e9efce; --native-on:#202b18;
+    --native-gauge-up:#64bf8a; --native-gauge-dn:#ed8d83; }
+  .native-nav-link,.native-forecast-title,.native-chart-label,.native-dial { display:none }
+  html:not(.ab-vigilia) #analista .native-nav-link {
+    display:flex; width:100%; min-height:46px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:10px;
+    font:inherit; font-weight:650; text-align:left; color:var(--t2-ink); border:0; border-bottom:1px solid var(--t2-line); background:transparent; padding:9px 0; cursor:pointer;
+  }
+  html:not(.ab-vigilia) #analista .native-nav-link svg { flex:none; width:19px; height:19px; color:var(--accent) }
+  html:not(.ab-vigilia) #analista .native-chart-label:not([hidden]) { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--t2-mute); gap:8px }
+  html:not(.ab-vigilia) #analista[data-page="resumen"]:not(.ab-error) #grafico:not(.ab-fs) { display:none }
+  html:not(.ab-vigilia) #analista:is([data-page="analisis"],[data-page="grafico"]) #precio :is(.native-nav-link,.native-chart-label) { display:none }
+  html:not(.ab-vigilia) #analista[data-page="resumen"] #hoja #vista-btn { display:none }
+  html:not(.ab-vigilia) #analista[data-page="resumen"] #hoja > :is(#esencial,#detalle-tec,#orden-btn) { display:none }
+  html:not(.ab-vigilia) #analista #hoja > #respuesta,
+  html:not(.ab-vigilia) #analista #hoja > #rs-sin {
+    background:var(--native-highlight); border:0; box-shadow:none!important; border-radius:24px;
+  }
+  html:not(.ab-vigilia) #analista #hoja #respuesta { align-content:start; gap:12px; min-height:0 }
+  html:not(.ab-vigilia) #analista #hoja #respuesta .ab-rs-h { justify-content:space-between; align-items:center; padding:0 }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-t { font-size:12px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--t2-mute) }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-k { display:none }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-dir { font-size:clamp(21px,3.5vw,33px); line-height:1.13; font-weight:700; letter-spacing:-.045em; }
+  html:not(.ab-vigilia) #analista #hoja #respuesta .ab-rs-card { gap:8px }
+  html:not(.ab-vigilia) #analista #hoja #respuesta .native-forecast-title { display:block; font-size:16px; font-weight:750; letter-spacing:-.03em; color:var(--t2-ink) }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-plz { display:flex; gap:3px; padding:3px; background:color-mix(in srgb,var(--t2-ink) 7%,transparent); border-radius:30px }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-plz button { flex:1; min-width:0; min-height:40px; padding:0 3px; font-size:12px; background:transparent; border:0; border-radius:26px; color:var(--t2-mute) }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-plz button[aria-pressed=true] { background:var(--native-active); color:var(--native-on); box-shadow:none }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-sub { font-weight:500; margin:0 }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-bar:not([hidden]) {
+    display:grid; grid-template-columns:116px minmax(0,1fr); grid-template-rows:auto auto; gap:3px 17px; align-items:center; margin:5px 0 0; padding:0;
+  }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial {
+    position:relative; display:grid; grid-row:1/3; width:112px; aspect-ratio:1; place-items:center; border-radius:50%; isolation:isolate;
+    background:conic-gradient(from 0deg,var(--native-gauge-up) 0 var(--share),var(--native-gauge-dn) var(--share) 100%);
+  }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial::before { content:""; position:absolute; inset:9px; background:var(--native-highlight); border-radius:50%; z-index:-1 }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial > div { display:grid; gap:2px; text-align:center }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial b { font-size:28px; letter-spacing:-.055em; font-weight:720; color:var(--t2-ink); line-height:1 }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial small { font-size:10px; color:var(--t2-mute) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n { display:flex; flex-direction:column; gap:8px; text-align:left; margin:0; grid-column:2; align-self:end }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n span { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n small { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--t2-ink) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n small::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--native-gauge-up) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n .d small::before { background:var(--native-gauge-dn) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n .u b { color:var(--hero-up) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n .d b { color:var(--hero-dn) }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-n b { font-size:19px; font-weight:700; letter-spacing:-.04em }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-pts { grid-column:2; align-self:start; margin:4px 0 0; text-align:left; color:var(--t2-mute); font-size:11px; line-height:1.3 }
+  html:not(.ab-vigilia) #analista #rs-bar .ab-pbar-w { display:none }
+  html:not(.ab-vigilia) #analista #hoja #respuesta #rs-rango { border-top:1px solid color-mix(in srgb,var(--t2-ink) 12%,transparent); margin:12px 0 0; padding-top:13px }
+  html:not(.ab-vigilia) #analista #hoja #respuesta .native-nav-link { border:0; border-top:1px solid color-mix(in srgb,var(--t2-ink) 12%,transparent); padding:12px 0 0; min-height:40px }
+  html:not(.ab-vigilia) #analista #hoja #respuesta .native-nav-link svg { color:var(--t2-ink) }
+  html:not(.ab-vigilia) #analista[data-page="analisis"] #hoja #respuesta .native-nav-link { display:none }
+  html:not(.ab-vigilia) #analista[data-page="grafico"] #hoja .native-nav-link { display:none }
+  html:not(.ab-vigilia) #analista #hoja :is(#esencial,#detalle-tec,#compras,#posiciones) { border:0; border-radius:0; box-shadow:none!important; background:transparent; border-bottom:1px solid var(--t2-line) }
+  html:not(.ab-vigilia) #analista #precio #spark { overflow:visible }
+  html:not(.ab-vigilia) #analista #precio .market-range > span:first-child { display:none }
+  @media (max-width:999.98px) {
+    html:not(.ab-vigilia) #analista { display:flex; gap:22px; width:100%; max-width:600px; margin:0 auto; padding:max(12px,env(safe-area-inset-top)) max(var(--native-gap),env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(var(--native-gap),env(safe-area-inset-left)); box-sizing:border-box }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l { gap:7px; margin:0 0 12px; align-items:center; flex-wrap:wrap; min-height:44px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn { order:0; margin:0 auto 0 0; background:none; padding:0!important; min-height:44px; max-width:52%; font-size:16px; border:none; box-shadow:none }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn b { font-size:16px; font-weight:750; letter-spacing:-.035em }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn svg { width:14px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-title-row { display:contents }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-iconbtn.ab-round:not([hidden]) { order:1; width:34px; height:34px; min-width:34px; min-height:34px; padding:0; color:var(--t2-ink); background:transparent; border:0; border-radius:50% }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-live { display:flex; flex:1 0 100%; order:2; margin:0; position:static; height:auto; font-size:11px; color:var(--t2-mute); gap:0 }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-live .ab-live-par, html:not(.ab-vigilia) #analista #resumen .ab-live-sig { display:none }
+    html:not(.ab-vigilia) #analista #resumen .ab-live i { margin:0 6px 0 0 }
+    html:not(.ab-vigilia) #analista #precio { margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none!important; justify-content:start; gap:8px!important; position:relative }
+    html:not(.ab-vigilia) #analista #precio #hero-k { font-size:12px; font-weight:550; color:var(--t2-mute) }
+    html:not(.ab-vigilia) #analista #precio #hero-vivo:not(:empty) { position:absolute; top:0; right:0; margin:0; font-size:10px }
+    html:not(.ab-vigilia) #analista #precio .ab-top-price { display:contents; order:0; margin:0 }
+    html:not(.ab-vigilia) #analista #precio .ab-price { font-size:clamp(44px,13.9vw,76px); font-weight:650; letter-spacing:-.065em; line-height:1.05; color:var(--t2-ink); order:1 }
+    html:not(.ab-vigilia) #analista #precio .ab-price small { font-size:11px; margin-left:7px; font-weight:600; letter-spacing:.035em }
+    html:not(.ab-vigilia) #analista #precio .ab-pills { order:2; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0; border:0; gap:8px; margin:0 }
+    html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(-n+2),:last-child) { display:flex!important; flex-direction:row; align-items:baseline; gap:4px; font-size:10px; font-weight:500; white-space:nowrap; justify-content:flex-start }
+    html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill b { font-size:12px; font-weight:700 }
+    html:not(.ab-vigilia) #analista #precio #spark { order:3; width:100%; height:110px; margin:12px 0 0; }
+    html:not(.ab-vigilia) #analista #precio .native-chart-label { order:4; font-size:10px; margin:0 0 2px; }
+    html:not(.ab-vigilia) #analista #precio .market-range:not([hidden]) { order:5; justify-content:space-between; font-size:11px; padding-bottom:2px }
+    html:not(.ab-vigilia) #analista #precio .market-range > span:first-child { display:none }
+    html:not(.ab-vigilia) #analista #precio .native-nav-link { order:6; margin-top:0; min-height:38px; padding:6px 0; font-size:12px }
+    html:not(.ab-vigilia) #analista #hoja #respuesta { order:2; padding:17px; border-radius:24px; gap:10px; margin:0; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta #rs-dir { font-size:23px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta #rs-sub { font-size:11px; white-space:normal; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta .native-forecast-title { font-size:15px }
+    html:not(.ab-vigilia) #analista #hoja #rs-sin { order:2; padding:24px; }
+    html:not(.ab-vigilia):not(.ab-fs-on) #analista #tabbar { position:fixed; height:calc(68px + env(safe-area-inset-bottom)); left:0; right:0; bottom:0; display:flex; gap:8px; justify-content:space-around; align-items:center; padding:7px max(18px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); border:0; border-top:1px solid var(--t2-line); background:var(--t2-bg); box-shadow:0 -5px 24px #10150c12; border-radius:0; }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab { display:flex; flex:1; width:auto; height:52px; flex-direction:column; gap:4px; border-radius:0; color:var(--t2-mute); font-size:11px; font-weight:600; background:transparent; position:relative; justify-content:center; padding:3px; }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab svg { width:23px; height:23px; stroke-width:1.7; }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab.on { color:var(--t2-ink); background:transparent; font-weight:750; }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab.on::before { content:""; width:20px; height:3px; border-radius:3px; background:var(--accent); position:absolute; top:-5px; left:calc(50% - 10px) }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab[data-tab="alertas"] { display:none }
+    html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio { flex-direction:row; flex-wrap:wrap; justify-content:space-between; align-items:center!important; padding:0 0 10px; border-bottom:1px solid var(--t2-line); margin:0; }
+    html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio .ab-price { width:auto; font-size:29px; font-weight:700; letter-spacing:-.055em }
+    html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio #hero-vivo { display:none }
+    html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio #hero-k { flex:1; font-size:13px; text-align:left }
+    html:not(.ab-vigilia) #analista[data-page="grafico"] #escena > #grafico:not(.ab-fs) { margin:0 calc(-1 * var(--native-gap)); width:calc(100% + 2 * var(--native-gap)); border:0; border-radius:0; background:transparent; padding:0 8px; box-shadow:none!important; min-height:0; }
+    html:not(.ab-vigilia) #analista #grafico:not(.ab-fs) #tfs.ab-seg { border-radius:0; background:none; padding:0; border-bottom:1px solid var(--t2-line); }
+    html:not(.ab-vigilia) #analista #grafico:not(.ab-fs) #tfs.ab-seg button { background:none; color:var(--t2-mute); min-height:44px; border-radius:0; }
+    html:not(.ab-vigilia) #analista #grafico:not(.ab-fs) #tfs.ab-seg button[aria-pressed=true] { background:none; color:var(--t2-ink); border-bottom:2px solid var(--accent); font-weight:750 }
+    html:not(.ab-vigilia) #analista #hoja :is(#esencial,#detalle-tec,#compras,#posiciones) { padding:0 0 16px; }
+    html:not(.ab-vigilia) #analista #hoja #detalle-tec { order:8; }
+    html:not(.ab-vigilia) #analista #mini { background:var(--t2-bg)!important; box-shadow:0 1px 0 var(--t2-line)!important; }
+    html:not(.ab-vigilia) #analista #hoja #orden-btn { order:9 }
+    html:not(.ab-vigilia) #analista #hoja > .ab-credito { order:10; }
+  }
+  @media(max-width:360px) {
+    :root { --native-gap:15px; }
+    html:not(.ab-vigilia) #analista #precio .ab-pills .ab-pill:is(:nth-child(-n+2),:last-child) { flex-direction:column; gap:2px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta { padding:14px; }
+    html:not(.ab-vigilia) #analista #rs-bar:not([hidden]) { grid-template-columns:98px minmax(0,1fr); gap:3px 12px }
+    html:not(.ab-vigilia) #analista #rs-bar .native-dial { width:96px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-iconbtn.ab-round:not([hidden]) { width:30px; min-width:30px; }
+  }
+  @media(min-width:1000px) {
+    html:not(.ab-vigilia) #analista #precio { border:0; box-shadow:none!important; border-radius:0; background:none; padding:25px 10px }
+    html:not(.ab-vigilia) #analista #precio #hero-k { font-size:16px }
+    html:not(.ab-vigilia) #analista #precio .ab-price { font-size:clamp(48px,5vw,84px); letter-spacing:-.065em }
+    html:not(.ab-vigilia) #analista #precio #spark { height:150px }
+    html:not(.ab-vigilia) #analista #hoja #respuesta { padding:26px; }
+    html:not(.ab-vigilia) #analista #hoja #rs-bar:not([hidden]) { grid-template-columns:135px minmax(0,1fr); }
+    html:not(.ab-vigilia) #analista #hoja #rs-bar .native-dial { width:128px }
+    html:not(.ab-vigilia) #analista #tabbar { background:var(--t2-bg); }
+    html:not(.ab-vigilia) #analista #tabbar .ab-tab.on { background:var(--native-active); color:var(--native-on) }
+    html:not(.ab-vigilia) #analista:is([data-page="grafico"],[data-page="analisis"]) #precio .ab-price { font-size:28px }
+  }
+  .native-settings { display:contents }
+  .native-settings-toggle,.native-settings-label { display:none }
+  html:not(.ab-vigilia) #analista #resumen #precio { border:0; border-radius:0; background:transparent; box-shadow:none!important }
+  html:not(.ab-vigilia) #analista #precio .ab-spark-line { animation:none!important; stroke-dasharray:none!important }
+  html:not(.ab-vigilia) #analista:is(.ab-cargando,.ab-error) #precio .native-chart-label { display:none!important }
+  html:not(.ab-vigilia) #analista #rs-bar .native-dial { background:conic-gradient(from 0deg,var(--native-gauge-up) 0 var(--share),var(--native-gauge-dn) var(--share) 100%) }
+  @media(max-width:999.98px) {
+    html:not(.ab-vigilia) #analista { gap:16px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l { margin:0 0 7px; display:flex; gap:8px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn { max-width:68%; min-height:44px; border:0!important; background:none!important; box-shadow:none!important }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn b { font-size:17px }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn::before { content:attr(data-mark); display:grid; place-items:center; width:32px; height:32px; flex:none; background:var(--native-highlight); color:var(--accent); border-radius:50%; font-size:15px; font-weight:800 }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l > .ab-live { display:flex!important; order:2; margin:0; align-items:center; min-height:14px; opacity:1; position:static; flex-basis:100%; }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-live-state { display:none }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l .ab-iconbtn.ab-round:not([hidden]) { border:0!important; box-shadow:none!important; background:transparent; }
+    html:not(.ab-vigilia) #analista #resumen .native-settings-toggle { display:grid; place-items:center; order:1; min-width:44px; height:44px; background:transparent; color:var(--t2-ink); border:0; border-radius:50%; }
+    html:not(.ab-vigilia) #analista #resumen .native-settings-toggle[aria-expanded=true] { background:var(--native-highlight) }
+    html:not(.ab-vigilia) #analista #resumen .native-settings { display:none; }
+    html:not(.ab-vigilia) #analista #resumen .native-settings.open {
+      display:grid; position:absolute; top:49px; right:0; width:min(240px,80vw); z-index:90; padding:8px; background:var(--t2-panel); border:1px solid var(--t2-line); border-radius:17px; box-shadow:0 10px 32px #0003;
+    }
+    html:not(.ab-vigilia) #analista #resumen .native-settings .ab-iconbtn.ab-round:not([hidden]) {
+      display:flex; width:100%; height:48px; padding:0 10px; gap:11px; align-items:center; justify-content:flex-start; border-radius:9px; background:transparent;
+    }
+    html:not(.ab-vigilia) #analista #resumen .native-settings .ab-iconbtn.ab-round[aria-pressed=true] { background:var(--native-highlight) }
+    html:not(.ab-vigilia) #analista #resumen .native-settings-label { display:block; font-size:13px; font-weight:600; }
+    html:not(.ab-vigilia) #analista #resumen #nt-btn { min-width:44px; min-height:44px; }
+    html:not(.ab-vigilia) #analista #precio { gap:5px!important; }
+    html:not(.ab-vigilia) #analista #precio #spark { height:91px; margin:9px 0 0; }
+    html:not(.ab-vigilia) #analista #precio .native-nav-link { min-height:30px; padding:3px 0; }
+    html:not(.ab-vigilia) #analista #precio .ab-pills { border:0; }
+    html:not(.ab-vigilia) #analista #precio .market-range:not([hidden]) { padding:0; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta { gap:8px; padding:15px 17px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta .ab-rs-card { gap:6px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta #rs-bar:not([hidden]) { grid-template-columns:102px minmax(0,1fr); gap:3px 15px; }
+    html:not(.ab-vigilia) #analista #rs-bar .native-dial { width:100px; }
+    html:not(.ab-vigilia) #analista #rs-bar .native-dial b { font-size:26px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta #rs-rango { margin:5px 0 0; padding-top:10px; }
+    html:not(.ab-vigilia) #analista #hoja #respuesta .native-nav-link { min-height:32px; padding:9px 0 0; font-size:12px; }
+  }
+  @media(max-width:360px) {
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn { min-width:0; gap:5px; }
+    html:not(.ab-vigilia) #analista #resumen .ab-top-l #act-btn b { font-size:15px; }
+  }
 </style>
 
 <div class="ab ab-first ab-cargando" id="analista" data-page="resumen" data-source="analisis">
@@ -2741,12 +2925,15 @@
         <button type="button" class="ab-iconbtn ab-round ab-nt-btn" id="nt-btn" aria-label="Notificaciones" aria-expanded="false" aria-controls="nt-pop">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"/></svg>
           <span class="ab-nt-badge" id="nt-badge" hidden>0</span></button>
+        <button type="button" class="native-settings-toggle" id="native-settings-toggle" aria-label="Opciones" aria-expanded="false" aria-controls="native-settings"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></svg></button>
+        <div class="native-settings" id="native-settings" role="group" aria-label="Opciones">
         <button type="button" class="ab-iconbtn ab-round ab-nt-btn" id="bx-llave" aria-label="Conectar BingX" title="Conectar BingX (tu plan y tus posiciones)" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14.5 9.5a4 4 0 1 1-1.2-2.8 4 4 0 0 1 1.2 2.8zM13.3 12.3L20 19m-3-3l2-2m-4.5-.5l1.5-1.5"/></svg></button>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14.5 9.5a4 4 0 1 1-1.2-2.8 4 4 0 0 1 1.2 2.8zM13.3 12.3L20 19m-3-3l2-2m-4.5-.5l1.5-1.5"/></svg><span class="native-settings-label">Conectar BingX</span></button>
         <button type="button" class="ab-iconbtn ab-round ab-nt-btn" id="vigilia-btn" aria-label="Pantalla siempre prendida" title="Pantalla siempre prendida">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="10.5" r="2" fill="currentColor"/></svg></button>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="10.5" r="2" fill="currentColor"/></svg><span class="native-settings-label">Pantalla siempre prendida</span></button>
         <button type="button" class="ab-iconbtn ab-round ab-nt-btn" id="tema-btn" aria-pressed="false" aria-label="Modo oscuro" title="Modo oscuro">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="tema-ico" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d=""/></svg></button>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="tema-ico" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d=""/></svg><span class="native-settings-label">Cambiar tema</span></button>
+        </div>
         <div class="ab-nt-pop" id="nt-pop" role="dialog" aria-label="Notificaciones" hidden>
           <div class="ab-nt-pop-h"><b>Notificaciones</b><button type="button" class="ab-iconbtn" id="nt-leer">Marcar leídas</button></div>
           <div class="ab-nt-list" id="nt-list"></div>
@@ -2763,7 +2950,7 @@
             <option value="SPCX">SPCX · SpaceX</option><option value="META">META · Meta</option><option value="TSLA">TSLA · Tesla</option>
             <option value="AMD">AMD · AMD</option><option value="BABA">BABA · Alibaba</option><option value="MSTR">MSTR · Strategy (MicroStrategy)</option><option value="MELI">MELI · Mercado Libre</option></optgroup>
         </select></label>
-      <button type="button" class="ab-act-chip" id="act-btn" aria-label="Elegir activo" title="Elegir activo (en el celular también: deslizá desde el borde derecho)" hidden>
+      <button type="button" class="ab-act-chip" id="act-btn" data-mark="₿" aria-label="Elegir activo" title="Elegir activo (en el celular también: deslizá desde el borde derecho)" hidden>
         <span class="ab-asset-k">Activo</span><b id="act-chip-t">BTC · Bitcoin</b>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
@@ -2776,6 +2963,7 @@
       </div>
       <div class="ab-hero-verd" id="hero-verd" aria-hidden="true"></div>
       <div class="ab-hero-linea" id="hero-sub" aria-hidden="true"></div>
+      <div class="native-chart-label" id="native-chart-label" hidden><span id="native-chart-start"></span><span>48 velas · 1 h</span><span id="native-chart-end"></span></div>
       <div class="market-range" id="market-range" hidden>
         <span>48 velas · 1 h</span><span>Mín. <b id="low48"></b></span><span>Máx. <b id="high48"></b></span>
       </div>
@@ -2786,6 +2974,7 @@
         <span class="ab-pill" title="Contra el promedio simple de los últimos 200 cierres diarios (no es la EMA del gráfico)">vs SMA 200 d <b id="c200" data-source="analisis" data-field="sma200d_dist" data-where="tabla=resumen">—</b></span>
         <span class="ab-pill">Funding <b id="fund" data-source="analisis" data-field="funding" data-where="tabla=resumen">—</b></span>
       </div>
+      <button type="button" class="native-nav-link" data-native-page="grafico">Abrir gráfico interactivo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
     </div>
   </header>
   <section class="ab-card" id="grafico" aria-labelledby="graf-t">
@@ -2869,7 +3058,7 @@
 
   <!-- el analisis central: todos los calculos convergen en 5 puntos, en la temporalidad elegida (fila 'central') -->
   <section class="ab-card ab-resp" id="respuesta" aria-labelledby="rs-t" data-source="analisis" hidden>
-    <div class="ab-rs-h"><h2 id="rs-t">En la próxima hora</h2><span class="ab-kicker" id="rs-k"></span></div>
+    <div class="ab-rs-h"><span class="native-forecast-title">Perspectiva</span><h2 id="rs-t">En la próxima hora</h2><span class="ab-kicker" id="rs-k"></span></div>
     <nav class="ab-rs-plz" id="rs-plz" aria-label="Plazo del análisis">
       <button type="button" data-plazo="1 hora" aria-pressed="true">1 h</button><button type="button" data-plazo="4 horas" aria-pressed="false">4 h</button><button type="button" data-plazo="1 día" aria-pressed="false">1 día</button><button type="button" data-plazo="1 semana" aria-pressed="false">1 sem</button><button type="button" data-plazo="1 mes" aria-pressed="false">1 mes</button>
     </nav>
@@ -2884,6 +3073,7 @@
       <p class="ab-rs-ciclo" id="rs-ciclo" hidden></p>
     </div>
     <div class="ab-ce-riesgo" id="rs-riesgo" hidden></div>
+    <button type="button" class="native-nav-link" data-native-page="analisis">Ver señales y análisis <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
   </section>
   <!-- esqueleto de la respuesta: del mismo alto que la tarjeta, asi al llegar el analisis no empuja el grafico -->
   <section class="ab-card ab-rs-skel" id="rs-skel" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="d"></i><i class="d"></i></section>
@@ -3155,8 +3345,8 @@
   </div>
   <button type="button" class="ab-arriba" id="arriba-btn" aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <nav class="ab-tabbar" id="tabbar" aria-label="Secciones">
-    <div class="market-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#7155ef"/><path d="M6 21L13 13L18 18L26 9M20 9H26V15" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BTC Analyzer</span></div>
-    <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Resumen" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Resumen</span></button>
+    <div class="market-brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#56744a"/><path d="M6 21L13 13L18 18L26 9M20 9H26V15" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BTC Analyzer</span></div>
+    <button type="button" class="ab-tab on" data-tab="resumen" aria-label="Mercado" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Mercado</span></button>
     <button type="button" class="ab-tab" data-tab="grafico" aria-label="Gráfico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M4 9h6M14 15h6"/><rect x="5" y="9" width="4" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="7" width="4" height="8" rx="1" fill="currentColor" stroke="none"/></svg><span>Gráfico</span></button>
     <button type="button" class="ab-tab" data-tab="analisis" aria-label="Análisis"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 17l5.5-6 4 3.5 7-8M15 6.5h5.5V12"/></svg><span>Análisis</span></button>
     <button type="button" class="ab-tab" data-tab="alertas" aria-label="Alertas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"/></svg><span>Alertas</span><span class="ab-nt-badge" id="tab-badge" hidden>0</span></button>
@@ -3958,7 +4148,7 @@
         panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
         panel.classList.remove('on'); panel.hidden = true; borde.hidden = false; desconectar();
       }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
     }
     function abrir() {
       if (fijo) { const act = filas[A.get()]; if (act) { act.b.scrollIntoView({ block: 'nearest' }); act.b.focus({ preventScroll: true }); } return; }
@@ -4221,9 +4411,13 @@
     const wrap = el('div', 'ab-pbar-w'); wrap.append(t);
     // celular: los dos numeros grandes arriba de la barra fina (en la compu quedan ocultos y los numeros van dentro de la barra)
     const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
-    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu);
+    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`));
+    const dial = el('div', 'native-dial'), stat = el('div');
+    dial.style.setProperty('--share', `${u}%`); dial.setAttribute('aria-hidden','true');
+    stat.append(el('b', '', `${u0}%`), el('small', '', 'sube')); dial.append(stat);
+    box.append(dial, nu);
     if (base !== null) {   // cuanto se aparta la suba de "lo normal" (la misma marca que se ve en la barra)
-      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; box.append(pts);
+      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; pts.textContent += ` (${pc(base)})`; box.append(pts);
     }
     box.append(wrap);
     if (base !== null) {
@@ -4348,6 +4542,7 @@
     const k = document.getElementById('hero-k'), v = document.getElementById('hero-verd'); if (!k || !v) return;
     const t = (document.getElementById('act-chip-t') || {}).textContent || '', i = t.indexOf('·'), nom = i >= 0 ? t.slice(i + 1).trim() : '';
     k.textContent = `${nom ? `${nom} · ` : ''}${MON()}/USDT`;
+    document.getElementById('act-btn').dataset.mark = MON() === 'BTC' ? '₿' : MON().slice(0,2);
     if (ve !== undefined) { v.className = `ab-hero-verd ${ve ? ve.cls : ''}`.trim(); v.textContent = ve ? ve.label : ''; }
     if (sub !== undefined) { const s = document.getElementById('hero-sub'); if (s) s.textContent = sub || ''; }
   }
@@ -4825,7 +5020,7 @@
       btn.setAttribute('aria-pressed', String(v));
       if (v) { pedir(); document.getElementById('vigilia-salir').focus({ preventScroll: true }); window.scrollTo(0, 0); }
       else { soltar(); RADIO.apagar(); btn.focus({ preventScroll: true }); }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => poner(!on));
@@ -4848,6 +5043,13 @@
   // ---------- navegación principal: Resumen, Gráfico, Análisis, Alertas ----------
   (function () {
     const bar = document.getElementById('tabbar'); if (!bar) return;
+    const menu = document.getElementById('native-settings'), more = document.getElementById('native-settings-toggle');
+    const menuOpen = on => { menu.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on)); };
+    more.addEventListener('click', () => menuOpen(!menu.classList.contains('open')));
+    menu.addEventListener('click', e => { if (e.target.closest('button')) menuOpen(false); });
+    document.addEventListener('click', e => { if (!menu.contains(e.target) && !more.contains(e.target)) menuOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { menuOpen(false); more.focus(); } });
+
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
     function cambiar(pagina) {
       root.dataset.page = pagina;
@@ -4860,7 +5062,7 @@
       const titulo = root.querySelector('.market-caption');
       titulo.textContent = { resumen:'Mercado', grafico:'Gráfico', analisis:'Análisis' }[pagina];
       window.scrollTo({ top:0, behavior:'instant' });
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     let resumenCompleto = false;
     tabs.forEach(t => t.addEventListener('click', e => {
@@ -4872,6 +5074,9 @@
       if (root.dataset.page === 'resumen') resumenCompleto = !document.documentElement.classList.contains('ab-simple');
       vista(pagina === 'analisis' || resumenCompleto, false);
       cambiar(pagina);
+    }));
+    root.querySelectorAll('[data-native-page]').forEach(b => b.addEventListener('click', () => {
+      tabs.find(t => t.dataset.tab === b.dataset.nativePage).click();
     }));
     $('saltar').addEventListener('click', () => {
       if (root.dataset.page === 'grafico') cambiar('resumen');
@@ -6442,7 +6647,14 @@
     const fu = num(s.funding); document.getElementById('fund').textContent = fu === null ? '—' : (fu > 0 ? '+' : '') + ar.format(',.4f')(fu) + '%';
 
     const bars = pick(rows, 'vela', '1h').map(r => ({ t:num(r.t), c:num(r.c), l:num(r.l), h:num(r.h) })).sort((a, b) => a.t - b.t).slice(-48);
-    const range = document.getElementById('market-range');
+    const range = document.getElementById('market-range'), timeline = document.getElementById('native-chart-label');
+    const full = bars.length >= 2 && bars.every(b => Number.isFinite(b.t) && Number.isFinite(b.c));
+    timeline.hidden = !full;
+    if (full) {
+      const fmt = new Intl.DateTimeFormat('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+      document.getElementById('native-chart-start').textContent = fmt.format(bars[0].t);
+      document.getElementById('native-chart-end').textContent = fmt.format(bars[bars.length - 1].t);
+    }
     range.hidden = bars.length !== 48 || bars.some(b => b.l === null || b.h === null);
     if (!range.hidden) {
       document.getElementById('low48').textContent = fp(Math.min(...bars.map(b => b.l)));

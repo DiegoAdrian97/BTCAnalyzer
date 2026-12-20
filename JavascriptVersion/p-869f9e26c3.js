@@ -767,7 +767,7 @@
         panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
         panel.classList.remove('on'); panel.hidden = true; borde.hidden = false; desconectar();
       }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });        // el grafico y lo demas se acomodan al ancho nuevo
     }
     function abrir() {
       if (fijo) { const act = filas[A.get()]; if (act) { act.b.scrollIntoView({ block: 'nearest' }); act.b.focus({ preventScroll: true }); } return; }
@@ -1030,9 +1030,13 @@
     const wrap = el('div', 'ab-pbar-w'); wrap.append(t);
     // celular: los dos numeros grandes arriba de la barra fina (en la compu quedan ocultos y los numeros van dentro de la barra)
     const nu = el('div', 'ab-pbar-n'), cel = (cls, k, v) => { const c = el('span', cls); c.append(el('small', '', k), el('b', '', v)); return c; };
-    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`)); box.append(nu);
+    nu.append(cel('u', 'Sube', `${u0}%`), cel('d', 'Baja', `${100 - u0}%`));
+    const dial = el('div', 'native-dial'), stat = el('div');
+    dial.style.setProperty('--share', `${u}%`); dial.setAttribute('aria-hidden','true');
+    stat.append(el('b', '', `${u0}%`), el('small', '', 'sube')); dial.append(stat);
+    box.append(dial, nu);
     if (base !== null) {   // cuanto se aparta la suba de "lo normal" (la misma marca que se ve en la barra)
-      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; box.append(pts);
+      const dp = u0 - Math.round(base), n = Math.abs(dp), pts = el('div', 'ab-pbar-pts', dp === 0 ? 'Igual que lo normal' : `${n} ${n === 1 ? 'punto' : 'puntos'} ${dp > 0 ? 'más' : 'menos'} que lo normal`); pts.dataset.k = 'pts'; pts.textContent += ` (${pc(base)})`; box.append(pts);
     }
     box.append(wrap);
     if (base !== null) {
@@ -1157,6 +1161,7 @@
     const k = document.getElementById('hero-k'), v = document.getElementById('hero-verd'); if (!k || !v) return;
     const t = (document.getElementById('act-chip-t') || {}).textContent || '', i = t.indexOf('·'), nom = i >= 0 ? t.slice(i + 1).trim() : '';
     k.textContent = `${nom ? `${nom} · ` : ''}${MON()}/USDT`;
+    document.getElementById('act-btn').dataset.mark = MON() === 'BTC' ? '₿' : MON().slice(0,2);
     if (ve !== undefined) { v.className = `ab-hero-verd ${ve ? ve.cls : ''}`.trim(); v.textContent = ve ? ve.label : ''; }
     if (sub !== undefined) { const s = document.getElementById('hero-sub'); if (s) s.textContent = sub || ''; }
   }
@@ -1634,7 +1639,7 @@
       btn.setAttribute('aria-pressed', String(v));
       if (v) { pedir(); document.getElementById('vigilia-salir').focus({ preventScroll: true }); window.scrollTo(0, 0); }
       else { soltar(); RADIO.apagar(); btn.focus({ preventScroll: true }); }
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => poner(!on));
@@ -1657,6 +1662,13 @@
   // ---------- navegación principal: Resumen, Gráfico, Análisis, Alertas ----------
   (function () {
     const bar = document.getElementById('tabbar'); if (!bar) return;
+    const menu = document.getElementById('native-settings'), more = document.getElementById('native-settings-toggle');
+    const menuOpen = on => { menu.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on)); };
+    more.addEventListener('click', () => menuOpen(!menu.classList.contains('open')));
+    menu.addEventListener('click', e => { if (e.target.closest('button')) menuOpen(false); });
+    document.addEventListener('click', e => { if (!menu.contains(e.target) && !more.contains(e.target)) menuOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { menuOpen(false); more.focus(); } });
+
     const $ = (id) => document.getElementById(id), tabs = [...bar.querySelectorAll('[data-tab]')];
     function cambiar(pagina) {
       root.dataset.page = pagina;
@@ -1669,7 +1681,7 @@
       const titulo = root.querySelector('.market-caption');
       titulo.textContent = { resumen:'Mercado', grafico:'Gráfico', analisis:'Análisis' }[pagina];
       window.scrollTo({ top:0, behavior:'instant' });
-      requestAnimationFrame(() => { if (S.rows && pagina !== 'analisis') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
+      requestAnimationFrame(() => { if (S.rows && pagina === 'grafico') { drawChart(S.rows, S.sum); placeTf(); placeSc(); } });
     }
     let resumenCompleto = false;
     tabs.forEach(t => t.addEventListener('click', e => {
@@ -1681,6 +1693,9 @@
       if (root.dataset.page === 'resumen') resumenCompleto = !document.documentElement.classList.contains('ab-simple');
       vista(pagina === 'analisis' || resumenCompleto, false);
       cambiar(pagina);
+    }));
+    root.querySelectorAll('[data-native-page]').forEach(b => b.addEventListener('click', () => {
+      tabs.find(t => t.dataset.tab === b.dataset.nativePage).click();
     }));
     $('saltar').addEventListener('click', () => {
       if (root.dataset.page === 'grafico') cambiar('resumen');
@@ -3251,7 +3266,14 @@
     const fu = num(s.funding); document.getElementById('fund').textContent = fu === null ? '—' : (fu > 0 ? '+' : '') + ar.format(',.4f')(fu) + '%';
 
     const bars = pick(rows, 'vela', '1h').map(r => ({ t:num(r.t), c:num(r.c), l:num(r.l), h:num(r.h) })).sort((a, b) => a.t - b.t).slice(-48);
-    const range = document.getElementById('market-range');
+    const range = document.getElementById('market-range'), timeline = document.getElementById('native-chart-label');
+    const full = bars.length >= 2 && bars.every(b => Number.isFinite(b.t) && Number.isFinite(b.c));
+    timeline.hidden = !full;
+    if (full) {
+      const fmt = new Intl.DateTimeFormat('es-AR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+      document.getElementById('native-chart-start').textContent = fmt.format(bars[0].t);
+      document.getElementById('native-chart-end').textContent = fmt.format(bars[bars.length - 1].t);
+    }
     range.hidden = bars.length !== 48 || bars.some(b => b.l === null || b.h === null);
     if (!range.hidden) {
       document.getElementById('low48').textContent = fp(Math.min(...bars.map(b => b.l)));

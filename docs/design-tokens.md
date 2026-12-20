@@ -1,3 +1,15 @@
+# Diseño de la interfaz actual
+
+Tres vistas comparten una única instancia del motor y del gráfico. Mercado presenta la cotización, los últimos 48 cierres horarios y una perspectiva con el mismo porcentaje y tasa base del modelo. Gráfico abre las velas y herramientas; Análisis conserva las señales, posiciones y el detalle técnico. En móvil las opciones de conexión, vigilia y tema se agrupan en un menú y las alertas quedan en la cabecera.
+
+La capa de estilos mobile-first en `dashboard/index.html` usa variables `--native-*` para las superficies y el indicador circular. Respeta el tema del sistema y las preferencias guardadas. Los datos del indicador circular se crean en `rsBarra` a partir de la misma probabilidad existente y no requieren una fuente adicional.
+
+Prueba local sin mercado ni cuentas reales: `node pruebas/interfaz_mobile.js` (requiere Playwright y Chromium). Regenerar los archivos de la versión web con `python JavascriptVersion/generar_pagina.py`.
+
+---
+
+A continuación se conserva el relevamiento de la versión anterior como referencia histórica.
+
 # Design tokens (relevados del código, nov 2026; tema "Cabina fina" + Liquid Glass)
 
 La última capa es **Clima** (sección al final): en celular pisa todo lo de Cabina; en escritorio pisa colores de texto, vidrio y fondo.
