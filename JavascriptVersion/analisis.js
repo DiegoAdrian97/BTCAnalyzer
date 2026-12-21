@@ -1504,29 +1504,33 @@
     const atr = Ind.atrDe(bars);
     const i = bars.length - 1;
     const rows = [];
+    const cerradas = partial ? bars.slice(0,-1) : bars, fin = cerradas.length;
+    let stats;
     for (const k of [i, i - 1]) {
       const found = Ind.patronesVelas(o, h, l, c, atr, e20, k);
       if (!found.length) continue;
       const [name, bias] = found[0];
-      const [n, ok] = Ind.estadisticaVelas(o, h, l, c, atr, e20, horizon)[name] || [0, 0];
-      const rate = n ? rnd((ok / n) * 100, 1) : null;
+      if (!stats) stats = Ind.estadisticaVelas(o, h, l, c.slice(0,fin), atr, e20, horizon);
+      const [n, ok] = stats[name] || [0, 0];
+      const rate = n >= 20 ? rnd((ok / n) * 100, 1) : null;
       let desc;
       if (bias === 'neutral') desc = 'Indecisión: compradores y vendedores quedaron parejos en esa vela.';
-      else if (rate === null) desc = 'Sin casos anteriores para medir si funciona en esta temporalidad.';
-      else desc = `Después de este patrón, BTC fue hacia ${bias === 'alcista' ? 'arriba' : 'abajo'} en ${ar(rate)}% de ${n} casos (${label(horizon * tfMin)} después)`
-        + (rate >= 55 ? ': funcionó más de lo que falló.' : rate >= 45 ? ': casi como tirar una moneda.' : ': falló más de lo que funcionó.');
+      else if (rate === null) desc = `Muestra insuficiente (${n} de 20 casos sin solapamiento).`;
+      else desc = `Después de este patrón, BTC fue hacia ${bias === 'alcista' ? 'arriba' : 'abajo'} en ${ar(rate)}% de ${n} casos sin solapamiento (${label(horizon * tfMin)} después).`;
+      if (partial && k === i) desc = 'Provisional hasta el cierre. ' + desc;
       rows.push({ tabla: 'patron', tf, clase: 'vela', nombre: name, sesgo: bias, t: bars[k][0],
         estado: k === i ? (partial ? 'vela en curso' : 'última vela') : 'vela anterior', objetivo: null, exito: rate, casos: n,
         plazo: label(horizon * tfMin), descripcion: desc, ...NO_LINES });
-      break;
+      if (!partial) break;
     }
-    // una figura clasica y, aparte, un esquema de Wyckoff si lo hay
-    [Ind.patronGrafico(bars, pivots, atr[i]), Ind.wyckoff(bars, pivots, atr[i])].forEach((g) => {
+    if (fin < 15) return rows;
+    const giros = partial ? Ind.zigzag(cerradas) : pivots;
+    [Ind.figuraEscalas(cerradas, giros, atr[fin-1]), Ind.wyckoff(cerradas, giros, atr[fin-1])].forEach((g) => {
       if (!g) return;
       const lines = { ...NO_LINES };
       g.lineas.slice(0, 2).forEach((ln, n) => Object.assign(lines, { [`l${n + 1}_t`]: ln[0], [`l${n + 1}_p`]: rp(ln[1]), [`l${n + 1}_m`]: ln[2], [`l${n + 1}_nombre`]: ln[3] }));
       g.puntos.slice(0, 5).forEach((pt, n) => Object.assign(lines, { [`pt${n + 1}_t`]: pt[0], [`pt${n + 1}_p`]: rp(pt[1]), [`pt${n + 1}_nombre`]: pt[2] }));
-      rows.push({ tabla: 'patron', tf, clase: 'grafico', nombre: g.nombre, sesgo: g.sesgo, t: bars[i][0], estado: g.estado, objetivo: g.objetivo,
+      rows.push({ tabla: 'patron', tf, clase: 'grafico', nombre: g.nombre, sesgo: g.sesgo, t: cerradas[fin-1][0], escalas: g.escalas ?? null, escala_atr: g.escala_atr ?? null, estado: g.estado, objetivo: g.objetivo,
         exito: null, casos: null, plazo: null, descripcion: g.descripcion, ...lines });
     });
     return rows;
@@ -1980,7 +1984,7 @@
     return { rows, log };
   }
 
-  const Analisis = { precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);

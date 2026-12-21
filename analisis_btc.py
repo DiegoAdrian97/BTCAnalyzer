@@ -1744,28 +1744,37 @@ def patterns(tf, bars, pivots, e20, horizon, tf_min, partial=False):
     atr_ = ind.atr_w(h, l, c)
     i = len(bars) - 1
     rows = []
+    cerradas = bars[:-1] if partial else bars
+    fin = len(cerradas)
+    stats = None
     for k in (i, i - 1):
         found = ind.patrones_velas(o, h, l, c, atr_, e20, k)
         if not found:
             continue
         name, bias = found[0]
-        n, ok = ind.estadistica_velas(o, h, l, c, atr_, e20, horizon).get(name, (0, 0))
-        rate = round(ok / n * 100, 1) if n else None
+        if stats is None:
+            stats = ind.estadistica_velas(o, h, l, c[:fin], atr_, e20, horizon)
+        n, ok = stats.get(name, (0, 0))
+        rate = round(ok / n * 100, 1) if n >= 20 else None
         if bias == "neutral":
             desc = "Indecisión: compradores y vendedores quedaron parejos en esa vela."
         elif rate is None:
-            desc = "Sin casos anteriores para medir si funciona en esta temporalidad."
+            desc = f"Muestra insuficiente ({n} de 20 casos sin solapamiento)."
         else:
             desc = (f"Después de este patrón, BTC fue hacia {'arriba' if bias == 'alcista' else 'abajo'} en "
-                    f"{ar(rate)}% de {n} casos ({label(horizon * tf_min)} después)"
-                    + (": funcionó más de lo que falló." if rate >= 55 else ": casi como tirar una moneda." if rate >= 45
-                       else ": falló más de lo que funcionó."))
+                    f"{ar(rate)}% de {n} casos sin solapamiento ({label(horizon * tf_min)} después).")
+        if partial and k == i:
+            desc = "Provisional hasta el cierre. " + desc
         rows.append({"tabla": "patron", "tf": tf, "clase": "vela", "nombre": name, "sesgo": bias, "t": bars[k][0],
                      "estado": ("vela en curso" if partial else "última vela") if k == i else "vela anterior", "objetivo": None, "exito": rate, "casos": n,
                      "plazo": label(horizon * tf_min), "descripcion": desc, **NO_LINES})
-        break
-    # una figura clasica y, aparte, un esquema de Wyckoff si lo hay
-    for g in (ind.patron_grafico(bars, pivots, atr_[i]), ind.wyckoff(bars, pivots, atr_[i])):
+        if not partial:
+            break
+    # El extremo intravela no debe crear un pivote, confirmar ni invalidar la figura.
+    if fin < 15:
+        return rows
+    giros = ind.zigzag(cerradas) if partial else pivots
+    for g in (ind.figura_escalas(cerradas, giros, atr_[fin-1]), ind.wyckoff(cerradas, giros, atr_[fin-1])):
         if not g:
             continue
         lines = dict(NO_LINES)
@@ -1774,7 +1783,8 @@ def patterns(tf, bars, pivots, e20, horizon, tf_min, partial=False):
         for n_, pt in enumerate(g["puntos"][:5], start=1):
             lines.update({f"pt{n_}_t": pt[0], f"pt{n_}_p": rp(pt[1]), f"pt{n_}_nombre": pt[2]})
         rows.append({"tabla": "patron", "tf": tf, "clase": "grafico", "nombre": g["nombre"], "sesgo": g["sesgo"],
-                     "t": bars[i][0], "estado": g["estado"], "objetivo": g["objetivo"], "exito": None, "casos": None,
+                     "t": cerradas[-1][0], "escalas": g.get("escalas"), "escala_atr": g.get("escala_atr"),
+                     "estado": g["estado"], "objetivo": g["objetivo"], "exito": None, "casos": None,
                      "plazo": None, "descripcion": g["descripcion"], **lines})
     return rows
 

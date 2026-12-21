@@ -4876,8 +4876,8 @@
     };
     // flechitas de patrones de velas (sin texto: el grafico es mas chico)
     s.marks.setMarkers(L.patrones ? pick(R, 'patron', tf).filter((p) => p.clase === 'vela' && byT.has(num(p.t))).map((p) => ({
-      time: T2(num(p.t)), position: p.sesgo === 'alcista' ? 'belowBar' : 'aboveBar', color: colOf(p.sesgo),
-      shape: p.sesgo === 'alcista' ? 'arrowUp' : p.sesgo === 'bajista' ? 'arrowDown' : 'circle' })).sort((a, b) => a.time - b.time) : []);
+      time: T2(num(p.t)), position: p.sesgo === 'alcista' ? 'belowBar' : 'aboveBar', color: colOf(p.estado === 'vela en curso' ? 'neutral' : p.sesgo),
+      shape: p.estado === 'vela en curso' ? 'circle' : p.sesgo === 'alcista' ? 'arrowUp' : p.sesgo === 'bajista' ? 'arrowDown' : 'circle' })).sort((a, b) => a.time - b.time) : []);
     // niveles del plazo y tu plan: las mismas lineas de precio que el principal
     (s.plines || []).forEach((pl) => { try { s.s.removePriceLine(pl); } catch (e) { /* ya no estaba */ } });
     s.plines = (G.plines || []).map((pl) => { try { return s.s.createPriceLine({ ...pl.options(), axisLabelVisible: true }); } catch (e) { return null; } }).filter(Boolean);
@@ -6509,9 +6509,9 @@
     }
     // marcas de patrones de velas, como las flechitas de TradingView
     const marks = L.patrones ? pick(rows, 'patron', tf).filter((p) => p.clase === 'vela' && byT.has(num(p.t))).map((p) => ({
-      time: T2(num(p.t)), position: p.sesgo === 'alcista' ? 'belowBar' : 'aboveBar', color: colOf(p.sesgo),
-      shape: p.sesgo === 'alcista' ? 'arrowUp' : p.sesgo === 'bajista' ? 'arrowDown' : 'circle',
-      text: narrow ? '' : `${p.nombre}${p.exito !== null ? ` · ${f0(num(p.exito))}%` : ''}` })).sort((a, b) => a.time - b.time) : [];
+      time: T2(num(p.t)), position: p.sesgo === 'alcista' ? 'belowBar' : 'aboveBar', color: colOf(p.estado === 'vela en curso' ? 'neutral' : p.sesgo),
+      shape: p.estado === 'vela en curso' ? 'circle' : p.sesgo === 'alcista' ? 'arrowUp' : p.sesgo === 'bajista' ? 'arrowDown' : 'circle',
+      text: narrow ? '' : `${p.estado === 'vela en curso' ? 'Provisional · ' : ''}${p.nombre}${p.exito !== null ? ` · ${f0(num(p.exito))}%` : ''}` })).sort((a, b) => a.time - b.time) : [];
     G.markers.setMarkers(marks);
     // niveles: soporte y resistencia del plazo y objetivos de las figuras, como lineas de precio con su etiqueta en el eje
     // (si dos etiquetas quedan a menos de un renglon, se ve la que va primero; la otra queda como linea sola. Se recalcula
@@ -6804,8 +6804,10 @@
       const chip = el('span', 'ab-sigchip ab-' + (p.sesgo === 'alcista' ? 'compra' : p.sesgo === 'bajista' ? 'venta' : 'neutral'),
         `${p.sesgo === 'alcista' ? '▲' : p.sesgo === 'bajista' ? '▼' : '◆'} ${p.clase === 'grafico' ? 'Figura' : 'Vela'} · ${p.estado}`);
       card.append(el('b', '', p.nombre), chip);
+      if (p.escalas) card.append(vFicha(`${p.escalas}/3 escalas`, '', `Mismo tipo, estado y dirección en ${p.escalas} escalas. Giro de ${p.escala_atr} ATR. No es una probabilidad.`));
+      if (p.clase === 'vela' && p.sesgo !== 'neutral' && p.exito === null) card.append(vFicha(`${p.casos} casos`, '', 'Menos de 20 casos sin solapamiento.'));
       if (p.objetivo !== null) card.append(el('span', 'ab-target', `→ ${fp(num(p.objetivo))} (${sg((num(p.objetivo) / num(px) - 1) * 100, 1)})`));
-      if (p.exito !== null) card.append(vFicha(`${f0(num(p.exito))}% de ${num(p.casos)}`, num(p.exito) >= 55 ? 'up' : num(p.exito) < 45 ? 'dn' : '', 'Cuántas veces se cumplió en el historial'));
+      if (p.exito !== null) card.append(vFicha(`${f0(num(p.exito))}% de ${num(p.casos)}`, '', 'Cuántas veces se cumplió en el historial'));
       card.title = `${p.descripcion}${medido}`;
       pats.append(card);
     });

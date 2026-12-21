@@ -31,7 +31,7 @@ def senales(win, horizonte_velas):
     pivots = ind.zigzag(win)
     atr_ = ind.atr_w(h, l, c)
     e20 = ind.ema(c, 20)
-    g = ind.patron_grafico(win, pivots, atr_[i])
+    g = ind.figura_escalas(win, pivots, atr_[i])
     if g and g["sesgo"] in ("alcista", "bajista"):
         s = 1 if g["sesgo"] == "alcista" else -1
         out["FIGURA del gráfico (cualquiera)"] = s

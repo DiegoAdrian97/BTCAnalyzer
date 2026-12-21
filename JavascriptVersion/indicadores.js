@@ -717,6 +717,18 @@
     const big = (k) => body(k) > 0.6 * rng(k) && rng(k) > 0.6 * atr[i];
     const up = trend[i - 1] !== null && c[i - 1] > trend[i - 1];
     const out = [];
+    if (atr[i-1] && h[i-1] < h[i-2] && l[i-1] > l[i-2] && rng(i-2) >= atr[i-1]) {
+      const margen = .1 * atr[i-1];
+      if (green(i) && c[i] > h[i-2] + margen) out.push(['Ruptura alcista de vela interior', 'alcista']);
+      else if (red(i) && c[i] < l[i-2] - margen) out.push(['Ruptura bajista de vela interior', 'bajista']);
+    }
+    if (i >= 20 && atr[i-1] > 0) {
+      const techo = Math.max(...h.slice(i-20,i)), piso = Math.min(...l.slice(i-20,i)), margen = .15 * atr[i-1];
+      if (piso < c[i] && c[i] < techo) {
+        if (h[i] > techo + margen && l[i] >= piso && c[i] < techo - margen && red(i)) out.push(['Falsa ruptura del máximo de 20 velas', 'bajista']);
+        else if (l[i] < piso - margen && h[i] <= techo && c[i] > piso + margen && green(i)) out.push(['Falsa ruptura del mínimo de 20 velas', 'alcista']);
+      }
+    }
     const three = [i - 2, i - 1, i];
     if (three.every((k) => green(k) && body(k) > 0.5 * rng(k)) && c[i] > c[i - 1] && c[i - 1] > c[i - 2] && body(i) > 0.4 * atr[i]) out.push(['Tres soldados blancos', 'alcista']);
     if (three.every((k) => red(k) && body(k) > 0.5 * rng(k)) && c[i] < c[i - 1] && c[i - 1] < c[i - 2] && body(i) > 0.4 * atr[i]) out.push(['Tres cuervos negros', 'bajista']);
@@ -738,13 +750,14 @@
 
   /** Para cada patron: en cuantos casos del historial el precio fue hacia donde dice el patron en horizon velas. */
   function estadisticaVelas(o, h, l, c, atr, trend, horizon, start = 30) {
-    const stats = {};
+    const stats = {}, proximo = {};
     for (let i = start; i < c.length - horizon; i++) {
       patronesVelas(o, h, l, c, atr, trend, i).forEach(([name, bias]) => {
-        if (bias === 'neutral') return;
+        if (bias === 'neutral' || i < (proximo[name] || 0)) return;
+        proximo[name] = i + horizon;
         const ret = c[i + horizon] / c[i] - 1;
         const [n, ok] = stats[name] || [0, 0];
-        stats[name] = [n + 1, ok + ((ret > 0) === (bias === 'alcista') ? 1 : 0)];
+        stats[name] = [n + 1, ok + ((bias === 'alcista' ? ret > 0 : ret < 0) ? 1 : 0)];
       });
     }
     return stats;
@@ -754,6 +767,21 @@
    * Figuras clasicas sobre los giros confirmados, o null. Lineas como [t, precio, pendiente por ms, nombre]
    * para dibujarlas extendidas, y puntos de la figura como [t, precio, nombre] para marcarlos sobre las velas.
    */
+  function figuraEscalas(bars, pivots, atr) {
+    if (!atr || bars.length < 15) return null;
+    const candidatos = [];
+    for (const mult of [2.5, 1.8, 3.5]) {
+      const g = patronGrafico(bars, mult === 2.5 ? pivots : zigzag(bars, mult), atr);
+      if (g) candidatos.push({ ...g, escala_atr: mult });
+    }
+    for (const g of candidatos) {
+      g.escalas = candidatos.filter(x => x.nombre === g.nombre && x.sesgo === g.sesgo && x.estado === g.estado).length;
+    }
+    const puntos = g => (g.estado === 'confirmado' ? 4 : 0) + g.escalas;
+    return candidatos.filter(g => g.escala_atr === 2.5 || g.estado === 'confirmado' || g.escalas >= 2)
+      .sort((a,b) => puntos(b)-puntos(a))[0] || null;
+  }
+
   function patronGrafico(bars, pivots, atrLast) {
     const P = pivots.slice(0, -1);                     // el ultimo giro todavia no esta confirmado
     if (P.length < 4) return null;
@@ -776,14 +804,15 @@
     /** Una figura se anula si despues el precio paso su extremo (en contra) o si ya confirmo y volvio. */
     const stillValid = (lastPoint, bias, extreme, neckAt) => {
       const after = range(lastPoint[1] + 1, bars.length);
-      if (bias === 'alcista') {
-        if (after.some((j) => bars[j][3] < extreme - tol)) return false;
-        const fired = after.some((j) => bars[j][4] > neckAt(j));
-        return !fired || px > neckAt(iLast);
+      let disparo = null;
+      for (const j of after) {
+        const alc = bias === 'alcista';
+        if (alc ? bars[j][3] < extreme - tol : bars[j][2] > extreme + tol) return false;
+        const fuera = alc ? bars[j][4] > neckAt(j) : bars[j][4] < neckAt(j);
+        if (disparo !== null && !fuera) return false;
+        if (fuera && disparo === null) disparo = j;
       }
-      if (after.some((j) => bars[j][2] > extreme + tol)) return false;
-      const fired = after.some((j) => bars[j][4] < neckAt(j));
-      return !fired || px < neckAt(iLast);
+      return disparo === null || iLast - disparo < 20;
     };
 
     // hombro-cabeza-hombro (y su inverso) sobre los ultimos 5 giros
@@ -1015,6 +1044,13 @@
       const tUp = medido(uNow, ratio, 1, 1), tDn = medido(lNow, 1, ratio, -1);
       const art = name.startsWith('Cuña') ? 'una' : 'un';
       const touches = ` (${eu[1]} toques arriba y ${el[1]} abajo)`;
+      let salida = 0, fallida = false;
+      for (let j = s1 + 1; j <= iLast; j++) {
+        const x = bars[j][4], u = val(upL,j), d = val(loL,j);
+        if ((salida === 1 && x <= u) || (salida === -1 && x >= d)) { fallida = true; break; }
+        if (!salida) salida = x > u + tol ? 1 : x < d - tol ? -1 : 0;
+      }
+      if (fallida || (salida && lNow - tol <= px && px <= uNow + tol)) continue;
       const recent = [];
       for (let k = Math.max(s1, iLast - 20); k < iLast; k++) recent.push(k);
       if (px > uNow + tol) {
@@ -1332,7 +1368,7 @@
     ar, rnd, roundEven, sma, ema, rma, wma, hma, vwma, rsi, stoch, stochRsi, cci, williamsR, momentum, macd,
     awesome, bullBearPower, ultimate, dmi, atrW, atrDe, mfi, cmf, obv, bollinger, keltner, psar, supertrend, ichimoku,
     vwapSession, calificar, ratingTxt, divergencia, fvg, zigzag, elliott, liqPerfil, liqEscala, LIQ_NIVELES, LIQ_MANT, patronesVelas,
-    estadisticaVelas, patronGrafico, figuraLineas, wyckoff, divergencias, pivotes, perfilVolumen, ict, ictDescripcion, ICT_NOMBRE, flujoSenales, huecoCme,
+    estadisticaVelas, figuraEscalas, patronGrafico, figuraLineas, wyckoff, divergencias, pivotes, perfilVolumen, ict, ictDescripcion, ICT_NOMBRE, flujoSenales, huecoCme,
   };
   root.Ind = Ind;
   if (typeof module !== 'undefined' && module.exports) module.exports = Ind;
