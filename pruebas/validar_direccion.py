@@ -16,13 +16,14 @@ import medir_retador as M
 from medir_vivo import precio_modelo
 
 
-def leer(ruta, tf, flujo=False):
+def leer(ruta, tf, flujo=False, moneda="BTC"):
     filas = []
-    for z in sorted(ruta.glob(f"BTCUSDT-{tf}-*.zip")):
+    for z in sorted(ruta.glob(f"{moneda}USDT-{tf}-*.zip")):
         with zipfile.ZipFile(z) as archivo, archivo.open(archivo.namelist()[0]) as f:
             for r in csv.reader(io.TextIOWrapper(f)):
                 if r[0].isdigit():
                     filas.append([int(r[0]), *map(float, r[1:6])] + ([float(r[9])] if flujo else []))
+    filas.sort(key=lambda r:r[0])
     paso = M.HMS if tf == '1h' else 300000
     if not filas or any(b[0]-a[0] != paso for a,b in zip(filas,filas[1:])):
         raise ValueError(f"Serie {tf} vacía, incompleta o duplicada")
