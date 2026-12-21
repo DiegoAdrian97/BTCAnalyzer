@@ -1,45 +1,45 @@
 Laboratorio retador BTCUSDT 1h: fuera de muestra, walk-forward mensual (no cambia nada de la página)
-Datos 2021-01-01 a 2026-12-19: 52296 velas, taker sí, 24 meses de entrenamiento inicial, purga y embargo de H velas.
+Datos 2021-01-01 a 2026-12-20: 52320 velas, taker sí, 24 meses de entrenamiento inicial, purga y embargo de H velas.
 Ventaja = 1 - Brier/Brier de la tasa normal (365 días), con IC90 por bootstrap en bloques; jugadas con costo de 10 pb.
-== H=1 h  n=34776  n_ef=34776  (2022-12-31 a 2026-12-19)
+== H=1 h  n=34800  n_ef=34800  (2022-12-31 a 2026-12-20)
 tasa normal: Brier 0.2500  log loss 0.6931
-logística: Brier 0.2489  ventaja +0.45% [+0.31, +0.60]  log loss 0.6909
-LightGBM: Brier 0.2486  ventaja +0.54% [+0.34, +0.77]  log loss 0.6913
-logística sin taker: Brier 0.2488  ventaja +0.46% [+0.31, +0.61]  log loss 0.6908
-logística con perfil: Brier 0.2488  ventaja +0.45% [+0.31, +0.59]  log loss 0.6908
-abstención logística: top 10%: acierto 56.1% n_ef 2512 bruto -0.3 neto -10.3 pb; top 20%: acierto 56.2% n_ef 6068 bruto +0.6 neto -9.4 pb
-abstención LightGBM: top 10%: acierto 58.0% n_ef 5310 bruto +1.9 neto -8.1 pb; top 20%: acierto 56.4% n_ef 9402 bruto +1.1 neto -8.9 pb
-abstención logística sin taker: top 10%: acierto 55.9% n_ef 2529 bruto -0.3 neto -10.3 pb; top 20%: acierto 56.4% n_ef 6057 bruto +0.3 neto -9.7 pb
-abstención logística con perfil: top 10%: acierto 55.9% n_ef 2509 bruto -0.8 neto -10.8 pb; top 20%: acierto 56.1% n_ef 6102 bruto +0.4 neto -9.6 pb
-ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 6957): +0.6%/+0.5%; baja>5% (n_ef 5346): +0.2%/+0.5%; medio (n_ef 22473): +0.5%/+0.6%
+logística: Brier 0.2488  ventaja +0.45% [+0.30, +0.60]  log loss 0.6908
+LightGBM: Brier 0.2486  ventaja +0.54% [+0.32, +0.74]  log loss 0.6912
+logística sin taker: Brier 0.2488  ventaja +0.47% [+0.30, +0.60]  log loss 0.6908
+logística con perfil: Brier 0.2488  ventaja +0.46% [+0.31, +0.61]  log loss 0.6908
+abstención logística: top 10%: acierto 56.1% n_ef 2516 bruto -0.2 neto -10.2 pb; top 20%: acierto 56.2% n_ef 6075 bruto +0.6 neto -9.4 pb
+abstención LightGBM: top 10%: acierto 58.0% n_ef 5315 bruto +1.9 neto -8.1 pb; top 20%: acierto 56.4% n_ef 9408 bruto +1.1 neto -8.9 pb
+abstención logística sin taker: top 10%: acierto 55.9% n_ef 2533 bruto -0.1 neto -10.1 pb; top 20%: acierto 56.4% n_ef 6064 bruto +0.3 neto -9.7 pb
+abstención logística con perfil: top 10%: acierto 55.9% n_ef 2513 bruto -0.7 neto -10.7 pb; top 20%: acierto 56.1% n_ef 6109 bruto +0.4 neto -9.6 pb
+ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 6957): +0.6%/+0.5%; baja>5% (n_ef 5346): +0.2%/+0.5%; medio (n_ef 22497): +0.5%/+0.6%
 rango 90d tal cual: cobertura 79.1% (meta 80), ancho 0.91%, Winkler 1.77
 rango 90d escalado por vol: cobertura 76.8% (meta 80), ancho 0.86%, Winkler 1.70
-== H=4 h  n=34773  n_ef=8693  (2022-12-31 a 2026-12-19)
+== H=4 h  n=34797  n_ef=8699  (2022-12-31 a 2026-12-20)
 tasa normal: Brier 0.2500  log loss 0.6931
-logística: Brier 0.2490  ventaja +0.39% [+0.16, +0.61]  log loss 0.6912
-LightGBM: Brier 0.2499  ventaja +0.05% [-0.25, +0.31]  log loss 0.6939
-logística sin taker: Brier 0.2489  ventaja +0.43% [+0.19, +0.69]  log loss 0.6910
-logística con perfil: Brier 0.2489  ventaja +0.42% [+0.18, +0.69]  log loss 0.6910
-abstención logística: top 10%: acierto 57.0% n_ef 608 bruto +7.1 neto -2.9 pb; top 20%: acierto 56.8% n_ef 1425 bruto +3.9 neto -6.1 pb
-abstención LightGBM: top 10%: acierto 55.1% n_ef 1458 bruto +1.6 neto -8.4 pb; top 20%: acierto 54.5% n_ef 2462 bruto +1.0 neto -9.0 pb
-abstención logística sin taker: top 10%: acierto 57.6% n_ef 624 bruto +4.8 neto -5.2 pb; top 20%: acierto 57.3% n_ef 1463 bruto +4.2 neto -5.8 pb
-abstención logística con perfil: top 10%: acierto 58.0% n_ef 615 bruto +6.0 neto -4.0 pb; top 20%: acierto 57.0% n_ef 1440 bruto +3.2 neto -6.8 pb
-ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 1739): +0.5%/+0.3%; baja>5% (n_ef 1336): +0.6%/-0.3%; medio (n_ef 5618): +0.3%/+0.0%
+logística: Brier 0.2490  ventaja +0.39% [+0.16, +0.63]  log loss 0.6912
+LightGBM: Brier 0.2499  ventaja +0.05% [-0.23, +0.32]  log loss 0.6939
+logística sin taker: Brier 0.2489  ventaja +0.44% [+0.20, +0.70]  log loss 0.6910
+logística con perfil: Brier 0.2489  ventaja +0.42% [+0.19, +0.66]  log loss 0.6910
+abstención logística: top 10%: acierto 57.0% n_ef 608 bruto +7.1 neto -2.9 pb; top 20%: acierto 56.8% n_ef 1426 bruto +3.9 neto -6.1 pb
+abstención LightGBM: top 10%: acierto 55.1% n_ef 1460 bruto +1.6 neto -8.4 pb; top 20%: acierto 54.5% n_ef 2466 bruto +1.0 neto -9.0 pb
+abstención logística sin taker: top 10%: acierto 57.6% n_ef 624 bruto +4.8 neto -5.2 pb; top 20%: acierto 57.3% n_ef 1464 bruto +4.3 neto -5.7 pb
+abstención logística con perfil: top 10%: acierto 58.0% n_ef 615 bruto +6.0 neto -4.0 pb; top 20%: acierto 57.0% n_ef 1441 bruto +3.3 neto -6.7 pb
+ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 1739): +0.5%/+0.3%; baja>5% (n_ef 1336): +0.6%/-0.3%; medio (n_ef 5624): +0.3%/+0.1%
 rango 90d tal cual: cobertura 78.9% (meta 80), ancho 1.89%, Winkler 3.60
 rango 90d escalado por vol: cobertura 76.5% (meta 80), ancho 1.80%, Winkler 3.50
-== H=24 h  n=34753  n_ef=1448  (2022-12-31 a 2026-12-18)
+== H=24 h  n=34777  n_ef=1449  (2022-12-31 a 2026-12-19)
 tasa normal: Brier 0.2502  log loss 0.6935
-logística: Brier 0.2497  ventaja +0.19% [-0.35, +0.73]  log loss 0.6926
-LightGBM: Brier 0.2522  ventaja -0.82% [-1.36, -0.30]  log loss 0.7026
-logística sin taker: Brier 0.2498  ventaja +0.13% [-0.38, +0.64]  log loss 0.6929
-logística con perfil: Brier 0.2499  ventaja +0.12% [-0.42, +0.65]  log loss 0.6929
-abstención logística: top 10%: acierto 55.4% n_ef 91 bruto +26.9 neto +16.9 pb; top 20%: acierto 55.2% n_ef 227 bruto +12.6 neto +2.6 pb
-abstención LightGBM: top 10%: acierto 51.6% n_ef 638 bruto -6.3 neto -16.3 pb; top 20%: acierto 51.5% n_ef 840 bruto -5.4 neto -15.4 pb
-abstención logística sin taker: top 10%: acierto 54.4% n_ef 90 bruto +10.5 neto +0.5 pb; top 20%: acierto 54.8% n_ef 225 bruto +2.9 neto -7.1 pb
-abstención logística con perfil: top 10%: acierto 54.4% n_ef 95 bruto +8.8 neto -1.2 pb; top 20%: acierto 53.6% n_ef 221 bruto +1.3 neto -8.7 pb
-ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 290): +1.2%/-0.2%; baja>5% (n_ef 223): +0.0%/-1.2%; medio (n_ef 935): -0.1%/-0.9%
+logística: Brier 0.2497  ventaja +0.20% [-0.37, +0.69]  log loss 0.6925
+LightGBM: Brier 0.2522  ventaja -0.81% [-1.41, -0.27]  log loss 0.7025
+logística sin taker: Brier 0.2498  ventaja +0.14% [-0.41, +0.63]  log loss 0.6928
+logística con perfil: Brier 0.2498  ventaja +0.13% [-0.38, +0.67]  log loss 0.6929
+abstención logística: top 10%: acierto 55.5% n_ef 91 bruto +27.0 neto +17.0 pb; top 20%: acierto 55.3% n_ef 228 bruto +12.9 neto +2.9 pb
+abstención LightGBM: top 10%: acierto 51.6% n_ef 639 bruto -6.2 neto -16.2 pb; top 20%: acierto 51.6% n_ef 841 bruto -5.4 neto -15.4 pb
+abstención logística sin taker: top 10%: acierto 54.4% n_ef 90 bruto +10.5 neto +0.5 pb; top 20%: acierto 54.9% n_ef 226 bruto +3.0 neto -7.0 pb
+abstención logística con perfil: top 10%: acierto 54.4% n_ef 95 bruto +8.8 neto -1.2 pb; top 20%: acierto 53.6% n_ef 222 bruto +1.4 neto -8.6 pb
+ventaja por régimen de 168 h (logíst./LGBM): sube>5% (n_ef 290): +1.2%/-0.2%; baja>5% (n_ef 223): +0.0%/-1.2%; medio (n_ef 936): -0.1%/-0.9%
 rango 90d tal cual: cobertura 78.6% (meta 80), ancho 5.29%, Winkler 9.09
 rango 90d escalado por vol: cobertura 74.8% (meta 80), ancho 5.02%, Winkler 9.10
-Veredicto H=1 h: logística le gana a la tasa normal (lím. inf. IC90 +0.31%); LightGBM le gana a la tasa normal (lím. inf. IC90 +0.34%); logística sin taker le gana a la tasa normal (lím. inf. IC90 +0.31%); logística con perfil le gana a la tasa normal (lím. inf. IC90 +0.31%)
-Veredicto H=4 h: logística le gana a la tasa normal (lím. inf. IC90 +0.16%); LightGBM no le gana a la tasa normal (lím. inf. IC90 -0.25%); logística sin taker le gana a la tasa normal (lím. inf. IC90 +0.19%); logística con perfil le gana a la tasa normal (lím. inf. IC90 +0.18%)
-Veredicto H=24 h: logística no le gana a la tasa normal (lím. inf. IC90 -0.35%); LightGBM no le gana a la tasa normal (lím. inf. IC90 -1.36%); logística sin taker no le gana a la tasa normal (lím. inf. IC90 -0.38%); logística con perfil no le gana a la tasa normal (lím. inf. IC90 -0.42%)
+Veredicto H=1 h: logística le gana a la tasa normal (lím. inf. IC90 +0.30%); LightGBM le gana a la tasa normal (lím. inf. IC90 +0.32%); logística sin taker le gana a la tasa normal (lím. inf. IC90 +0.30%); logística con perfil le gana a la tasa normal (lím. inf. IC90 +0.31%)
+Veredicto H=4 h: logística le gana a la tasa normal (lím. inf. IC90 +0.16%); LightGBM no le gana a la tasa normal (lím. inf. IC90 -0.23%); logística sin taker le gana a la tasa normal (lím. inf. IC90 +0.20%); logística con perfil le gana a la tasa normal (lím. inf. IC90 +0.19%)
+Veredicto H=24 h: logística no le gana a la tasa normal (lím. inf. IC90 -0.37%); LightGBM no le gana a la tasa normal (lím. inf. IC90 -1.41%); logística sin taker no le gana a la tasa normal (lím. inf. IC90 -0.41%); logística con perfil no le gana a la tasa normal (lím. inf. IC90 -0.38%)
