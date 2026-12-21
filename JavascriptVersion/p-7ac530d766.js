@@ -102,7 +102,11 @@
   const rangoCentrado = () => {
     if (!G.chart || !G.d) return;
     const n = G.d.all.length, nb = Math.min(n + G.d.futN, defBars()), ult = n - 1;
-    G.chart.timeScale().setVisibleLogicalRange({ from: ult - nb / 2, to: ult + nb / 2 });
+    if (G.d.ruta) {
+      const barras=G.d.ruta.b*G.d.ruta.minutos*60000/G.d.tfMs;
+      const ancho=Math.max(9,Math.min(nb,barras*3));
+      G.chart.timeScale().setVisibleLogicalRange({from:ult-ancho*.52,to:ult+barras+ancho*.29});
+    } else G.chart.timeScale().setVisibleLogicalRange({ from: ult - nb / 2, to: ult + nb / 2 });
   };
   const defBars = () => (window.innerWidth < 600 ? 40 : 60);  // velas visibles por defecto: la ultima queda en el centro, a la derecha va la proyeccion
   S.nbars = defBars();
@@ -891,7 +895,7 @@
   const pulse = document.getElementById('pulse');
   const pulseEl = id => document.getElementById('pulse-' + id);
   const pulseList = pulseEl('list');
-  const pulsePeriods = ['1 hora','4 horas','1 día','1 semana','1 mes'];
+  const pulsePeriods = ['5 min','15 min','1 hora','4 horas','1 día','1 semana','1 mes'];
   for (const period of pulsePeriods) {
     const button = el('button');
     button.type = 'button'; button.dataset.period = period;
@@ -912,7 +916,94 @@
     e.currentTarget.lastElementChild.textContent = open ? '−' : '＋';
     if (open) e.currentTarget.scrollIntoView({block:'start'});
   });
+  const btnCasos = document.getElementById('casos-toggle');
+  const listaCasos = document.getElementById('casos-lista');
+  let verCasos = false;
+  btnCasos.addEventListener('click', () => {
+    verCasos = !verCasos;
+    btnCasos.setAttribute('aria-pressed', String(verCasos));
+    G.centro = true;
+    draw();
+  });
+  const porcentajeRuta = r => f1(r.prob*100)+' %';
+  const colorRuta = (P,i) => [P.c0,P.c1,P.c2][i];
+  const lapsoRuta = m => m === 0 ? 'ahora' : m%1440===0 ? m/1440+' d' : m%60===0 ? m/60+' h' : m+' min';
+  function ventanaRuta(z,r) {
+    if (r.u===r.v) return '';
+    if (!r.ventana) return 'Sin ventana de giro fiable';
+    const [a,b]=r.ventana.map(v=>lapsoRuta(v*z.minutos));
+    return (r.u>0?'Máximo':'Mínimo')+' posible entre '+a+' y '+b;
+  }
+  function rutaActual(rows) {
+    const zs = pick(rows,'trayectoria');
+    // La vista mensual comparte la trayectoria de la semana al mes.
+    return zs.find(z=>z.inicio===S.plazo) || zs.find(z=>z.fin===S.plazo);
+  }
+  function explicarRuta(rows) {
+    const z=rutaActual(rows), nodo=document.getElementById('pulse-ruta');
+    nodo.replaceChildren();
+    if (!z) return;
+    const r=z.rutas.find(r=>r.k===z.elegida);
+    if (!r) { nodo.textContent='Sin un recorrido dominante entre '+z.inicio+' y '+z.fin+'.'; return; }
+    const giro=r.u!==r.v;
+    const lectura=(r.u>0?'Suba':'Baja')+' hacia '+fp(r.primero)+' USDT a '+z.inicio+
+      (giro?' y posible reversión hacia ':' y cierre del mismo lado cerca de ')+fp(r.segundo)+' USDT a '+z.fin+'.';
+    nodo.append(el('b','', 'Escenario conjunto · '+porcentajeRuta(r)), el('div','',lectura));
+    if (giro) nodo.append(el('div','',ventanaRuta(z,r)+'.'));
+    nodo.append(el('small','','Probabilidad de ambos cierres respecto de '+fp(z.precio)+' USDT. Los niveles son orientativos.'));
+  }
+  function panelCasos(rows,P) {
+    const z=rutaActual(rows);
+    listaCasos.hidden=!verCasos;
+    listaCasos.replaceChildren();
+    if (!verCasos) return null;
+    if (!z) {
+      listaCasos.textContent='Sin escenarios para este plazo. Puede haber una señal en pausa o datos insuficientes.';
+      return null;
+    }
+    const visibles=z.rutas.filter(r=>z.orden.indexOf(r.k)<3);
+    listaCasos.append(el('b','',z.inicio+' → '+z.fin+' · desde '+fp(z.precio)+' USDT'));
+    visibles.forEach((r,i)=>{
+      const fila=el('div','ruta-fila'), p=el('b','',porcentajeRuta(r));
+      p.style.color=colorRuta(P,i);
+      const nivel=(v,x)=>(v>0?'↑ ':'↓ ')+fp(x);
+      const texto=el('span','',nivel(r.u,r.primero)+' → '+nivel(r.v,r.segundo));
+      if (r.u!==r.v) texto.append(el('small','',ventanaRuta(z,r)));
+      fila.append(p,texto); listaCasos.append(fila);
+    });
+    const resto=1-visibles.reduce((s,r)=>s+r.prob,0);
+    listaCasos.append(el('small','','Otros casos '+f1(Math.max(0,resto)*100)+' %. Cada flecha compara el cierre con el precio inicial. Las líneas unen niveles de referencia, sin predecir el minuto del giro.'));
+    return visibles.length ? {...z,rutas:visibles} : null;
+  }
+  function dibCasos(ctx,w,h,d,P) {
+    const z=d.ruta;
+    if (!z) return;
+    const paso=z.minutos*60000, x0=X(d.lastT), x1=X(d.lastT+z.a*paso), x2=X(d.lastT+z.b*paso);
+    if ([x0,x1,x2].some(x=>x===null) || x2<0 || x0>w) return;
+    const etiquetas=[];
+    ctx.save();
+    z.rutas.forEach((r,i)=>{
+      const col=colorRuta(P,i), y0=Y(z.precio), y1=Y(r.primero), y2=Y(r.segundo);
+      if ([y0,y1,y2].some(y=>y===null)) return;
+      ctx.lineWidth=i===0?2.4:1.7; ctx.strokeStyle=col; ctx.fillStyle=col;
+      ctx.setLineDash([[],[6,3],[2,3]][i]);
+      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.setLineDash([]);
+      for (const [x,y] of [[x1,y1],[x2,y2]]) {ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();}
+      if (x2<=w && y2>=0 && y2<=h) etiquetas.push({y:y2,r,col});
+    });
+    etiquetas.sort((a,b)=>a.y-b.y);
+    let prev=0;
+    etiquetas.forEach(({y,r,col},i)=>{
+      const yy=Math.min(h-12-22*(etiquetas.length-1-i),Math.max(prev+22,y));
+      prev=yy;
+      ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x2,y);ctx.lineTo(x2+7,yy);ctx.stroke();
+      pillC(ctx,x2+7,yy,porcentajeRuta(r),col,true,'start',w);
+    });
+    ctx.restore();
+  }
   function paintPulse(rows, sum, c) {
+    explicarRuta(rows);
     const periods = pick(rows,'plazo');
     const active = c && (c.plazo || CE_PLAZO[c.tf]);
     pulseEl('period').textContent = c ? [document.getElementById('rs-t').textContent, hastaFrase(c)].filter(Boolean).join(' · ') : '';
@@ -939,9 +1030,18 @@
     pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
       ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
     const source = p?.fuente_sube === 'modelo' ? 'Modelo de dirección' : 'Casos históricos';
-    const reason = p?.sin_ventaja_vivo ? 'Sin ventaja en vivo' : p?.sin_ventaja ? 'Sin ventaja comprobada'
+    const reason = p?.contexto_motivo ? 'Señal en pausa · ' + p.contexto_motivo : p?.sin_ventaja_vivo ? 'Sin ventaja en vivo' : p?.sin_ventaja ? 'Sin ventaja comprobada'
       : p?.veredicto === 'Casi moneda' ? 'Señal débil' : 'Sesgo de cierre';
-    pulseEl('evidence').textContent = p && okv(p.sube) ? source + ' · ' + reason : '';
+    const mercado = [c.regimen_actual, okv(c.volumen_actual) ? 'Volumen ×' + num(c.volumen_actual).toFixed(1).replace('.', ',') : ''];
+    const lado = c.direccion_final === 'sube' ? 1 : c.direccion_final === 'baja' ? -1 : 0;
+    if (lado && !c.direccion_silenciada) {
+      const votos = Object.entries(c.contexto_puntos || {});
+      for (const signo of [1,-1]) {
+        const nombres = votos.filter(([,v]) => signo*lado*v > 0).map(([k]) => k);
+        if (nombres.length) mercado.push((signo > 0 ? 'A favor: ' : 'En contra: ') + nombres.join(', '));
+      }
+    }
+    pulseEl('evidence').textContent = p && okv(p.sube) ? [source,reason,...mercado].filter(Boolean).join(' · ') : '';
     pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
   }
   function drawCentro(rows, sum) {
@@ -1189,6 +1289,7 @@
     const vz = veredictoPlazo(rows, c), fo = fondoCiclo(rows), plz = CE_PLAZO[c.tf] || S.plazo;
     const largo = /^1 (semana|mes)$/.test(plz), conCiclo = !!fo && fo.f !== 'neutral';
     const ve = veredicto(vz.dir);
+    if (vz.p?.contexto_motivo) ve.label = ve.corto = 'Señal en pausa';
     // el ciclo, en una linea aparte (nunca en el titulo de un plazo corto)
     const tmr = pick(rows, 'termometro')[0];
     const ciclo = tmr && okv(tmr.medidor) && (largo || conCiclo) ? `Ciclo 6–12 meses: ${String(tmr.medidor_zona).toLowerCase()} · ${f0(num(tmr.medidor))}/100 (0 = barato)` : '';
@@ -1233,7 +1334,9 @@
     const cl = document.getElementById('rs-ciclo');
     cl.hidden = !ciclo; cl.textContent = ciclo; cl.className = `ab-rs-ciclo ${fo && fo.f === 'compra' ? 'up' : fo && fo.f === 'venta' ? 'dn' : ''}`.trim();
     // el aviso si hay riesgo (el de "los casos parecidos dicen lo contrario" ya no hace falta: el veredicto de arriba es ese)
-    const rz = document.getElementById('rs-riesgo'), rsk = c.riesgo.filter((t) => !/ lo contrario: /.test(t)); rz.hidden = !rsk.length;
+    const rz = document.getElementById('rs-riesgo'), rsk = c.riesgo.filter((t) => !/ lo contrario: /.test(t));
+    if (vz.p?.contexto_motivo) rsk.unshift(vz.p.veredicto_modelo + ' en pausa · ' + vz.p.contexto_motivo);
+    rz.hidden = !rsk.length;
     rz.replaceChildren(el('b', '', '⚠ Atención: '), rsk.join(' · '));
   }
   // el veredicto de la probabilidad del plazo (fila 'plazo'): "más probable que suba/baje" solo con sesgo; si no, "sin dirección clara"
@@ -1370,7 +1473,7 @@
       const vz = rf.vz, plz = c.plazo || S.plazo, nn = (x) => String(Math.max(0, +x || 0)).replace('.', ',');
       const resumen = el('p', 'ab-es-res'); resumen.append(`${/^(5|15|30) min$|^1 hora$|^4 horas$/.test(plz) ? 'Corto plazo' : plazoCap(plz)}: `, el('b', '', `${nn(c.a_favor)} a favor de la suba · ${nn(c.en_contra)} en contra`), ` → ${dirTxt(vz.dir).toLowerCase()}`);
       const lado = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : '';
-      resumen.title = `Puntos de las señales de dirección (no son probabilidades). El veredicto sale de la probabilidad del plazo: ${vz.p && okv(vz.up) ? `${f0(num(vz.up))}% de cerrar arriba (lo normal: ${okv(vz.base) ? f0(num(vz.base)) : '—'}%)` : 'sin probabilidad medida'}.`;
+      resumen.title = `Puntos de las señales de dirección (no son probabilidades). Probabilidad antes del filtro de contexto: ${vz.p && okv(vz.up) ? `${f0(num(vz.up))}% de cerrar arriba (lo normal: ${okv(vz.base) ? f0(num(vz.base)) : '—'}%)` : 'sin probabilidad medida'}.`;
       const hijos = [h, resumen, g, apagadasLinea(fs0.filter(apagada))].filter(Boolean);
       if (lado !== (vz.dir || '') && (vz.dir || lado)) hijos.push(el('p', 'ab-es-nota', 'Los puntos se inclinan para un lado, pero la probabilidad del plazo no se aparta lo bastante de lo normal: manda la probabilidad.'));
       $('es-porque').replaceChildren(...hijos);
@@ -3466,7 +3569,7 @@
       const vp = p.veredicto === 'Sesgo alcista' ? 'sube' : p.veredicto === 'Sesgo bajista' ? 'baja' : '', bias = vp === 'sube' ? 'alcista' : vp === 'baja' ? 'bajista' : 'neutral', ps = Math.round(num(p.sube));
       const b = el('button', 'ab-plazo ab-' + bias); b.type = 'button'; b.dataset.plazo = p.plazo; b.setAttribute('aria-pressed', String(p.plazo === S.plazo));
       // una sola fuente: p.veredicto y p.sube (cierra arriba), los mismos de la tarjeta de arriba
-      let word = bias === 'alcista' ? `▲ Más probable que suba` : bias === 'bajista' ? `▼ Más probable que baje` : '◆ Sin dirección clara';
+      let word = p.contexto_motivo ? '◆ Señal en pausa' : bias === 'alcista' ? `▲ Más probable que suba` : bias === 'bajista' ? `▼ Más probable que baje` : '◆ Sin dirección clara';
       b.append(el('small', '', `En ${p.plazo}`), el('b', '', word),
         el('span', '', `${ps} % sube · ${hastaFrase({ hasta: p.hora, plazo: p.plazo })}`));
       b.addEventListener('click', () => setPlazo(p.plazo));
@@ -4125,7 +4228,7 @@
         ctx.globalAlpha = 1;
       }
     }
-    dibPronostico(ctx, w, h);
+    if (!d.ruta) dibPronostico(ctx, w, h);
     if (L.ict) { ctx.save(); ctx.globalAlpha = dimA('ict'); dibIct(ctx, w, h, d.icts, X, Y, P, half, d.narrow); ctx.restore(); }
     if (L.vp) { ctx.save(); ctx.globalAlpha = dimA('vp'); dibPerfil(ctx, w, h, perfilVisible(G.chart, d.all), Y, P, d.narrow, G.plines); ctx.restore(); }
   }
@@ -4239,7 +4342,7 @@
       ctx.fillText('LIQUID.', w - 3, narrow ? 54 : 40);
       ctx.globalAlpha = 1;
     }
-    dibPronosticoRotulo(ctx, w, h);
+    if (d.ruta) dibCasos(ctx,w,h,d,P); else dibPronosticoRotulo(ctx, w, h);
     if (G.med) drawMed(ctx, w, h);
   }
 
@@ -5385,6 +5488,7 @@
             let sem = 0;
             for (let i = Math.max(0, Math.floor(vr.from)); i <= Math.min(ult, Math.ceil(vr.to)); i++) { const b = G.d.all[i]; sem = Math.max(sem, Math.abs(b.h - c), Math.abs(b.l - c)); }
             if (pr) sem = Math.max(sem, Math.abs(pr.lo - c), Math.abs(pr.hi - c));
+            if (G.d.ruta) for (const r of G.d.ruta.rutas) sem=Math.max(sem,Math.abs(r.primero-c),Math.abs(r.segundo-c));
             sem = sem * 1.06 || c * 0.002;
             return { ...r, priceRange: { minValue: c - sem, maxValue: c + sem } };
           }
@@ -6455,7 +6559,7 @@
     const live = true;
     const lastOsc = [...all].reverse().find((b) => b.rsi !== null && b.macd !== null) || null;
     const narrow = box.clientWidth < 520;
-    G.d = { all, lastIdx, t0: all[0].t, tfMs, lastT: lastA.t, lastC: lastA.c, firstT: all[0].t, endT: lastA.t + Math.max(futN, 1) * tfMs, price,
+    G.d = { ruta:panelCasos(rows,P), all, lastIdx, t0: all[0].t, tfMs, lastT: lastA.t, lastC: lastA.c, firstT: all[0].t, endT: lastA.t + Math.max(futN, 1) * tfMs, price,
       nowCol: price >= all[all.length - 1].o ? P.up : P.dn, closeAt: all[all.length - 1].t + tfMs, live, futN, ghosts, cone, fvgs, giros, liq, byT,
       figs: L.patrones ? pick(rows, 'patron', tf).filter((p) => p.clase === 'grafico') : [], divs: Object.values(dvg),
       icts: L.ict ? pick(rows, 'ict', tf) : [],

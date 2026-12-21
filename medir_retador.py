@@ -523,7 +523,10 @@ def main():
         print(f"Pocas velas ({len(filas)}): no alcanza para medir.")
         sys.exit(1)
     print(f"{len(filas)} velas en {time.time() - t0:.0f} s", flush=True)
+    import direccion_robusta
     res = _limpio(correr(filas))
+    mod = _limpio(modelo_direccion(filas, res))
+    res["comparacion_robusta"] = direccion_robusta.actualizar(filas, mod)
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultados")
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "retador.json"), "w", encoding="utf-8") as f:
@@ -532,7 +535,6 @@ def main():
     with open(os.path.join(d, "retador.txt"), "w", encoding="utf-8") as f:
         f.write(txt)
     print(txt)
-    mod = _limpio(modelo_direccion(filas, res))
     with open(MODELO_JSON, "w", encoding="utf-8") as f:
         json.dump(mod, f, ensure_ascii=False, indent=1)
     print("modelo_direccion.json: H con compuerta aprobada: "
