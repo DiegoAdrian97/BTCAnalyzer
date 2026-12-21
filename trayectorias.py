@@ -30,7 +30,7 @@ def escenarios(c,a,b,p,q,precio):
     rho = (sum(u*v for u,v in pares)/n-x*y)/den
     # Reducción hacia la dependencia de dos retornos gaussianos con tramo compartido.
     prior = 2/math.pi*math.asin(math.sqrt(a/b))
-    corr = (rho*n+100*prior)/(n+100)
+    corr = (rho*n+400*prior)/(n+400) if b==48 else (rho*n+100*prior)/(n+100)
     s,t = p["sube"]/100,q["sube"]/100
     # Cotas de Fréchet. Las cuatro celdas conservan ambos marginales.
     uu = min(s,t,max(0,s+t-1,s*t+corr*math.sqrt(s*(1-s)*t*(1-t))))
@@ -51,9 +51,16 @@ def escenarios(c,a,b,p,q,precio):
                    primero=precio+(nivel(a)-precio)*escala,segundo=precio+(nivel(b)-precio)*escala)
         if u!=v and len(idx)>=20:
             giros = [max(range(1,b),key=lambda j:u*c[i+j]) for i in idx]
+            if b==48:
+                # También se observan los mínimos de la trayectoria de signo opuesto.
+                giros.extend(max(range(1,b),key=lambda j:-u*c[i+j])
+                             for i,par in zip(bloques,pares) if par==(-u,-v))
             paso = max(1,min(a,math.ceil(b/12)))
             lo = cuantil(giros,.2)//paso*paso
             hi = min(b,math.ceil(cuantil(giros,.8)/paso)*paso)
+            if b==48:
+                lo = math.floor(cuantil(giros,.2)/paso+.5)*paso
+                hi = min(b,max(lo+paso,math.floor(cuantil(giros,.8)/paso+.5)*paso))
             if hi-lo<=.65*b:
                 res["ventana"] = [lo, max(lo+1,hi)]
         rutas.append(res)
@@ -78,3 +85,19 @@ def crear(rows,candles,precio,ahora):
         r = escenarios([x[4] for x in velas],a,b,plazos[ini],plazos[fin],precio)
         if r and r["rutas"]:
             yield dict(tabla="trayectoria",inicio=ini,fin=fin,minutos=m,origen=ahora,**r)
+
+
+def cierre_cuantil(barras,sube):
+    """Mediana de la mezcla de magnitudes positivas y negativas a una hora."""
+    if len(barras)<721 or not 0<sube<100:
+        return None
+    ult=barras[-721:]
+    if any(b[0]-a[0]!=3600000 or a[4]<=0 or b[4]<=0 for a,b in zip(ult,ult[1:])):
+        return None
+    signo=1 if sube>=50 else -1
+    masa=max(sube,100-sube)/100
+    magnitudes=[signo*(b[4]/a[4]-1) for a,b in zip(ult,ult[1:])]
+    muestra=[x for x in magnitudes if x>0]
+    if len(muestra)<100:
+        return None
+    return ult[-1][4]*(1+signo*cuantil([0]+muestra,1-.5/masa))
