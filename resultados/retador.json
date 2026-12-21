@@ -35,7 +35,7 @@
   "bootstrap": 500,
   "semilla": 12345,
   "costo_pb": 10.0,
-  "segundos": 206.1
+  "segundos": 201.3
  },
  "por_H": {
   "1": {
@@ -670,5 +670,36 @@
    "logistica_sin_taker": false,
    "logistica_perfil": false
   }
+ },
+ "comparacion_robusta": {
+  "n": 17520,
+  "anterior": {
+   "brier": 0.24974827044795733,
+   "acierto": 0.51837899543379,
+   "senales": 1323,
+   "correctas": 706,
+   "ventaja": 0.003001857028942956,
+   "ic90": [
+    0.0017532638484043627,
+    0.004161751607166103
+   ]
+  },
+  "candidata": {
+   "brier": 0.2489985618468468,
+   "acierto": 0.5256278538812785,
+   "senales": 2109,
+   "correctas": 1182
+  },
+  "normal": {
+   "brier": 0.2500227108041265,
+   "acierto": 0.49982876712328766,
+   "ventaja": 0.004096223714981084,
+   "ic90": [
+    0.0025662520490080274,
+    0.0054784959242495535
+   ]
+  },
+  "factor": 0.3771389073354409,
+  "activo": true
  }
 }
