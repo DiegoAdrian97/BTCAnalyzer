@@ -743,6 +743,22 @@ def patrones_velas(o, h, l, c, atr_, trend, i):
     big = lambda k: body(k) > 0.6 * rng(k) and rng(k) > 0.6 * atr_[i]
     up = trend[i - 1] is not None and c[i - 1] > trend[i - 1]
     out = []
+    # Vela interior estricta y salida por cierre del rango de la vela madre.
+    if atr_[i-1] and h[i-1] < h[i-2] and l[i-1] > l[i-2] and rng(i-2) >= atr_[i-1]:
+        margen = .1 * atr_[i-1]
+        if green(i) and c[i] > h[i-2] + margen:
+            out.append(("Ruptura alcista de vela interior", "alcista"))
+        elif red(i) and c[i] < l[i-2] - margen:
+            out.append(("Ruptura bajista de vela interior", "bajista"))
+    # Barrida unilateral: mecha fuera de las 20 anteriores y cierre de regreso.
+    if i >= 20 and atr_[i-1] > 0:
+        techo, piso = max(h[i-20:i]), min(l[i-20:i])
+        margen = .15 * atr_[i-1]
+        if piso < c[i] < techo:
+            if h[i] > techo + margen and l[i] >= piso and c[i] < techo - margen and red(i):
+                out.append(("Falsa ruptura del máximo de 20 velas", "bajista"))
+            elif l[i] < piso - margen and h[i] <= techo and c[i] > piso + margen and green(i):
+                out.append(("Falsa ruptura del mínimo de 20 velas", "alcista"))
     if all(green(k) and body(k) > 0.5 * rng(k) for k in (i - 2, i - 1, i)) and c[i] > c[i - 1] > c[i - 2] and body(i) > 0.4 * atr_[i]:
         out.append(("Tres soldados blancos", "alcista"))
     if all(red(k) and body(k) > 0.5 * rng(k) for k in (i - 2, i - 1, i)) and c[i] < c[i - 1] < c[i - 2] and body(i) > 0.4 * atr_[i]:
@@ -770,15 +786,42 @@ def patrones_velas(o, h, l, c, atr_, trend, i):
 
 def estadistica_velas(o, h, l, c, atr_, trend, horizon, start=30):
     """Para cada patron: en cuantos casos del historial el precio fue hacia donde dice el patron en `horizon` velas."""
-    stats = {}
+    stats, proximo = {}, {}
     for i in range(start, len(c) - horizon):
         for name, bias in patrones_velas(o, h, l, c, atr_, trend, i):
-            if bias == "neutral":
+            if bias == "neutral" or i < proximo.get(name, 0):
                 continue
+            proximo[name] = i + horizon
             ret = c[i + horizon] / c[i] - 1
             n, ok = stats.get(name, (0, 0))
-            stats[name] = (n + 1, ok + ((ret > 0) == (bias == "alcista")))
+            stats[name] = (n + 1, ok + (ret > 0 if bias == "alcista" else ret < 0))
     return stats
+
+
+def figura_escalas(bars, pivots, atr):
+    """Priorizar confirmación, luego coincidencia entre escalas y por último el zigzag habitual."""
+    if not atr or len(bars) < 15:
+        return None
+    candidatos = []
+    for mult in (2.5, 1.8, 3.5):
+        g = patron_grafico(bars, pivots if mult == 2.5 else zigzag(bars, mult), atr)
+        if g:
+            candidatos.append((mult, g))
+    if not candidatos:
+        return None
+
+    def puntuar(par):
+        g = par[1]
+        claves = ("nombre", "sesgo", "estado")
+        coincidencias = sum(all(g[k] == otro[k] for k in claves) for _, otro in candidatos)
+        return g["estado"] == "confirmado", coincidencias
+
+    # No sumar una formación aislada solo por explorar escalas adicionales.
+    elegibles = [par for par in candidatos if par[0] == 2.5 or par[1]["estado"] == "confirmado" or puntuar(par)[1] >= 2]
+    if not elegibles:
+        return None
+    mult, g = max(elegibles, key=puntuar)
+    return {**g, "escala_atr": mult, "escalas": puntuar((mult, g))[1]}
 
 
 def patron_grafico(bars, pivots, atr_last):
@@ -810,15 +853,21 @@ def patron_grafico(bars, pivots, atr_last):
     def still_valid(last_point, bias, extreme, neck_at):
         """Una figura se anula si despues el precio paso su extremo (en contra) o si ya confirmo y volvio."""
         after = range(last_point[1] + 1, len(bars))
-        if bias == "alcista":
-            if any(bars[j][3] < extreme - tol for j in after):
-                return False
-            fired = any(bars[j][4] > neck_at(j) for j in after)
-            return not fired or px > neck_at(i_last)
-        if any(bars[j][2] > extreme + tol for j in after):
-            return False
-        fired = any(bars[j][4] < neck_at(j) for j in after)
-        return not fired or px < neck_at(i_last)
+        disparo = None
+        for j in after:
+            if bias == "alcista":
+                if bars[j][3] < extreme - tol:
+                    return False
+                fuera = bars[j][4] > neck_at(j)
+            else:
+                if bars[j][2] > extreme + tol:
+                    return False
+                fuera = bars[j][4] < neck_at(j)
+            if disparo is not None and not fuera:
+                return False  # volver y cruzar otra vez no revive la misma figura
+            if fuera and disparo is None:
+                disparo = j
+        return disparo is None or i_last - disparo < 20
 
     # hombro-cabeza-hombro (y su inverso) sobre los ultimos 5 giros
     q = P[-5:]
@@ -1082,6 +1131,19 @@ def figura_lineas(bars, P, atr_last):
         t_up, t_dn = _medido(u_now, ratio, 1, 1), _medido(l_now, 1, ratio, -1)
         art = "una" if name.startswith("Cuña") else "un"
         touches = f" ({eu[1]} toques arriba y {el[1]} abajo)"
+        # Tras una ruptura clara, un cierre de vuelta dentro invalida esta geometría.
+        salida = 0
+        fallida = False
+        for j in range(s1 + 1, i_last + 1):
+            x = bars[j][4]
+            u, d = val(up_l, j), val(lo_l, j)
+            if (salida == 1 and x <= u) or (salida == -1 and x >= d):
+                fallida = True
+                break
+            if not salida:
+                salida = 1 if x > u + tol else -1 if x < d - tol else 0
+        if fallida or (salida and l_now - tol <= px <= u_now + tol):
+            continue
         recent = range(max(s1, i_last - 20), i_last)
         if px > u_now + tol:
             if not any(bars[k][4] <= val(up_l, k) for k in recent):

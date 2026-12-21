@@ -25,6 +25,7 @@ jobs:
       - run: node pruebas/liquidaciones.js   # /api/liquidaciones con exchanges simulados (sin red)
       - run: python pruebas/historial.py    # registro de cada hora, libro de ordenes y conclusion
       - run: python pruebas/triples.py    # triple techo / triple piso (Python = JS)
+      - run: python pruebas/patrones.py
       - run: python pruebas/figuras_objetivos.py    # objetivos de las figuras en porcentaje, nunca negativos (Python = JS)
       - run: python pruebas/calendario.py    # calendario economico con el efecto de cada dato (Python = JS)
       - run: python pruebas/tasas_fed.py    # lo que espera el mercado de la Fed, como FedWatch (Python = JS)
