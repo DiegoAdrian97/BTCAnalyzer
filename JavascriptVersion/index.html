@@ -54,15 +54,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 <link rel="preconnect" href="https://api.bybit.com" crossorigin>
 <script>/* si el estilo no llega (falla de red o un despliegue a medias), se pide de nuevo sin cache: antes quedaba la pagina sin estilo */
 window.abCss = function () { try { var n = (window.abCssN = (window.abCssN || 0) + 1); if (n > 3) return;
-  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-3b02bd2e71.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
+  var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'p-9a083e4b58.css?r=' + Date.now(); l.onerror = function () { setTimeout(window.abCss, 1500 * n); };
   document.head.appendChild(l); } catch (e) {} };
 addEventListener('load', function () { try { if (!getComputedStyle(document.documentElement).getPropertyValue('--ab-css')) window.abCss(); } catch (e) {} });</script>
-<link rel="stylesheet" href="p-3b02bd2e71.css" onerror="abCss()">
-<script>window.AB_PAGINA = "d34eb637ff";</script>
-<script defer src="app.js?v=206d456d1a"></script>
+<link rel="stylesheet" href="p-9a083e4b58.css" onerror="abCss()">
+<script>window.AB_PAGINA = "c7e4622572";</script>
+<script defer src="app.js?v=228236538e"></script>
 <script defer src="lib/d3-7.9-reducido.min.js"></script>
 <script defer src="lib/lightweight-charts-5.1.0.js"></script>
-<script defer src="p-0e0f8e27d8.js"></script>
+<script defer src="p-7ac530d766.js"></script>
 </head><body><div id="dash-root">
 
 
@@ -126,6 +126,7 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
         <div class="pulse-values"><div>Soporte<b id="pulse-low"></b></div><div>Resistencia<b id="pulse-high"></b></div></div>
         <div id="pulse-band"></div>
         <div id="pulse-evidence"></div>
+        <div id="pulse-ruta"></div>
         <p id="pulse-risk"></p>
       </div>
       <button type="button" id="pulse-history" aria-expanded="false" aria-controls="precio">Historial y métricas <span aria-hidden="true">＋</span></button>
@@ -225,7 +226,11 @@ addEventListener('load', function () { try { if (!getComputedStyle(document.docu
           <button type="button" class="ab-iconbtn" id="replay" title="Repetir la animación del escenario" aria-label="Repetir la animación del escenario" style="display: none">↻</button>
         </div>
       </div>
+      <div class="ruta-box">
       <p class="ab-note ab-help" id="chart-help" hidden><span class="ab-only-mouse">Arrastrá el gráfico para moverte · rueda: zoom · arrastrá el eje de precios o el de horas para estirarlos · arrastrá el borde de abajo del precio o de cada indicador para hacerlo más alto o más bajo · doble clic en un eje: vuelve ese eje a como estaba (en el de horas, todos los paneles) · doble clic en el gráfico: ajusta todo · Shift + arrastrar: medir % y velas · teclas (con el mouse sobre el gráfico): ← → moverse, + − zoom, 0 ajustar, L logarítmica, M medir, I imán (Cmd/Ctrl mientras medís lo invierte), 1 a 6 temporalidad, F pantalla completa, Esc borrar la medición</span><span class="ab-only-touch">Arrastrá con un dedo para moverte · pellizcá para zoom (de costado: velas; vertical: precios) · arrastrá los ejes para estirarlos · arrastrá la manija de abajo de cada panel para cambiar su alto · doble toque en un eje lo vuelve a como estaba · tocá una vela para ver sus datos · "Medir" y arrastrá: % y velas entre dos puntos ("Imán" los pega a la apertura, máximo, mínimo o cierre)</span></p>
+        <button type="button" id="casos-toggle" aria-pressed="false" aria-controls="casos-lista chart">Mostrar casos más probables</button>
+        <div id="casos-lista" aria-live="polite" hidden></div>
+      </div>
       <div class="ab-chart dash-skeleton" id="chart" data-source="analisis"></div>
       <div class="ab-vivo-flujo" id="vivo-flujo" hidden>
         <div class="ab-vivo-ven" role="group" aria-label="Ventana de tiempo"><span id="vivo-est" class="ab-vivo-est"></span><button type="button" data-s="30">30 s</button><button type="button" data-s="60" aria-pressed="true">1 m</button><button type="button" data-s="300">5 m</button><button type="button" data-s="600">10 m</button></div>

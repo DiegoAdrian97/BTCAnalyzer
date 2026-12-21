@@ -38,6 +38,7 @@ from datetime import datetime, timedelta, timezone
 
 import ccxt
 
+import trayectorias
 import aprendizaje as apr
 import avisos
 import historial
@@ -973,6 +974,8 @@ RASGOS_DIRECCION = ["ret_1", "ret_2", "ret_4", "ret_8", "ret_24", "ret_72", "ret
 # rasgos del perfil de volumen de las ultimas 24 velas de 1 h (el modelo con perfil los pide por nombre, ademas de los de arriba)
 RASGOS_PERFIL = ["dist_poc", "pos_zona_valor"]
 RASGOS_APP = RASGOS_DIRECCION + RASGOS_PERFIL           # los que sabe calcular rasgos_direccion, en este orden
+PERIODOS_ROBUSTOS = (1, 2, 4, 8, 24, 72, 168)
+RASGOS_ROBUSTOS = [f"impulso_{k}" for k in PERIODOS_ROBUSTOS] + RASGOS_DIRECCION[7:] + ["pos_cierre"]
 MODELO_DIRECCION = {}                                   # {H: modelo} ya validados
 _MODELO_LEIDO = False
 
@@ -1055,13 +1058,24 @@ def prob_modelo(H, velas_1h):
     if not x:
         return None
     por_nombre = dict(zip(RASGOS_APP, x))
+    factor = m.get("factor_oos")
+    if factor is not None:
+        vol = por_nombre["vol_168"]
+        for k in PERIODOS_ROBUSTOS:
+            por_nombre[f"impulso_{k}"] = math.tanh(por_nombre[f"ret_{k}"] / (vol * math.sqrt(k)))
+        b = velas_1h[-1]
+        por_nombre["pos_cierre"] = (b[4] - b[3]) / max(.001, b[2] - b[3])
     x = [por_nombre.get(nombre) for nombre in m["rasgos"]]
     if not all(v is not None and math.isfinite(v) for v in x):
         return None
-    z = m["intercepto"] + sum(w * (v - mu) / sc for w, v, mu, sc in zip(m["coef"], x, m["media"], m["escala"]))
+    z = m["intercepto"]
+    for w, v, mu, sc in zip(m["coef"], x, m["media"], m["escala"]):
+        valor = (v - mu) / sc
+        z += w * (min(2., max(-2., valor)) if factor is not None else valor)
     if not math.isfinite(z):
         return None
-    return 1.0 / (1.0 + math.exp(-z)) if z >= 0 else math.exp(z) / (1.0 + math.exp(z))
+    p = 1.0 / (1.0 + math.exp(-z)) if z >= 0 else math.exp(z) / (1.0 + math.exp(z))
+    return p if factor is None else .5 + factor * (p - .5)
 
 
 def aplicar_modelo(prob, tf, h, velas_1h):
@@ -1102,15 +1116,22 @@ def modelo_valido(j):
             ic = m.get("ic90")
             if not isinstance(ic, list) or len(ic) != 2 or not 0 < ic[0] <= ic[1] or m["ventaja"] <= 0:
                 continue
+            robusto = m.get("variante") == "logistica_robusta_v1"
+            if robusto:
+                f = m.get("factor_oos")
+                if str(k) != "1" or type(f) not in (float, int) or not 0 < f <= 1 or m["rasgos"] != RASGOS_ROBUSTOS:
+                    continue
             n = len(m["rasgos"])
             nums = [*ic, *m["media"], *m["escala"], *m["coef"], m["intercepto"], m["normal"], m["u10"], m["ventaja"]]
             # los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
-            if not isinstance(m["rasgos"], list) or n == 0 or len(set(m["rasgos"])) != n or not set(m["rasgos"]) <= set(RASGOS_APP) \
+            if not isinstance(m["rasgos"], list) or n == 0 or len(set(m["rasgos"])) != n or not set(m["rasgos"]) <= set(RASGOS_ROBUSTOS if robusto else RASGOS_APP) \
                     or not (len(m["media"]) == len(m["escala"]) == len(m["coef"]) == n) \
                     or not all(type(v) in (int, float) and math.isfinite(v) for v in nums) \
                     or min(m["escala"]) <= 0 or not 0 < m["u10"] < 0.5 or not 0 < m["normal"] < 100:
                 continue
             out[int(k)] = {f: m[f] for f in ("rasgos", "media", "escala", "coef", "intercepto", "normal", "u10", "ventaja")}
+            if robusto:
+                out[int(k)]["factor_oos"] = f
         except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             continue
     return out
@@ -1956,6 +1977,39 @@ def flujo_raw(now_ms):
     return perp, spot
 
 
+
+def integrar_contexto(rows, now_ms):
+    """Filtro de prudencia. No altera la probabilidad ni entrena con el propio veredicto."""
+    plazos = {r["plazo"]: r for r in rows if r.get("tabla") == "plazo"}
+    eventos = [r["t"] for r in rows if r.get("tabla") == "evento" and (r.get("t") or 0) > now_ms]
+    for c in rows:
+        if c.get("tabla") != "central" or c.get("plazo") not in plazos:
+            continue
+        p = plazos[c["plazo"]]
+        original = p.setdefault("veredicto_modelo", p["veredicto"])
+        lado = {"Sesgo alcista": 1, "Sesgo bajista": -1}.get(original, 0)
+        reg = c["regimen_actual"]
+        contra = reg == ("tendencia bajista" if lado > 0 else "tendencia alcista")
+        volumen = (c["volumen_actual"] or 0) >= 2
+        votos = {} if c["direccion_silenciada"] else c["contexto_puntos"]
+        oposicion = [k for k,v in votos.items() if lado*v <= -0.5]
+        saldo = lado * sum(votos.values())
+        corto = c["tf"] in ("5m", "15m", "1h", "4h")
+        limite = min(p.get("t_hasta") or now_ms, now_ms + 3600000)
+        pausa = ""
+        if lado and corto and any(t <= limite for t in eventos):
+            pausa = "Dato macro de alto impacto antes del cierre"
+        elif lado and corto and reg == "pánico" and volumen:
+            pausa = "Pánico con volumen al menos doble"
+        elif lado and saldo <= -1 and (len(oposicion) >= 2 or (contra and volumen)):
+            pausa = "En contra: " + ", ".join(oposicion)
+            if contra and volumen:
+                pausa += " y tendencia con volumen alto"
+        p["veredicto"] = "Casi moneda" if pausa else original
+        p["contexto_motivo"] = pausa
+        c["direccion_final"] = "neutral" if pausa or not lado else "sube" if lado > 0 else "baja"
+
+
 def central(rows, price, candles, now_ms):
     pick = lambda t: [r for r in rows if r.get("tabla") == t]
     mv = next(iter(pick("movimiento")), None)
@@ -2060,6 +2114,9 @@ def central(rows, price, candles, now_ms):
         if p and nombre_plazo == "1 hora" and p.get("coinciden") in ("alcista", "bajista"):
             # medido (medir_contexto.py): asi la de 1 hora acerto 54,0% contra 51,5%, en los dos tramos
             _cf(F, "direccion", 1 if p["coinciden"] == "alcista" else -1, 1, "15 min, 1 hora y 4 horas apuntan para el mismo lado (medido)")
+        # Referencias a los factores para sumar sus pesos después de la corrección en vivo.
+        derivados = [f for f in F if f[0] == "direccion" and any(f[3].startswith(SHORT_CTX[k]+":") for k in CTX_MEDIDO)]
+        i_flujo = len(F)
         # Flujo de compras y barridas de liquidez. Medido (medir_flujo.py, BTC 1 h 2021-2026): entran solo las que ganaron
         # en los dos tramos (z >= 2, el mismo lado). El delta, el VWAP y el POC tambien cuentan al reves a 1-4 h, pero
         # dicen lo mismo que los indicadores de abajo (el precio que corrige): no se suman dos veces.
@@ -2072,12 +2129,14 @@ def central(rows, price, candles, now_ms):
                 _cf(F, "direccion", 1, 1, f"En spot se compra mientras el precio cae ({arp(fl['cambio_24h'])} en 24 h): absorción (medido)")
             if tf == "4h" and fl.get("absorcion") == "bajista":
                 _cf(F, "direccion", -1, 1, f"En spot se vende mientras el precio sube ({arp(fl['cambio_24h'])} en 24 h) (medido)")
+        i_barrida = len(F)
         if tf in ("1h", "4h"):
             bar = next((x for x in barridas if 0 <= now_ms - (x["t"] + 3600000) < 3600000), None)
             if bar:
                 al = bar["sesgo"] == "alcista"
                 _cf(F, "direccion", 1 if al else -1, 1, f"Barrida de liquidez en 1 h: la mecha pasó el {'mínimo' if al else 'máximo'} de 20 velas ({ap(bar['bajo'])}) y cerró adentro "
                     + "(medido)")
+        i_fed = len(F)
         # Tasas de la Fed. Medido (medir_fed_plazos.py, 94 decisiones 2015-2026): antes de 2022 lo esperado no predijo nada;
         # desde 2022, en los dos tramos (2022-23 y 2024-26), el cambio esperado (pb) correlaciona al reves con lo que hizo BTC
         # en los 1-3 dias ANTES de la decision (Spearman -0,4 a -0,6; a 3 dias z >= 2 en los dos): suba esperada -2,7%, baja
@@ -2107,6 +2166,7 @@ def central(rows, price, candles, now_ms):
                            + (". Desde 2022, los 3 días antes de una suba esperada BTC bajó ~2,7% en promedio (medido)" if sube
                               else ". Desde 2022, los 3 días antes de una baja esperada BTC subió ~3% (medido)"))
                 _cf(F, "direccion", -1 if sube else 1, peso_f, txt)
+        i_fin = len(F)
         # Medido (medir_direccion.py, BTC 1 h 2021-2026): a 1 y 4 horas los indicadores de tendencia aciertan MENOS que una
         # moneda (el resumen 45,6-48,1%; SuperTrend, Ichimoku, VWAP, OBV, Chaikin y SAR 45-49%, en los dos tramos): despues
         # de que marcan fuerte, el precio suele corregir. En 4 h o menos cuentan al reves (peso 1, solo el resumen: los
@@ -2129,11 +2189,13 @@ def central(rows, price, candles, now_ms):
         # Medido (medir_nuevo.py, BTC 2021-2026, el mismo modelo del mapa): no es un iman. Con mas liquidaciones de un lado
         # a menos de 3%, la hora, las 4 h y el dia siguientes el precio fue para el OTRO lado el 52-53% de las veces, en los
         # dos tramos (suelen juntarse donde el precio viene de correr: corrige). Cuenta al reves, de 1 hora a 1 dia
+        i_liq = len(F)
         if arriba + abajo >= 10 and tf in ("1h", "4h", "1d"):
             if arriba >= 1.5 * abajo:
                 _cf(F, "direccion", -1, 1, f"Más liquidaciones arriba ({ar(arriba, 0)} M de shorts) que abajo ({ar(abajo, 0)} M): medido, el precio suele ir para el otro lado")
             elif abajo >= 1.5 * arriba:
                 _cf(F, "direccion", 1, 1, f"Más liquidaciones abajo ({ar(abajo, 0)} M de longs) que arriba ({ar(arriba, 0)} M): medido, el precio suele ir para el otro lado")
+        i_ciclo = len(F)
         # los libros de ordenes y el funding no ganaron en las mediciones ("quedan como contexto, sin peso"): ya no suman a
         # la direccion (se ven en el contexto). Asi lo que dice cada parte de la app sale de lo mismo, sin contradecirse
         # El ciclo (medidor) ya no suma a la direccion. Medido (armar_termometro.py medir_cortos, sin mirar el futuro,
@@ -2226,7 +2288,11 @@ def central(rows, price, candles, now_ms):
             R.append(f"{'El modelo estadístico dice' if p.get('fuente_sube') == 'modelo' else 'Los casos parecidos dicen'} lo contrario: cierra arriba {ar(p['sube'], 0)}% (normal {ar(p['base'], 0)}%)")
         if lado_crudo != lado:
             R.append(f"En vivo, los puntos a {nombre_plazo} no tuvieron ventaja ({ar(sv['acierto'], 1)}% en {ar(sv['n_ef'], 0)} casos, {ar(sv['retorno_neto_pb'], 1)} pb netos): no marcan dirección")
-        out.append({"tabla": "central", "tf": tf, "plazo": nombre_plazo if p else None,
+        grupos = {"derivados": derivados, "flujo": F[i_flujo:i_barrida],
+                  "liquidez": F[i_barrida:i_fed]+F[i_liq:i_ciclo], "Fed": F[i_fed:i_fin], "ciclo": F[i_ciclo:]}
+        puntos = {k: max(-1, min(1, sum(f[1]*f[2] for f in fs))) for k,fs in grupos.items() if fs}
+        out.append({"tabla": "central", "contexto_puntos": puntos, "regimen_actual": marco.get("regimen"),
+                    "volumen_actual": vr.get("valor") if vr else None, "tf": tf, "plazo": nombre_plazo if p else None,
                     "fuerza": fuerza, "fuerza_puntos": fz, "prob_fuerte": prob, "prob_normal": base,
                     "direccion": lado, "direccion_cruda": lado_crudo, "direccion_silenciada": lado_crudo != lado,
                     "direccion_puntos": dr, "a_favor": a_favor, "en_contra": en_contra,
@@ -2744,6 +2810,8 @@ def analyze():
     except Exception as e:
         print(f"(flujo de compras no disponible: {type(e).__name__})")
     rows += central(rows, price, candles, now_ms)
+    integrar_contexto(rows, now_ms)
+    rows.extend(trayectorias.crear(rows, candles, price, now_ms))
     # al historial (historial.py): lo que decia del movimiento fuerte de la proxima hora (fuerte = el rango de la hora
     # siguiente pasa el doble del normal: umbral u, en %), como la version JS
     c1 = next((r for r in rows if r["tabla"] == "central" and r.get("plazo") == "1 hora"), None)

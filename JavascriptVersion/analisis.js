@@ -312,6 +312,102 @@
   }
   const nivelesPerfil = (plazoRow) => { const pf = plazoRow && plazoRow.perfil; return pf ? PERFIL_NIVELES.map(([k, nombre]) => ({ nombre, precio: pf[k] })) : []; };
   const ESTIRADO = ['Indicadores ', 'Precio arriba de la banda', 'Precio debajo de la banda', 'Posible reversión', 'Posible rebote'];
+
+  // Mismo filtro que integrar_contexto. El pronóstico de cierre se conserva para medirlo aparte.
+  // Mismo contrato que trayectorias.py. Los dos signos se miden desde el mismo precio.
+  const paresRuta = [
+    ['5 min','15 min','5m',1,3,5], ['15 min','4 horas','5m',3,48,5],
+    ['1 hora','4 horas','5m',12,48,5], ['4 horas','1 día','1h',4,24,60],
+    ['1 día','1 semana','4h',6,42,240], ['1 semana','1 mes','1d',7,30,1440]];
+  function escenarios(c,a,b,p,q,precio) {
+    if ([p,q].some(r => r.contexto_motivo || r.sin_ventaja_vivo || !(r.sube>0 && r.sube<100))
+        || c.length<40*b+1 || !(precio>0) || c.some(x => !(x>0))) return null;
+    const familias = [[],[],[],[]], cambios = [];
+    let x=0, y=0, xy=0, n=0;
+    for (let i=c.length-1-b; i>=0 && n<360; i-=b) {
+      const u=c[i+a]>c[i]?1:-1, v=c[i+b]>c[i]?1:-1;
+      familias[(u<0?2:0)+(v<0?1:0)].push(i);
+      x+=u; y+=v; xy+=u*v; n++;
+    }
+    x/=n; y/=n;
+    const den=Math.sqrt(Math.max(0,(1-x*x)*(1-y*y)));
+    if (den<.01) return null;
+    const rho=(xy/n-x*y)/den, prior=2/Math.PI*Math.asin(Math.sqrt(a/b));
+    const corr=(rho*n+100*prior)/(n+100), s=p.sube/100, t=q.sube/100;
+    const uu=Math.min(s,t,Math.max(0,s+t-1,s*t+corr*Math.sqrt(s*(1-s)*t*(1-t))));
+    const probs=[uu,s-uu,t-uu,1-s-t+uu], opciones=[[1,1],[1,-1],[-1,1],[-1,-1]];
+    const lado = r => r.veredicto==='Sesgo alcista'?1:r.veredicto==='Sesgo bajista'?-1:0;
+    const d=lado(p), e=lado(q);
+    for (let j=1;j<c.length;j++) cambios.push(Math.abs(Math.log(c[j]/c[j-1])));
+    const media=xs=>xs.reduce((s,v)=>s+v,0)/xs.length;
+    const escala=Math.sqrt(Math.min(1.6,Math.max(.5,media(cambios.slice(-b))/(media(cambios)||1))));
+    const cuantil=(xs,f)=>xs.sort((a,b)=>a-b)[Math.floor(f*(xs.length-1))];
+    const orden=[0,1,2,3].sort((i,j)=>Math.round(probs[j]*1e12)-Math.round(probs[i]*1e12));
+    const rutas=[];
+    for (const k of orden) {
+      const [u,v]=opciones[k], idx=familias[k], prob=Math.max(0,probs[k]);
+      if (idx.length<10 || prob<=0) continue;
+      const nivel=h=>precio+(precio*cuantil(idx.map(i=>c[i+h]/c[i]),.5)-precio)*escala;
+      let ventana=null;
+      if (u!==v && idx.length>=20) {
+        const giros=idx.map(i=>{
+          let mejor=1;
+          for (let j=2;j<b;j++) if (u*c[i+j]>u*c[i+mejor]) mejor=j;
+          return mejor;
+        });
+        const paso=Math.max(1,Math.min(a,Math.ceil(b/12)));
+        const lo=Math.floor(cuantil(giros,.2)/paso)*paso, hi=Math.min(b,Math.ceil(cuantil(giros,.8)/paso)*paso);
+        if (hi-lo<=.65*b) ventana=[lo,Math.max(lo+1,hi)];
+      }
+      rutas.push({k,u,v,prob,casos:idx.length,ventana,primero:nivel(a),segundo:nivel(b)});
+    }
+    const compatibles=orden.filter(k=>(!d||opciones[k][0]===d)&&(!e||opciones[k][1]===e));
+    let elegida=compatibles[0];
+    if (compatibles.length>1 && probs[elegida]-probs[compatibles[1]]<.005) elegida=null;
+    return {rutas,orden,elegida,probs,rho,n,escala,precio,a,b};
+  }
+
+  function trayectorias(rows,candles,precio,ahora) {
+    const plazos=new Map(rows.filter(r=>r.tabla==='plazo').map(r=>[r.plazo,r])), out=[];
+    for (const [inicio,fin,tf,a,b,minutos] of paresRuta) {
+      if (!plazos.has(inicio)||!plazos.has(fin)) continue;
+      const velas=(candles[tf]||[]).slice(-360*b-1), paso=minutos*60000;
+      const edad=velas.length?ahora-velas[velas.length-1][0]-paso:-1;
+      if (edad<0 || edad>=paso || velas.some((v,i)=>i>0 && v[0]-velas[i-1][0]!==paso)) continue;
+      const r=escenarios(velas.map(v=>v[4]),a,b,plazos.get(inicio),plazos.get(fin),precio);
+      if (r?.rutas.length) out.push({tabla:'trayectoria',inicio,fin,minutos,origen:ahora,...r});
+    }
+    return out;
+  }
+
+  function integrarContexto(rows, now) {
+    const plazos = new Map(rows.filter(r => r.tabla === 'plazo').map(r => [r.plazo, r]));
+    const eventos = rows.filter(r => r.tabla === 'evento' && r.t > now);
+    for (const c of rows) {
+      if (c.tabla !== 'central' || !plazos.has(c.plazo)) continue;
+      const p = plazos.get(c.plazo);
+      p.veredicto_modelo ??= p.veredicto;
+      const lado = p.veredicto_modelo === 'Sesgo alcista' ? 1 : p.veredicto_modelo === 'Sesgo bajista' ? -1 : 0;
+      const reg = c.regimen_actual, contra = reg === (lado > 0 ? 'tendencia bajista' : 'tendencia alcista');
+      const volumen = c.volumen_actual >= 2;
+      const votos = c.direccion_silenciada ? {} : c.contexto_puntos;
+      const oposicion = Object.keys(votos).filter(k => lado * votos[k] <= -0.5);
+      const saldo = lado * Object.values(votos).reduce((a,b) => a+b, 0);
+      const corto = ['5m','15m','1h','4h'].includes(c.tf);
+      const limite = Math.min(p.t_hasta || now, now + 3600000);
+      let pausa = '';
+      if (lado && corto && eventos.some(e => e.t <= limite)) pausa = 'Dato macro de alto impacto antes del cierre';
+      else if (lado && corto && reg === 'pánico' && volumen) pausa = 'Pánico con volumen al menos doble';
+      else if (lado && saldo <= -1 && (oposicion.length >= 2 || (contra && volumen))) {
+        pausa = 'En contra: ' + oposicion.join(', ');
+        if (contra && volumen) pausa += ' y tendencia con volumen alto';
+      }
+      p.veredicto = pausa ? 'Casi moneda' : p.veredicto_modelo;
+      p.contexto_motivo = pausa;
+      c.direccion_final = pausa || !lado ? 'neutral' : lado > 0 ? 'sube' : 'baja';
+    }
+  }
+
   function central(rows, price, candles, now, moneda = 'BTC') {
     const pick = (t) => rows.filter((r) => r.tabla === t);
     const mv = pick('movimiento')[0] || null, hs = pick('horas')[0] || null, tm = pick('termometro')[0] || null;
@@ -393,6 +489,8 @@
       }   // sin plazo propio (30 min): figuras y divergencias no anticipan (medir_estructura.py), no suman
       if (p && nombrePlazo === '1 hora' && (p.coinciden === 'alcista' || p.coinciden === 'bajista'))     // medido: 54,0% contra 51,5%
         cf('direccion', p.coinciden === 'alcista' ? 1 : -1, 1, '15 min, 1 hora y 4 horas apuntan para el mismo lado (medido)');
+      const derivados = F.filter(f => f[0] === 'direccion' && CTX_MEDIDO.some(k => f[3].startsWith(SHORT_CTX[k]+':')));
+      const iFlujo = F.length;
       // flujo de compras y barridas de liquidez (medir_flujo.py; como en Python: solo lo que gano en los dos tramos)
       if (fl && (tf === '1h' || tf === '4h')) {
         if (tf === '1h' && fl.cvd_div === 'bajista') cf('direccion', -1, 1, 'Divergencia de CVD: el precio hizo máximo de 24 h pero las compras agresivas no acompañan (medido)');
@@ -400,6 +498,7 @@
         if (tf === '4h' && fl.absorcion === 'alcista') cf('direccion', 1, 1, `En spot se compra mientras el precio cae (${arp(fl.cambio_24h)} en 24 h): absorción (medido)`);
         if (tf === '4h' && fl.absorcion === 'bajista') cf('direccion', -1, 1, `En spot se vende mientras el precio sube (${arp(fl.cambio_24h)} en 24 h) (medido)`);
       }
+      const iBarrida = F.length;
       if (tf === '1h' || tf === '4h') {
         const bar = barridas.find((x) => now - (x.t + 3600000) >= 0 && now - (x.t + 3600000) < 3600000);
         if (bar) {
@@ -408,6 +507,7 @@
             + '(medido)');
         }
       }
+      const iFed = F.length;
       // tasas de la Fed (medir_fed_plazos.py): desde 2022 el cambio esperado va al reves de lo que hizo BTC los 3 dias antes de la
       // decision; solo 1 dia y 1 semana, si la ventana del plazo toca esos 3 dias (igual que en Python)
       if (ft && (tf === '1d' || tf === '1w') && ok(ft.effr) && ok(ft.esperada) && ft.fecha) {
@@ -432,6 +532,7 @@
           cf('direccion', sube ? -1 : 1, pesoF, txt);
         }
       }
+      const iFin = F.length;
       // medido (medir_direccion.py): a 1 y 4 h los indicadores de tendencia aciertan menos que una moneda (46-48%): en 4 h o
       // menos cuentan al reves (peso 1, solo el resumen); en diario o mas no cuentan (medir_largos.py: ~50%)
       const r_ = marco.rating, largoTf = tf === '1d' || tf === '1w' || tf === '1M';
@@ -445,6 +546,7 @@
         `Precio ${bb.valor >= 100 ? 'arriba de la banda superior' : 'debajo de la banda inferior'} de Bollinger: suele volver adentro`);
       let arriba = 0, abajo = 0;
       liq.forEach((x) => { if (x.precio / price - 1 > 0 && x.precio / price - 1 <= 0.03) arriba += x.shorts; if (1 - x.precio / price > 0 && 1 - x.precio / price <= 0.03) abajo += x.longs; });
+      const iLiq = F.length;
       if (arriba + abajo >= 10) {
         // medido (medir_nuevo.py): no es un iman; el precio suele ir para el otro lado (52-53%), de 1 hora a 1 dia
         if (['1h', '4h', '1d'].includes(tf)) {
@@ -452,6 +554,7 @@
           else if (abajo >= 1.5 * arriba) cf('direccion', 1, 1, `Más liquidaciones abajo (${ar(abajo, 0)} M de longs) que arriba (${ar(arriba, 0)} M): medido, el precio suele ir para el otro lado`);
         }
       }
+      const iCiclo = F.length;
       // los libros y el funding no ganaron en las mediciones: ya no suman a la direccion (igual que en Python)
       // el ciclo no suma a la direccion a 1 y 7 dias; para el MES si (1 punto): a 30 dias fue para el lado de la zona en
       // los tres tramos desde 2015 y en las dos zonas (juntos z +2,6). Igual que en Python
@@ -524,7 +627,12 @@
       // el titular sale de los puntos; si la probabilidad del mismo plazo (la que muestra la pagina) dice lo contrario, avisarlo
       if (p && ok(p.sube) && ok(p.base) && ((lado === 'sube' && p.sube < p.base) || (lado === 'baja' && p.sube > p.base))) R.push(`${p.fuente_sube === 'modelo' ? 'El modelo estadístico dice' : 'Los casos parecidos dicen'} lo contrario: cierra arriba ${ar(p.sube, 0)}% (normal ${ar(p.base, 0)}%)`);
       if (ladoCrudo !== lado) R.push(`En vivo, los puntos a ${nombrePlazo} no tuvieron ventaja (${ar(sinVen.acierto, 1)}% en ${ar(sinVen.n_ef, 0)} casos, ${ar(sinVen.retorno_neto_pb, 1)} pb netos): no marcan dirección`);
-      out.push({ tabla: 'central', tf, plazo: p ? nombrePlazo : null, fuerza, fuerza_puntos: fz, prob_fuerte: nz(prob), prob_normal: nz(base),
+      const grupos = { derivados, flujo: F.slice(iFlujo,iBarrida), liquidez: F.slice(iBarrida,iFed).concat(F.slice(iLiq,iCiclo)),
+        Fed: F.slice(iFed,iFin), ciclo: F.slice(iCiclo) };
+      const puntos = {};
+      for (const [k,fs] of Object.entries(grupos)) if (fs.length)
+        puntos[k] = Math.max(-1, Math.min(1, fs.reduce((s,f) => s+f[1]*f[2],0)));
+      out.push({ tabla: 'central', contexto_puntos: puntos, regimen_actual: marco.regimen ?? null, volumen_actual: vr?.valor ?? null, tf, plazo: p ? nombrePlazo : null, fuerza, fuerza_puntos: fz, prob_fuerte: nz(prob), prob_normal: nz(base),
         direccion: lado, direccion_cruda: ladoCrudo, direccion_silenciada: ladoCrudo !== lado, direccion_puntos: dr, a_favor: aFavor, en_contra: enContra, primero_arriba: p ? nz(p.primero_arriba) : null,
         rango_min: p ? p.min : null, rango_max: p ? p.max : null, hasta: p ? p.hora : null, obj_arriba: p ? p.obj_arriba : null, obj_abajo: p ? p.obj_abajo : null,
         toca_arriba: p ? nz(p.toca_arriba) : null, toca_abajo: p ? nz(p.toca_abajo) : null, esperado_usd: mv && corto ? mv.esperado_usd : null,
@@ -1125,6 +1233,8 @@
   }
 
   /** {H: modelo} con los H del json bien armados (rasgos que la app sabe calcular, todo finito); el resto se descarta. */
+  const periodosRobustos = [1, 2, 4, 8, 24, 72, 168];
+  const rasgosRobustos = [...periodosRobustos.map(k => 'impulso_' + k), ...RASGOS_DIRECCION.slice(7), 'pos_cierre'];
   function modeloValido(j) {
     const out = {}, fin = (a) => Array.isArray(a) && a.every((v) => typeof v === 'number' && Number.isFinite(v));
     if (!j || !j.H || Array.isArray(j.H)) return out;
@@ -1132,11 +1242,15 @@
       if (!['1','4'].includes(k) || !m || !fin(m.ic90) || m.ic90.length !== 2 ||
           !(m.ic90[0] > 0 && m.ic90[0] <= m.ic90[1]) || !(m.ventaja > 0)) return;
       // los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
-      if (!m || !Array.isArray(m.rasgos) || !m.rasgos.length || new Set(m.rasgos).size !== m.rasgos.length || m.rasgos.some((r) => !RASGOS_APP.includes(r))) return;
+      const robusto = m.variante === 'logistica_robusta_v1';
+      if (robusto && (k !== '1' || !Number.isFinite(m.factor_oos) || m.factor_oos <= 0 || m.factor_oos > 1 ||
+          JSON.stringify(m.rasgos) !== JSON.stringify(rasgosRobustos))) return;
+      if (!m || !Array.isArray(m.rasgos) || !m.rasgos.length || new Set(m.rasgos).size !== m.rasgos.length || m.rasgos.some((r) => !(robusto ? rasgosRobustos : RASGOS_APP).includes(r))) return;
       const n = m.rasgos.length, esc = m.escala;
       if (!fin(m.media) || !fin(esc) || !fin(m.coef) || m.media.length !== n || esc.length !== n || m.coef.length !== n) return;
       if (!fin([m.intercepto, m.normal, m.u10, m.ventaja]) || Math.min(...esc) <= 0 || !(m.u10 > 0 && m.u10 < 0.5) || !(m.normal > 0 && m.normal < 100)) return;
       out[Number(k)] = { rasgos: m.rasgos, media: m.media, escala: esc, coef: m.coef, intercepto: m.intercepto, normal: m.normal, u10: m.u10, ventaja: m.ventaja };
+      if (robusto) out[Number(k)].factor_oos = m.factor_oos;
     });
     return out;
   }
@@ -1152,11 +1266,22 @@
     const m = modeloActual()[H];
     const todos = m && velas1h && rasgosDireccion(velas1h);
     if (!todos) return null;
+    const robusto = m.factor_oos !== undefined;
     const x = m.rasgos.map((nombre) => todos[RASGOS_APP.indexOf(nombre)]);
+    if (robusto) {
+      const vol = todos[RASGOS_APP.indexOf('vol_168')], b = velas1h[velas1h.length-1];
+      periodosRobustos.forEach((k,i) => { x[i] = Math.tanh(todos[i] / (vol * Math.sqrt(k))); });
+      x[x.length-1] = (b[4]-b[3]) / Math.max(.001, b[2]-b[3]);
+    }
     if (!x.every(Number.isFinite)) return null;
-    let z = m.intercepto; for (let k = 0; k < x.length; k++) z += m.coef[k] * (x[k] - m.media[k]) / m.escala[k];
+    let z = m.intercepto;
+    for (let k = 0; k < x.length; k++) {
+      const valor = (x[k] - m.media[k]) / m.escala[k];
+      z += m.coef[k] * (robusto ? Math.min(2, Math.max(-2, valor)) : valor);
+    }
     if (!Number.isFinite(z)) return null;
-    return z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z));
+    const p = z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z));
+    return robusto ? .5 + m.factor_oos * (p - .5) : p;
   }
 
   function precioModelo(precio, sube, lo, hi) {
@@ -1971,6 +2096,8 @@
     explanation.forEach((e) => rows.push(e));
     if (input.flujoRaw) { const f = Ind.flujoSenales(input.flujoRaw.perp, input.flujoRaw.spot, now); if (f) rows.push({ tabla: 'flujo', ...f }); }
     central(rows, price, candles, now, input.moneda || 'BTC').forEach((e) => rows.push(e));
+    integrarContexto(rows, now);
+    rows.push(...trayectorias(rows,candles,price,now));
     // al registro (para "Reproducir"): lo que decia del movimiento fuerte de la proxima hora. Fuerte = el rango de la
     // hora siguiente pasa el doble del normal (umbral u, en %). Mismo objeto que ya quedo en el registro: solo se completa
     { const c1 = rows.find((r) => r.tabla === 'central' && r.plazo === '1 hora'), mv = rows.find((r) => r.tabla === 'movimiento');
@@ -1984,7 +2111,7 @@
     return { rows, log };
   }
 
-  const Analisis = { patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);
