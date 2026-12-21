@@ -39,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 import ccxt
 
 import trayectorias
+import contexto_vivo
 import aprendizaje as apr
 import avisos
 import historial
@@ -1099,6 +1100,11 @@ def aplicar_modelo(prob, tf, h, velas_1h):
         if (not prob["sin_ventaja"] and prueba.get("usar") is True and (_fin(prueba.get("n")) or 0) >= 100
                 and hasta is not None and 0 <= origen - hasta <= 86400000):
             prob["precio_estimado"] = candidato
+    if (H == 1 and "factor_oos" in m and not prob["sin_ventaja"]
+            and prob.get("precio_estimado") is None and prob.get("mediana") is not None):
+        estimado = trayectorias.cierre_cuantil(velas_1h,prob["sube"])
+        if estimado is not None:
+            prob["precio_estimado"] = rp(estimado)
     prob["modelo_umbral"] = round(m["u10"] * 100, 2)
     prob["veredicto"] = ("Casi moneda" if prob["sin_ventaja"] or abs(p - 0.5) < m["u10"] else "Sesgo alcista" if p > 0.5 else "Sesgo bajista")
     return prob
@@ -3227,6 +3233,10 @@ def run_live(every, public=False):
                         historial.anotar_central(data["rows"])        # la conclusion de cada hora, para medir que señal funciona
                     except Exception as e:
                         print(f"(historial: {type(e).__name__}: {e})", flush=True)
+                try:
+                    contexto_vivo.guardar(data["rows"])
+                except (OSError, ValueError, TypeError, contexto_vivo.sqlite3.Error) as exc:
+                    print(f"(contexto local: {type(exc).__name__})", flush=True)
                 save_json(OUT_FILE, data)
                 save_json(os.path.join(LIVE_DIR, "analisis_btc.json"), data)
                 if data["pagina"] != page_stamp:   # al arrancar, o si cambio el diseno: la pagina se recarga sola

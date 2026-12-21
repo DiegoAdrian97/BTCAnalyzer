@@ -333,7 +333,8 @@
     const den=Math.sqrt(Math.max(0,(1-x*x)*(1-y*y)));
     if (den<.01) return null;
     const rho=(xy/n-x*y)/den, prior=2/Math.PI*Math.asin(Math.sqrt(a/b));
-    const corr=(rho*n+100*prior)/(n+100), s=p.sube/100, t=q.sube/100;
+    const pesoPrior=b===48?400:100;
+    const corr=(rho*n+pesoPrior*prior)/(n+pesoPrior), s=p.sube/100, t=q.sube/100;
     const uu=Math.min(s,t,Math.max(0,s+t-1,s*t+corr*Math.sqrt(s*(1-s)*t*(1-t))));
     const probs=[uu,s-uu,t-uu,1-s-t+uu], opciones=[[1,1],[1,-1],[-1,1],[-1,-1]];
     const lado = r => r.veredicto==='Sesgo alcista'?1:r.veredicto==='Sesgo bajista'?-1:0;
@@ -355,8 +356,19 @@
           for (let j=2;j<b;j++) if (u*c[i+j]>u*c[i+mejor]) mejor=j;
           return mejor;
         });
+        if (b===48) {
+          for (const i of familias[3-k]) {
+            let mejor=1;
+            for (let j=2;j<b;j++) if (-u*c[i+j]>-u*c[i+mejor]) mejor=j;
+            giros.push(mejor);
+          }
+        }
         const paso=Math.max(1,Math.min(a,Math.ceil(b/12)));
-        const lo=Math.floor(cuantil(giros,.2)/paso)*paso, hi=Math.min(b,Math.ceil(cuantil(giros,.8)/paso)*paso);
+        let lo=Math.floor(cuantil(giros,.2)/paso)*paso, hi=Math.min(b,Math.ceil(cuantil(giros,.8)/paso)*paso);
+        if (b===48) {
+          lo=Math.round(cuantil(giros,.2)/paso)*paso;
+          hi=Math.min(b,Math.max(lo+paso,Math.round(cuantil(giros,.8)/paso)*paso));
+        }
         if (hi-lo<=.65*b) ventana=[lo,Math.max(lo+1,hi)];
       }
       rutas.push({k,u,v,prob,casos:idx.length,ventana,primero:nivel(a),segundo:nivel(b)});
@@ -1291,6 +1303,21 @@
 
   /** Con modelo para este plazo: sube = el del modelo (el de los casos parecidos queda en sube_casos), base = su tasa normal
    *  y veredicto solo si |p - 0.5| >= u10. Modifica y devuelve prob; sin modelo no toca nada. */
+  function cierreCuantil(barras,sube) {
+    if (barras.length<721 || !(sube>0 && sube<100)) return null;
+    const ult=barras.slice(-721), signo=sube>=50?1:-1, masa=Math.max(sube,100-sube)/100;
+    const muestra=[0];
+    for (let i=1;i<ult.length;i++) {
+      const a=ult[i-1], b=ult[i];
+      if (b[0]-a[0]!==3600000 || !(a[4]>0 && b[4]>0)) return null;
+      const mov=signo*(b[4]/a[4]-1);
+      if (mov>0) muestra.push(mov);
+    }
+    if (muestra.length<101) return null;
+    muestra.sort((a,b)=>a-b);
+    return ult[720][4]*(1+signo*muestra[Math.floor((1-.5/masa)*(muestra.length-1))]);
+  }
+
   function aplicarModelo(prob, tf, h, velas1h) {
     const H = MODELO_PLAZO[`${tf}|${h}`], p = H === undefined ? null : probModelo(H, velas1h);
     if (p === null) return prob;
@@ -1306,6 +1333,10 @@
       const prueba = trackInfo[`${tf}|${h}`]?.precio_v1;
       const edad = prob.t_hasta - H * HOUR_MS - prueba?.hasta;
       if (!prob.sin_ventaja && prueba?.usar === true && prueba.n >= 100 && edad >= 0 && edad <= 86400000) prob.precio_estimado = candidato;
+    }
+    if (H===1 && m.factor_oos!==undefined && !prob.sin_ventaja && prob.precio_estimado==null && prob.mediana!=null) {
+      const estimado=cierreCuantil(velas1h,prob.sube);
+      if (estimado!==null) prob.precio_estimado=rp(estimado);
     }
     prob.modelo_umbral = rnd(m.u10 * 100, 2);
     prob.veredicto = prob.sin_ventaja || Math.abs(p - 0.5) < m.u10 ? 'Casi moneda' : p > 0.5 ? 'Sesgo alcista' : 'Sesgo bajista';
@@ -2111,7 +2142,7 @@
     return { rows, log };
   }
 
-  const Analisis = { trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { cierreCuantil, trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);

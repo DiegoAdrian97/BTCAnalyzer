@@ -42,3 +42,15 @@ for modelo in modelos:
     for f in [0,-1,1.1,None]:
         assert not A.modelo_valido({"H":{"1":dict(m,factor_oos=f)}})
 print("Calibración causal e inferencia Python/JS OK")
+
+import trayectorias
+barras=VA[-721:]
+ps=[35,49.9,50,50.1,65]
+js="""const [v,ps]=JSON.parse(require('fs').readFileSync(0));
+const A=require('./JavascriptVersion/analisis.js');
+console.log(JSON.stringify(ps.map(p=>A.cierreCuantil(v,p))))"""
+otros=json.loads(subprocess.check_output(["node","-e",js],cwd=RAIZ,input=json.dumps([barras,ps]).encode()))
+pred=[trayectorias.cierre_cuantil(barras,p) for p in ps]
+assert np.allclose(otros,pred,rtol=1e-12) and pred==sorted(pred)
+assert pred[2]==barras[-1][4] and trayectorias.cierre_cuantil(barras[:-1],60) is None
+assert trayectorias.cierre_cuantil(VA[:-10]+VA[-9:],60) is None
