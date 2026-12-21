@@ -938,11 +938,15 @@
     const p = periods.find(x => x.plazo === active);
     pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
       ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
+    const source = p?.fuente_sube === 'modelo' ? 'Modelo de dirección' : 'Casos históricos';
+    const reason = p?.sin_ventaja_vivo ? 'Sin ventaja en vivo' : p?.sin_ventaja ? 'Sin ventaja comprobada'
+      : p?.veredicto === 'Casi moneda' ? 'Señal débil' : 'Sesgo de cierre';
+    pulseEl('evidence').textContent = p && okv(p.sube) ? source + ' · ' + reason : '';
     pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
   }
   function drawCentro(rows, sum) {
     const sec = document.getElementById('centro'), todas = pick(rows, 'central');
-    const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === S.tf) || todas.find((x) => x.tf === '1h');
+    const c = todas.find((x) => x.plazo === S.plazo) || todas.find((x) => x.tf === PLAZO_VIEW[S.plazo] && !x.plazo);
     drawRespuesta(rows, sum, c);
     paintPulse(rows, sum, c);
     // "Por qué / qué mueve / cuánto le creo" solo se rehace si cambió algo de lo que lo arma (el calendario, con una suma de control: no se serializa entero)
@@ -1175,41 +1179,20 @@
   const dirTxt = (d) => DIR_TXT[d === 'sube' || d === 'baja' ? d : 'neutral'];
   const favorTxt = (a, b) => { const n = (x) => String(Math.max(0, +x || 0)).replace('.', ','); return `${n(a)} a favor · ${n(b)} en contra`; };
   const plazoCap = (plazo) => plazoTxt(plazo).replace(/^(la|las|el|los) /, '').replace(/^./, (m) => m.toUpperCase());   // "Próxima hora"
-  // dir: 'sube'|'baja'|'neutral' (la del plazo elegido) · fondo: ver fondoCiclo · plazo: '1 hora', '1 día'... · x: { up: % de subir, a1, largo }
-  // El ciclo solo puede ser el titulo en 1 semana y 1 mes (x.largo); en los plazos cortos el titulo es la direccion del plazo.
-  function veredicto(dir, fondo, plazo, x) {
-    x = x || {};
-    const d = dir === 'sube' || dir === 'baja' ? dir : 'neutral', pu = okv(x.up) ? num(x.up) : null;
-    const P = plazoCap(plazo);
-    const p = pu === null ? '' : ` (${f0(d === 'baja' ? 100 - pu : pu)}%)`;   // el par ▲/▼ ya va en el rotulo de la barra
-    const a1 = x.a1 ? `: a 1 año subió ${x.a1} de las veces que estuvo así` : '';
-    const r = (label, cls, sub) => ({ label, cls, sub, corto: label });
-    if (x.largo && fondo === 'compra') {
-      if (d === 'sube') return r('Compra', 'sube', `${P}: sube${p}. Ciclo en zona de compra.`);
-      if (d === 'baja') return r('Compra escalonada', 'sube', `${P}: puede bajar${p}. Ciclo en zona de compra: comprá de a partes, sin apurarte.`);
-      return r('Momento de compra', 'sube', `${P}: sin dirección clara. Ciclo en zona de compra${a1}. Mejor de a partes.`);
-    }
-    if (x.largo && fondo === 'venta') {
-      if (d === 'sube') return r('No comprar', 'baja', `${P}: puede subir algo${p}, pero el ciclo está en zona de venta.`);
-      if (d === 'baja') return r('Venta', 'baja', `${P}: baja${p} y el ciclo está en zona de venta.`);
-      return r('Momento de reducir', 'baja', `${P}: sin dirección clara. Ciclo en zona de venta${(x.a1 ? `: a 1 año subió solo ${x.a1} de las veces` : '')}.`);
-    }
-    if (x.largo && fondo === 'rally') {
-      if (d === 'sube') return r('Sube', 'sube', `${P}: sube${p}; tendencia de fondo alcista.`);
-      if (d === 'baja') return r('Baja en el corto plazo', 'baja', `${P}: baja${p}; la tendencia de fondo sigue alcista.`);
-      return r('Mantener', 'sube', `${P}: sin dirección clara; tendencia de fondo alcista.`);
-    }
+  // El ciclo de varios meses se presenta aparte del pronóstico de cierre.
+  function veredicto(dir) {
+    const d = dir === 'sube' || dir === 'baja' ? dir : 'neutral';
     return { label: dirTxt(d), cls: d === 'neutral' ? '' : d, sub: '', corto: d === 'sube' ? '▲ Suba probable' : d === 'baja' ? '▼ Baja probable' : 'Sin dirección clara' };
   }
   // el resultado del plazo elegido, para la respuesta, la conclusion, la lista de plazos y la barra de arriba
   function resultadoFinal(rows, c) {
-    const vz = veredictoPlazo(rows, c), fo = fondoCiclo(rows), hay = !!vz.p && okv(vz.up), plz = CE_PLAZO[c.tf] || S.plazo;
+    const vz = veredictoPlazo(rows, c), fo = fondoCiclo(rows), plz = CE_PLAZO[c.tf] || S.plazo;
     const largo = /^1 (semana|mes)$/.test(plz), conCiclo = !!fo && fo.f !== 'neutral';
-    const ve = veredicto(vz.dir || 'neutral', fo && fo.f, plz, { up: hay ? num(vz.up) : null, a1: fo && fo.a1, largo });
+    const ve = veredicto(vz.dir);
     // el ciclo, en una linea aparte (nunca en el titulo de un plazo corto)
     const tmr = pick(rows, 'termometro')[0];
     const ciclo = tmr && okv(tmr.medidor) && (largo || conCiclo) ? `Ciclo 6–12 meses: ${String(tmr.medidor_zona).toLowerCase()} · ${f0(num(tmr.medidor))}/100 (0 = barato)` : '';
-    return { vz, fo, ve, conCiclo, largo, tituloCiclo: largo && !!fo && fo.f !== 'neutral', ciclo, plz };
+    return { vz, fo, ve, conCiclo, largo, ciclo, plz };
   }
   // heroe del celular: rotulo ("Bitcoin · BTC/USDT") y el mismo veredicto que #rs-dir, con su clase (sube/baja); en la compu esta oculto
   function heroPintar(ve, sub) {
@@ -1229,7 +1212,7 @@
     document.getElementById('rs-t').textContent = plazo ? `En ${plazoTxt(plazo)}` : `Velas de ${TF_TXT[c.tf] || c.tf}`;
     document.getElementById('rs-k').textContent = MON();
     document.querySelectorAll('#rs-plz button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.plazo === S.plazo)));
-    // UN solo titular: la direccion del plazo elegido (fila 'plazo'); el ciclo solo es el titulo en 1 semana y 1 mes
+    // UN solo titular: la direccion del plazo elegido (fila 'plazo')
     const { vz, fo, ve, ciclo } = resultadoFinal(rows, c);
     const dw = document.getElementById('rs-dir'); dw.className = `ab-rs-dir ${ve.cls}`.trim();
     dw.dataset.corto = ve.corto; dw.textContent = ve.label;
@@ -1255,7 +1238,7 @@
   }
   // el veredicto de la probabilidad del plazo (fila 'plazo'): "más probable que suba/baje" solo con sesgo; si no, "sin dirección clara"
   function veredictoPlazo(rows, c) {
-    const p = pick(rows, 'plazo').find((r) => r.plazo === S.plazo) || pick(rows, 'plazo').find((r) => r.tf === c.tf);
+    const p = pick(rows, 'plazo').find((r) => r.plazo === S.plazo);
     if (!p) { const d = c.direccion === 'sube' ? 'sube' : c.direccion === 'baja' ? 'baja' : ''; return { p: null, dir: d, txt: dirTxt(d) }; }
     const alc = p.veredicto === 'Sesgo alcista', baj = p.veredicto === 'Sesgo bajista', d = alc ? 'sube' : baj ? 'baja' : '';
     return { p, dir: d, up: num(p.sube), base: num(p.base), txt: dirTxt(d) };
@@ -3484,10 +3467,6 @@
       const b = el('button', 'ab-plazo ab-' + bias); b.type = 'button'; b.dataset.plazo = p.plazo; b.setAttribute('aria-pressed', String(p.plazo === S.plazo));
       // una sola fuente: p.veredicto y p.sube (cierra arriba), los mismos de la tarjeta de arriba
       let word = bias === 'alcista' ? `▲ Más probable que suba` : bias === 'bajista' ? `▼ Más probable que baje` : '◆ Sin dirección clara';
-      if (p.plazo === S.plazo) {   // en 1 semana y 1 mes el elegido puede llevar el ciclo en el titulo, como la tarjeta de arriba
-        const cz = pick(rows, 'central').find((x) => x.plazo === S.plazo), rf = cz ? resultadoFinal(rows, cz) : null;
-        if (rf && rf.tituloCiclo) { word = rf.ve.label; b.className = `ab-plazo ab-${rf.ve.cls === 'sube' ? 'alcista' : rf.ve.cls === 'baja' ? 'bajista' : 'neutral'}`; }
-      }
       b.append(el('small', '', `En ${p.plazo}`), el('b', '', word),
         el('span', '', `${ps} % sube · ${hastaFrase({ hasta: p.hora, plazo: p.plazo })}`));
       b.addEventListener('click', () => setPlazo(p.plazo));
@@ -3569,8 +3548,8 @@
       bar.append(d, u, el('i', 'ab-tug-mid')); tug.append(lab, bar);
       later(() => { d.style.flexBasis = (100 - pu) + '%'; u.style.flexBasis = pu + '%'; });
       const mg = document.getElementById('first-mg');
-      mg.textContent = `llega antes a +US$ ${f0(num(p.distancia))} que a −US$ ${f0(num(p.distancia))}` + (num(p.factor) === 0 ? ' · sin ventaja aprendida: 50/50'
-        : p.sin_ventaja ? ' · en su repaso no le ganó a lo normal: no lo toma como predicción' : (num(p.margen_primero) === null ? ' · pocos casos para estimar el margen' : ` · ±${f0(num(p.margen_primero))} pts`));
+      mg.textContent = `llega antes a +US$ ${f0(num(p.distancia))} que a −US$ ${f0(num(p.distancia))}` + (num(p.factor_primero ?? p.factor) === 0 ? ' · sin ventaja aprendida: 50/50'
+        : (p.sin_ventaja_toque ?? p.sin_ventaja) ? ' · sin ventaja medida para el primer toque' : (num(p.margen_primero) === null ? ' · pocos casos para estimar el margen' : ` · ±${f0(num(p.margen_primero))} pts`));
       mg.parentElement.title = mg.textContent;
     }
     const lo = num(p.min), hi = num(p.max), span = hi - lo || 1;
@@ -3600,6 +3579,10 @@
   function pctTxt(v) { return v === null || v === undefined ? '—' : `${f1(num(v))}%`; }
   function learnLine(a) {
     if (!a || !num(a.repasadas)) return 'Todavía junta experiencia para este plazo.';
+    if (okv(a.brier_cierre)) {
+      const score = x => okv(x) ? ar.format('.5f')(num(x)) : '—';
+      return `Error Brier del aprendizaje · Cierre ${score(a.brier_cierre)} (base ${score(a.brier_base_cierre)}) · Primer toque ${score(a.brier_toque)} (base ${score(a.brier_base_toque)}). Menor es mejor.`;
+    }
     const hab = num(a.habilidad), ap = num(a.aciertos_aprendido), lo = num(a.ic_bajo), hi = num(a.ic_alto);
     const v = hab === null ? 'midiendo' : hab >= 0.5 ? `le gana a lo normal por ${f1(hab)}%` : hab > -0.5 ? 'sin ventaja clara sobre lo normal' : `peor que lo normal (${f1(hab)}%)`;
     return ap === null || lo === null ? `Aprendiendo · ${v}` : `Acierta ${f1(ap)}% (entre ${f0(lo)} y ${f0(hi)}%) · ${v}`;
@@ -3721,7 +3704,7 @@
       const sg = num(a.aciertos_seguro), ns = num(a.decisivas_seguro);
       const sgn = (x) => (x === null ? '—' : `${x > 0 ? '+' : ''}${f1(x)}%`);
       put('apr-ap', sgn(hab), hog === null ? '' : `método original ${sgn(hog)}`);
-      put('apr-og', pctTxt(ap), lo !== null ? `entre ${f0(lo)} y ${f0(hi)}% · medido en ${f0(num(a.independientes))} casos` : num(a.factor) === 0 ? 'sin ventaja: 50/50' : '');
+      put('apr-og', pctTxt(ap), lo !== null ? `entre ${f0(lo)} y ${f0(hi)}% · medido en ${f0(num(a.independientes))} casos` : num(a.factor_primero ?? a.factor) === 0 ? 'sin ventaja: 50/50' : '');
       put('apr-br', pctTxt(sg), ns ? `${f0(ns)} veces que dio 58% o más` : 'casi nunca se anima');
       const b = document.getElementById('apr-ap');
       if (hab !== null) b.style.color = hab >= 0.5 ? 'var(--hero-up)' : hab <= -0.5 ? 'var(--hero-dn)' : null;
@@ -6909,24 +6892,24 @@
 
   function drawHits(rows) {
     const box = document.getElementById('hits'); box.replaceChildren();
-    const todos = pick(rows, 'acierto'), hits = todos.filter((h) => (num(h.pronosticos) || 0) >= 10);   // con menos de 10 casos el porcentaje no dice nada: no se muestra
+    const todos = pick(rows, 'acierto'), hits = todos.filter((h) => (num(h.pronosticos_brier ?? h.pronosticos) || 0) >= 10);   // con menos de 10 casos el porcentaje no dice nada: no se muestra
     if (todos.length && !hits.length) { box.append(el('p', 'ab-note', 'Sin casos suficientes todavía (hacen falta 10 por plazo).')); return; }
     if (!hits.length) { box.append(el('p', 'ab-note', 'Cada predicción queda registrada. Los aciertos aparecen cuando se cumple el plazo de cada una, desde las próximas corridas.')); return; }
     const tbl = el('table', 'ab-tbl'); tbl.setAttribute('data-source', 'analisis'); tbl.setAttribute('data-row-key', 'tf,horizonte');
     const hr = el('tr');
-    [['tf', 'Velas'], ['horizonte', 'Plazo'], ['pronosticos', 'Casos'], ['aciertos', 'Aciertos'], ['brier', 'Brier'], ['en_rango', 'En rango 80%']].forEach(([f, t]) => { const th = el('th', ['tf', 'horizonte'].includes(f) ? '' : 'r', t); th.setAttribute('data-field', f); hr.append(th); });
+    [['tf', 'Velas'], ['horizonte', 'Plazo'], ['pronosticos', 'Con sesgo'], ['aciertos', 'Aciertos'], ['brier', 'Brier'], ['en_rango', 'En rango 80%']].forEach(([f, t]) => { const th = el('th', ['tf', 'horizonte'].includes(f) ? '' : 'r', t); th.setAttribute('data-field', f); hr.append(th); });
     const th = el('thead'); th.append(hr); const tb = el('tbody');
     const pc = (v) => (num(v) === null ? '—' : `${f1(num(v))}%`);
     hits.forEach((h) => { const tr = el('tr'); tr.dataset.key = `${encodeURIComponent(h.tf)},${encodeURIComponent(h.horizonte)}`;
       const er = num(h.en_rango), cr = num(h.con_rango) || 0;
-      [h.tf, h.horizonte, h.pronosticos, pc(h.aciertos), num(h.brier) === null ? '—' : ar.format('.3f')(num(h.brier))].forEach((v, i) => tr.append(el('td', i > 1 ? 'r' : '', String(v))));
+      [h.tf, h.horizonte, h.pronosticos, pc(h.aciertos), num(h.brier) === null ? '—' : ar.format('.5f')(num(h.brier))].forEach((v, i) => tr.append(el('td', i > 1 ? 'r' : '', String(v))));
       // con menos de 10 casos el porcentaje no dice nada (2 de 2 es "100%"): se muestra apagado y se avisa
       if ((num(h.pronosticos) || 0) < 10) { tr.children[3].style.color = 'var(--mute)'; tr.children[3].title = 'Pocos casos todavía: el porcentaje no dice nada'; tr.children[3].textContent += ' · pocos'; }
       // el rango es honesto si queda cerca de 80%: muy por debajo, el cono es angosto; muy por arriba, exagera
       const td = el('td', 'r', er === null ? '—' : `${f1(er)}% (${cr})`);
       if (er !== null && cr >= 30) { td.style.color = Math.abs(er - 80) <= 7 ? 'var(--hero-up)' : 'var(--hero-warn)'; td.title = Math.abs(er - 80) <= 7 ? 'Cerca del 80%: el rango es honesto' : er < 80 ? 'Debajo del 80%: el rango viene angosto' : 'Arriba del 80%: el rango viene ancho'; }
       tr.append(td); tb.append(tr); });
-    tbl.append(th, tb); box.append(tbl, el('p', 'ab-note', `Brier mide la calidad de las probabilidades: 0,250 es tirar una moneda; menos es mejor. "En rango 80%": cuántas veces el precio terminó dentro del rango que anunció (lo honesto es cerca de 80%).${todos.length > hits.length ? ` ${todos.length - hits.length} plazo${todos.length - hits.length > 1 ? 's' : ''} con menos de 10 casos no se muestra${todos.length - hits.length > 1 ? 'n' : ''}.` : ''}`));
+    tbl.append(th, tb); box.append(tbl, el('p', 'ab-note', `Los aciertos excluyen el 50/50. El Brier incluye todos los pronósticos vencidos. Menos de 0,250 mejora al 50/50. "En rango 80%": cuántas veces el precio terminó dentro del rango que anunció (lo honesto es cerca de 80%).${todos.length > hits.length ? ` ${todos.length - hits.length} plazo${todos.length - hits.length > 1 ? 's' : ''} con menos de 10 casos no se muestra${todos.length - hits.length > 1 ? 'n' : ''}.` : ''}`));
   }
   // ---------- en vivo dentro del grafico: libro de ordenes y trades (Binance, Bybit, OKX y Coinbase) ----------
   // Como una terminal de flujo, todo sobre el grafico: a la derecha, el libro sumado de los exchanges a la altura de

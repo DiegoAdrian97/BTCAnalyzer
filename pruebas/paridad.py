@@ -184,7 +184,7 @@ def _modelo_h(nom, nrm, u10, vj):
             "intercepto": _g.gauss(0, 0.1), "normal": nrm, "u10": u10, "ventaja": vj, "ic90": [vj - 0.3, vj + 0.3], "n_ef": 5000.0}
 
 
-MODELO = {"actualizado": 1, "H": {"1": _modelo_h(A.RASGOS_APP, 50.4, 0.001, 0.46), "4": _modelo_h(A.RASGOS_DIRECCION, 51.1, 0.45, -0.2)}}
+MODELO = {"actualizado": 1, "H": {"1": _modelo_h(A.RASGOS_APP, 50.4, 0.001, 0.46), "4": _modelo_h(A.RASGOS_DIRECCION, 51.1, 0.45, 0.4)}}
 MODELO["H"]["1"]["rasgos"] = MODELO["H"]["1"]["rasgos"][:5] + MODELO["H"]["1"]["rasgos"][5:][::-1]     # en otro orden: igual vale (por nombre)
 for _k in ("media", "escala", "coef"):
     MODELO["H"]["1"][_k] = MODELO["H"]["1"][_k][:5] + MODELO["H"]["1"][_k][5:][::-1]

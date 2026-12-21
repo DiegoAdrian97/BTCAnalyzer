@@ -15,11 +15,9 @@
   const MIN_EXPERIENCIA = 300;
   const REPASO = 1000;
   const ARRANQUE = 60;
-  const HISTERESIS = 0.004;
   const VENTANA = 150;
   const PUNTOS_CURVA = 30;
   const VOL_N = 100;
-  const FACTORES = [1.0, 0.75, 0.5, 0.25, 0.0, 1.25, 1.5];
   // escalones "redondos" de 1, 2,5 y 5 por cada potencia de 10 (como en Python)
   const NICE_STEPS = [];
   for (let k = -4; k < 6; k++) for (const m of [1, 2.5, 5]) NICE_STEPS.push(m * 10 ** k);
@@ -202,7 +200,32 @@
     if (!res || k === null || k === undefined) return [null, null];
     const st = res._estado, preds = equipo(st.tabs, st.tot, st.mSube, st.mPrim, k, x);
     const [ps, pf] = mezclar(res.pesos, preds);
-    return [ajustar(ps, res.factor), ajustar(pf, res.factor)];
+    return [ajustar(ps, res.factor), ajustar(pf, res.factor_primero)];
+  }
+
+  // Igual que distancias_causales: el retorno j -> j+h entra recién en j+h.
+  function distanciasCausales(c, h, warmup) {
+    const vencidos = [], pasos = new Array(c.length).fill(null);
+    function posicion(a, x) {
+      let lo = 0, hi = a.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (a[mid] < x) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    }
+    for (let t = warmup + h; t < c.length; t++) {
+      const r = c[t] / c[t - h] - 1;
+      vencidos.splice(posicion(vencidos, r), 0, r);
+      const n = vencidos.length;
+      if (n < MIN_CASOS) continue;
+      const ideal = (vencidos[Math.floor(0.9 * n)] - vencidos[Math.floor(0.1 * n)]) * c[t] / 4;
+      let i = posicion(NICE_STEPS, ideal);
+      if (i === NICE_STEPS.length || (i && ideal - NICE_STEPS[i - 1] <= NICE_STEPS[i] - ideal)) i--;
+      pasos[t] = NICE_STEPS[i];
+    }
+    return pasos;
   }
 
   function aprender(bars, combo, h, warmup, X = null) {
@@ -211,20 +234,14 @@
     const t0 = Math.max(warmup + MIN_EXPERIENCIA, end - REPASO + 1);
     if (end - t0 + 1 < 2 * ARRANQUE) return null;
     if (!X) X = new Array(combo.length).fill(null);
-    const ends = [];
-    for (let j = warmup; j <= end; j++) ends.push(c[j + h] / c[j] - 1);
-    ends.sort((a, b) => a - b);
-    const q = (p) => ends[Math.min(Math.trunc(p * ends.length), ends.length - 1)];
-    const price = c[n - 1];
-    const spread = (q(0.9) - q(0.1)) * price;
-    const unit = NICE_STEPS.reduce((best, s) => (Math.abs(s - spread / 4) < Math.abs(best - spread / 4) ? s : best));
-    const rel = unit / price;
-
+    const distancias = distanciasCausales(c, h, warmup), unit = distancias[n - 1];
     const sube = new Array(n).fill(0), prim = new Array(n).fill(null);
     for (let j = warmup; j <= end; j++) {
       sube[j] = c[j + h] > c[j] ? 1 : 0;
+      const paso = distancias[j];
+      if (paso === null) continue;
       for (let k = 1; k <= h; k++) {
-        const a = bars[j + k][2] / c[j] - 1 >= rel, b = bars[j + k][3] / c[j] - 1 <= -rel;
+        const a = bars[j + k][2] >= c[j] + paso, b = bars[j + k][3] <= c[j] - paso;
         if (a || b) { prim[j] = a && b ? 0.5 : a ? 1 : 0; break; }
       }
     }
@@ -269,12 +286,19 @@
     };
     const equipoT = (t) => equipo(tabs, tot, mSube, mPrim, combo[t], X[t]);
 
-    const E = EXPERTOS, K = FACTORES.length;
+    const E = EXPERTOS;
     const pesos = new Array(E).fill(1 / E);
-    const score = new Array(K).fill(0);
-    let factor = 0, cambios = 0, lider = null, m = 0;
+    // Brier penalizado por el solapamiento, con calibraciones independientes.
+    const confCierre = [h / 16, h / 4], confToque = [h / 16, h / 4];
+    function calibrar(st, p, y) {
+      st[0] += (p - 0.5) * (y - 0.5);
+      st[1] += (p - 0.5) ** 2;
+    }
+    const confianza = (st) => Math.max(0, Math.min(1, st[0] / st[1]));
+    let cambios = 0, lider = null, m = 0;
     const pend = new Map();
     const ap = [0, 0, 0, 0], og = [0, 0, 0, 0], bs = [0, 0, 0, 0], seg = [0, 0], sep = [0, 0, 0, 0], serie = [];
+    const cierre = [0, 0, 0], toque = [0, 0, 0];
     const cal = CAL_CORTES.concat([null]).map(() => [0, 0, 0]);   // calibracion: casos, suma p, cuantas subieron
 
     const error = (ps, pf, os, of) => {
@@ -301,22 +325,25 @@
       let totW = 0;
       for (let e = 0; e < E; e++) { pesos[e] *= expo(-ETA * error(preds[e][0], preds[e][1], os, of)); totW += pesos[e]; }
       for (let e = 0; e < E; e++) pesos[e] = ((1 - REPARTO) * pesos[e]) / totW + REPARTO / E;
-      for (let k = 0; k < K; k++) { const f = FACTORES[k]; score[k] += error(ajustar(mix[0], f), ajustar(mix[1], f), os, of); }
+      calibrar(confCierre, mix[0], os);
+      if (of !== null && of !== 0.5) calibrar(confToque, mix[1], of);
     };
-
     for (let t = t0; t <= end; t++) {
       resolver(t - h);
-      if (m >= ARRANQUE) {
-        let best = 0;
-        for (let k = 0; k < K; k++) if (score[k] < score[best]) best = k;
-        if (best !== factor && score[best] < score[factor] * (1 - HISTERESIS)) factor = best;
-      }
       const preds = equipoT(t);
       if (preds !== null) {
         const mix = mezclar(pesos, preds);
         if (m >= ARRANQUE) {
-          const f = FACTORES[factor], ps = ajustar(mix[0], f), pf = ajustar(mix[1], f), os = sube[t], of = prim[t];
+          const ps = ajustar(mix[0], confianza(confCierre)), pf = ajustar(mix[1], confianza(confToque)), os = sube[t], of = prim[t];
           const [eAp, hAp] = medir(ap, ps, pf, os, of);
+          cierre[0] += (ps - os) ** 2;
+          cierre[1] += (preds[BASE][0] - os) ** 2;
+          cierre[2]++;
+          if (of !== null && of !== 0.5) {
+            toque[0] += (pf - of) ** 2;
+            toque[1] += (preds[BASE][1] - of) ** 2;
+            toque[2]++;
+          }
           const g = CAL_CORTES.filter((x) => ps >= x).length;
           cal[g][0] += 1; cal[g][1] += ps; cal[g][2] += os;
           const [eOg] = medir(og, preds[0][0], preds[0][1], os, of);
@@ -365,8 +392,17 @@
     const ranking = orden(Array.from({ length: E }, (_, e) => e));
     const br = (st) => (st[1] ? st[0] / st[1] : null);
     const pct = (a, b) => (b ? (a / b) * 100 : null);
+    function metricas(nombre, [error, base, n]) {
+      return {
+        [`brier_${nombre}`]: n ? error / n : null,
+        [`brier_base_${nombre}`]: n ? base / n : null,
+        [`habilidad_${nombre}`]: base ? (1 - error / base) * 100 : null,
+        [`medidas_${nombre}`]: n,
+      };
+    }
     return {
-      receta: recetas[0], factor: FACTORES[factor], repasadas: m, desde: bars[t0][0], hasta: bars[end][0], cambios, distancia: unit,
+      ...metricas('cierre', cierre), ...metricas('toque', toque),
+      receta: recetas[0], factor: confianza(confCierre), factor_primero: confianza(confToque), repasadas: m, desde: bars[t0][0], hasta: bars[end][0], cambios, distancia: unit,
       brier_aprendido: br(ap), brier_original: br(og), brier_base: br(bs),
       habilidad: br(ap) !== null && br(bs) ? (1 - br(ap) / br(bs)) * 100 : null,
       habilidad_original: br(og) !== null && br(bs) ? (1 - br(og) / br(bs)) * 100 : null,
@@ -404,7 +440,7 @@
   const cache = new Map();
   /** aprender() solo cuando cerro una vela nueva: mientras tanto el resultado es el mismo. */
   function aprendido(clave, bars, combo, h, warmup, X = null) {
-    const stamp = `${bars.length}|${bars[bars.length - 1][0]}|${bars[bars.length - 1][4]}|${h}|${warmup}`;   // con el precio: BTC y ZEC tienen las mismas horas
+    const stamp = `${bars.length}|${bars[0]}|${bars[bars.length - 1]}|${h}|${warmup}`;   // con el precio: BTC y ZEC tienen las mismas horas
     const hit = cache.get(clave);
     if (hit && hit[0] === stamp) return hit[1];
     const res = aprender(bars, combo, h, warmup, X);
@@ -412,8 +448,8 @@
     return res;
   }
 
-  const Apr = { regimenes, REGIMENES, rasgos, continuos, estados, combos, ajustar, aprender, aprendido, prediccion, recetaTxt, expertoTxt, confianzaTxt, expo, sigmoide, wilson,
-    RECETAS, RASGOS, FACTORES, MODELO, BASE, EXPERTOS };
+  const Apr = { distanciasCausales, regimenes, REGIMENES, rasgos, continuos, estados, combos, ajustar, aprender, aprendido, prediccion, recetaTxt, expertoTxt, confianzaTxt, expo, sigmoide, wilson,
+    RECETAS, RASGOS, MODELO, BASE, EXPERTOS };
   root.Apr = Apr;
   if (typeof module !== 'undefined' && module.exports) module.exports = Apr;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -380,7 +380,7 @@
         if (sesgo !== 'neutral') {
           const pu = nz(p.primero_arriba);
           const txt = `Casos parecidos y aprendizaje: ${sesgo === 'alcista' ? 'sube' : 'baja'}` + (pu !== null ? ` (${roundEven(sesgo === 'alcista' ? pu : 100 - pu)}% toca primero ese lado)` : '');
-          if (p.sin_ventaja || p.factor === 0) {
+          if ((p.sin_ventaja_toque ?? p.sin_ventaja) || (p.factor_primero ?? p.factor) === 0) {
             // sin ventaja medida no es una prediccion (explain() lo dice): no suma, pero se registra con su peso de siempre
             cf('direccion', sesgo === 'alcista' ? 1 : -1, 0, txt + ' · sin ventaja medida: no suma');
             F[F.length - 1].push(1);
@@ -740,6 +740,17 @@
   }
 
   /** Probabilidad de TOCAR precios redondos antes de 'when', y precio mas probable a esa hora. */
+  function margenWilson(p, n, h) {
+    if (!n) return 100;
+    const [lo, hi] = Apr.wilson(p * (n / h), n / h);
+    return Math.max(p * 100 - lo, hi - p * 100);
+  }
+
+  function ventajaMedida(L, objetivo, h) {
+    const br = L['brier_' + objetivo];
+    return L['medidas_' + objetivo] >= 40 * h && Number.isFinite(br) && br < 0.25 && L['habilidad_' + objetivo] > 0;
+  }
+
   function targets(bars, idxs, price, h, when, f = 1, unitIn = null, pfAp = null, F = null) {
     const usable = idxs.filter((j) => j + h < bars.length);
     if (usable.length < 10) return [[], null];
@@ -785,7 +796,7 @@
       // lo que dice el equipo que aprende (o la cruda con la confianza aprendida); la cruda queda aparte
       primero_arriba: pfAp !== null ? rnd(pfAp * 100, 1) : pf === null ? null : rnd(Apr.ajustar(pf, f) * 100, 1),
       primero_crudo: pf === null ? null : rnd(pf * 100, 1),
-      margen_primero: pf === null ? null : rnd(196 * Math.sqrt((pf * (1 - pf)) / first.length) * f, 1),
+      margen_primero: pf === null ? null : rnd(margenWilson(pf, first.length, h) * f, 1),
       ninguno: rnd((1 - first.length / usable.length) * 100, 1),
     };
     return [rows, close];
@@ -819,6 +830,9 @@
       brier_aprendido: r2('brier_aprendido', 4), brier_original: r2('brier_original', 4),
       aciertos_aprendido: r2('aciertos_aprendido', 1), aciertos_original: r2('aciertos_original', 1),
       decisivas_aprendido: g('decisivas_aprendido', 0), decisivas_original: g('decisivas_original', 0),
+      factor_primero: g('factor_primero', null),
+      ...Object.fromEntries(['brier_cierre','brier_base_cierre','brier_toque','brier_base_toque',
+        'habilidad_cierre','habilidad_toque','medidas_cierre','medidas_toque'].map(k => [k, r2(k, 6)])),
       habilidad: r2('habilidad', 2), habilidad_original: r2('habilidad_original', 2),
       ic_bajo: r2('ic_bajo', 1), ic_alto: r2('ic_alto', 1), independientes: g('independientes', 0),
       aciertos_seguro: r2('aciertos_seguro', 1), decisivas_seguro: g('decisivas_seguro', 0),
@@ -1071,11 +1085,13 @@
    *  perfil de volumen de las ultimas 24 velas: NaN si el perfil no se puede armar); null si hay menos de 169 velas. */
   function rasgosDireccion(velas1h) {
     const n = velas1h.length;
-    if (n < 169) return null;
+    if (n < 169 || velas1h.some((b, i) => !Array.isArray(b) || b.length < 6 || !b.slice(0, 6).every(Number.isFinite) ||
+        Math.min(...b.slice(1, 5)) <= 0 || b[5] < 0 || (i && b[0] - velas1h[i-1][0] !== HOUR_MS))) return null;
     const t = velas1h.map((b) => b[0]), h = velas1h.map((b) => b[2]), l = velas1h.map((b) => b[3]), c = velas1h.map((b) => b[4]), vol = velas1h.map((b) => b[5]);
     const lc = c.map(Math.log), i = n - 1;
     const r1 = []; for (let k = i - 167; k <= i; k++) r1.push(lc[k] - lc[k - 1]);
     const v24 = std1(r1.slice(-24)), v168 = std1(r1);
+    if (v168 <= 0) return null;
     const emas = {};
     [20, 50, 200].forEach((k) => { const a = 2 / (k + 1); let m = c[0]; for (const x of c) m = m + a * (x - m); emas[k] = m; });
     const g = [0], p = [0];
@@ -1102,14 +1118,17 @@
   function velasDireccion(h1, c5, price, nowMs) {
     const t0 = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
     if (!h1.length || h1[h1.length - 1][0] !== t0 - HOUR_MS) return null;
-    const last = h1[h1.length - 1], o = last[4], dentro = c5.filter((b) => b[0] >= t0);
+    const last = h1[h1.length - 1], o = last[4], dentro = c5.filter((b) => b[0] >= t0 && b[0] <= nowMs);
     return h1.concat([[t0, o, Math.max(o, price, ...dentro.map((b) => b[2])), Math.min(o, price, ...dentro.map((b) => b[3])), price, last[5]]]);
   }
 
   /** {H: modelo} con los H del json bien armados (rasgos que la app sabe calcular, todo finito); el resto se descarta. */
   function modeloValido(j) {
     const out = {}, fin = (a) => Array.isArray(a) && a.every((v) => typeof v === 'number' && Number.isFinite(v));
-    Object.entries((j && typeof j === 'object' && j.H) || {}).forEach(([k, m]) => {
+    if (!j || !j.H || Array.isArray(j.H)) return out;
+    Object.entries(j.H).forEach(([k, m]) => {
+      if (!['1','4'].includes(k) || !m || !fin(m.ic90) || m.ic90.length !== 2 ||
+          !(m.ic90[0] > 0 && m.ic90[0] <= m.ic90[1]) || !(m.ventaja > 0)) return;
       // los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
       if (!m || !Array.isArray(m.rasgos) || !m.rasgos.length || new Set(m.rasgos).size !== m.rasgos.length || m.rasgos.some((r) => !RASGOS_APP.includes(r))) return;
       const n = m.rasgos.length, esc = m.escala;
@@ -1147,7 +1166,9 @@
     prob.sube_casos = prob.sube;
     prob.sube = rnd(p * 100, 1); prob.baja = rnd(100 - p * 100, 1); prob.base = rnd(m.normal, 1);
     prob.fuente_sube = 'modelo'; prob.modelo_ventaja = rnd(m.ventaja, 2);
-    prob.veredicto = Math.abs(p - 0.5) < m.u10 ? 'Casi moneda' : p > 0.5 ? 'Sesgo alcista' : 'Sesgo bajista';
+    prob.sin_ventaja = prob.sin_ventaja_vivo ?? false;
+    prob.modelo_umbral = rnd(m.u10 * 100, 2);
+    prob.veredicto = prob.sin_ventaja || Math.abs(p - 0.5) < m.u10 ? 'Casi moneda' : p > 0.5 ? 'Sesgo alcista' : 'Sesgo bajista';
     return prob;
   }
 
@@ -1159,18 +1180,14 @@
     // la probabilidad de subir la da el equipo que aprende; sin historia suficiente, los casos parecidos
     const up = fit.p_sube !== null && fit.p_sube !== undefined ? fit.p_sube * 100 : f === 1 ? o.up : Apr.ajustar(o.up / 100, f) * 100;
     // contra la tasa normal moderada igual que la prediccion: si aprendio que no hay ventaja (confianza 0), es moneda
-    const edge = up - (fit.p_sube !== null && fit.p_sube !== undefined ? Apr.ajustar(b.up / 100, f) * 100 : b.up);
-    // la tasa normal que se muestra va en la misma escala que "sube" (moderada con la misma confianza); la cruda queda aparte
-    const baseAj = Apr.ajustar(b.up / 100, f) * 100;
-    // margen de error del 95%: con pocos casos, una diferencia chica contra la tasa normal es ruido
-    // (los resultados a h velas de casos vecinos se pisan: cuentan como 1 de cada h)
-    const margin = 196 * Math.sqrt(((o.up / 100) * (1 - o.up / 100)) / Math.max(1, o.n / h)) * f;
-    const L = fit.learn || {};
-    // si en su repaso honesto no le gano a la tasa base, una diferencia contra lo normal no es una ventaja: es ruido
-    let sinVentaja = L.habilidad !== undefined && L.habilidad !== null && L.habilidad <= 0;
+    const baseAj = Apr.ajustar(b.up / 100, f) * 100, edge = up - baseAj;
+    const margin = margenWilson(o.up / 100, o.n, h) * f;
+    const L = fit.learn || {}, ft = L.factor_primero ?? f;
+    let sinVentaja = !ventajaMedida(L, 'cierre', h);
+    const sinToque = !ventajaMedida(L, 'toque', h);
     const whenMs = s.bars[s.bars.length - 1][0] + (h + 1) * s.tfMs;
     const when = fmtLocal(whenMs);
-    const [tg, close0] = targets(s.bars, sample, price, h, when, f, L.distancia === undefined ? null : L.distancia, fit.p_primero === undefined ? null : fit.p_primero, F);
+    const [tg, close0] = targets(s.bars, sample, price, h, when, ft, L.distancia === undefined ? null : L.distancia, fit.p_primero === undefined ? null : fit.p_primero, F);
     // toca y primero con lo medido en vivo (track.json mide solo BTC)
     const close = close0 && s.mon === 'BTC' ? aplicarTocaVivo(tf, h, close0) : close0 ? aplicarTocaVivo(tf, h, close0, {}) : null;
     const cal = calibracion(s, fit.receta, h), k = cal.k;
@@ -1181,10 +1198,11 @@
     if (rango.min === null) { vivo.cobertura_vivo = null; vivo.cobertura_n = null; }     // sin casos no hay rango que cubrir
     // ni a la tasa normal le gano en vivo (con casos de sobra): tampoco es una ventaja
     sinVentaja = sinVentaja || sinVivo;
-    const verdict = sinVentaja || Math.abs(edge) < Math.max(3, margin) ? 'Casi moneda' : edge > 0 ? 'Sesgo alcista' : 'Sesgo bajista';
+    const verdict = !o.n || sinVentaja || (up - 50) * edge <= 0 || Math.abs(edge) < Math.max(3, margin) ? 'Casi moneda' : edge > 0 ? 'Sesgo alcista' : 'Sesgo bajista';
     return [{
       tf, horizonte: label(h * s.tfMin), velas: h, sube: rnd(up, 1), baja: rnd(100 - up, 1), base: rnd(baseAj, 1), base_cruda: rnd(b.up, 1),
       sube_crudo: rnd(o.up, 1), receta: fit.receta, factor: f,
+      sin_ventaja_toque: sinToque, factor_primero: ft, sin_ventaja_vivo: sinVivo,
       veredicto: verdict, sin_ventaja: sinVentaja, n: o.n, dias: s.days, hora: when, t_hasta: whenMs, margen: rnd(margin, 1), pocos_casos: o.n < 100,
       ...rango, ...vivo,
       rango_k: rnd(k, 2), rango_cobertura: cal.cobertura === null ? null : rnd(cal.cobertura, 1), rango_casos: cal.casos, ...(close || NO_CLOSE),
@@ -1602,7 +1620,8 @@
     signals.sort((a, b) => a[0] - b[0]);
 
     const up = main.obj_arriba, dn = main.obj_abajo, mg = main.margen_primero || 0;
-    const pu = main.sin_ventaja ? null : main.primero_arriba;     // sin ventaja medida, "que toca primero" tampoco es una prediccion
+    const sinToque = main.sin_ventaja_toque ?? main.sin_ventaja;
+    const pu = sinToque ? null : main.primero_arriba;     // sin ventaja medida, "que toca primero" tampoco es una prediccion
     // el lado lo decide "primero" SIN el ajuste en vivo (si lo hubo): lo medido cambia la confianza que se muestra, no la direccion
     const pd = main.primero_sin_vivo === null || main.primero_sin_vivo === undefined ? pu : main.primero_sin_vivo;
     const nUp = signals.filter((s) => s[1] === 'alcista').length, nDn = signals.length - nUp;
@@ -1618,7 +1637,7 @@
       // el rango real: donde termino el 80% de los casos parecidos (los niveles +/- un escalon se pasan seguido)
       const lo = main.min, hi = main.max;
       const rango = lo && hi ? `8 de cada 10 veces terminó entre ${ap(lo)} y ${ap(hi)}` : `lo más cerca está ${ap(dn)} o ${ap(up)}`;
-      const motivo = main.sin_ventaja ? ' (en su repaso no le ganó a lo normal)' : '';
+      const motivo = sinToque ? ' (sin ventaja medida para el primer toque)' : '';
       head = `Hasta las ${hh} h, sin dirección clara${motivo}: ${rango}.`;
     }
     const agree = bias === 'alcista' ? nUp : nDn;
@@ -1672,27 +1691,39 @@
    * tambien su rango del 80% (registros viejos: sin rango), para medir si el precio termina adentro.
    */
   function logAndScore(log, entries, closesByTf) {
-    const seen = new Set(log.map((r) => `${r[0]}|${r[1]}|${r[2]}`));
-    entries.forEach(([t, tf, h, p, pr, lo, hi, x]) => {
-      // con rango, tambien lo que decia del resto (para "Reproducir": precio mas probable, objetivos y sus chances).
-      // Va en un objeto al final: el puntaje no lo usa y los registros viejos (5 o 7 columnas) siguen igual
-      const conRango = !(lo === null || lo === undefined || hi === null || hi === undefined);
-      // un precio fuera de su propio rango (min -10%, max +10%) es un dato roto: no se anota (igual que precio_ok en Python)
-      if (conRango && !(lo * 0.9 <= p && p <= hi * 1.1)) { console.log(`Aviso: no anoto ${tf} +${h} (${p}): fuera de su rango ${lo}-${hi}`); return; }
-      if (!seen.has(`${t}|${tf}|${h}`)) log.push([t, tf, h, rp(p), rnd(pr, 1)].concat(conRango ? [rp(lo), rp(hi)].concat(x ? [x] : []) : []));
-    });
-    const score = new Map();      // tf|h -> [casos, aciertos, brier, con rango, adentro del rango]
+    const seen = new Set(), rows = [];
+    function registrar(r) {
+      if (!Array.isArray(r) || ![5, 7, 8].includes(r.length)) return;
+      const [t, tf, h, p, pr, lo, hi, x] = r, key = `${t}|${tf}|${h}`;
+      if (seen.has(key) || !Number.isSafeInteger(t) || t < 0 || !Number.isSafeInteger(h) || h <= 0 ||
+          !Number.isFinite(TF_MS[tf]) || !Number.isFinite(p) || p <= 0 || !Number.isFinite(pr) || pr < 0 || pr > 100) return;
+      const fila = [t, tf, h, rp(p), rnd(pr, 1)];
+      if (lo != null || hi != null) {
+        if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(0 < lo && lo <= hi && lo * .9 <= p && p <= hi * 1.1)) return;
+        fila.push(rp(lo), rp(hi));
+        if (x) fila.push(x);
+      }
+      seen.add(key);
+      rows.push(fila);
+    }
+    log.forEach(registrar);
+    entries.forEach(registrar);
+    log.length = 0;
+    for (const r of rows.slice(-20000)) log.push(r);
+    const score = new Map();      // tf|h -> [casos, aciertos, suma Brier, con rango, adentro del rango, total Brier]
     log.forEach(([t, tf, h, p, pr, lo, hi]) => {
       const future = closesByTf[tf] && closesByTf[tf].get(t + h * TF_MS[tf]);
-      if (future === undefined) return;
+      if (!Number.isFinite(future) || future <= 0) return;
       const key = `${tf}|${h}`;
-      const sc = score.get(key) || [0, 0, 0, 0, 0];
+      const sc = score.get(key) || [0, 0, 0, 0, 0, 0];
       score.set(key, sc);
       if (lo !== undefined && hi !== undefined) { sc[3] += 1; sc[4] += lo <= future && future <= hi ? 1 : 0; }
       const prob = pr / 100;
-      if (prob === 0.5) return;
       const up = future > p;
-      sc[0] += 1; sc[1] += (prob > 0.5) === up ? 1 : 0; sc[2] += (prob - (up ? 1 : 0)) ** 2;
+      sc[2] += (prob - (up ? 1 : 0)) ** 2;
+      sc[5]++;
+      if (prob === 0.5) return;
+      sc[0] += 1; sc[1] += (prob > 0.5) === up ? 1 : 0;
     });
     return score;
   }
@@ -1882,9 +1913,8 @@
     const score = logAndScore(log, entries, closesByTf);
     [...score.entries()].map(([key, v]) => { const [tf, h] = key.split('|'); return [tf, Number(h), v]; })
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]))
-      .filter(([, , [n, , , nr]]) => n || nr)     // sin casos medibles no hay nada que mostrar
-      .forEach(([tf, h, [n, hits, brier, nr, adentro]]) => rows.push({ tabla: 'acierto', tf, horizonte: label(h * (TF_MS[tf] / 60000)), pronosticos: n,
-        aciertos: n ? rnd((hits / n) * 100, 1) : null, brier: n ? rnd(brier / n, 3) : null,
+      .forEach(([tf, h, [n, hits, brier, nr, adentro, total]]) => rows.push({ tabla: 'acierto', tf, horizonte: label(h * (TF_MS[tf] / 60000)), pronosticos: n,
+        aciertos: n ? rnd((hits / n) * 100, 1) : null, brier: rnd(brier / total, 5), pronosticos_brier: total,
         // el rango del 80% es honesto si el precio termina adentro ~80% de las veces
         con_rango: nr, en_rango: nr ? rnd((adentro / nr) * 100, 1) : null }));
 
