@@ -1134,7 +1134,7 @@
    *  ta0/tb0/pa0 = los de antes del ajuste (*_sin_vivo; sin ajuste, el mismo mostrado). medir_vivo mide los *0. Igual que extra_registro */
   function extraRegistro(prob) {
     const out = { m: prob.mediana, a: prob.obj_arriba, b: prob.obj_abajo, ta: prob.toca_arriba, tb: prob.toca_abajo, pa: prob.primero_arriba };
-    if (prob.precio_modelo != null) out.pe = prob.precio_estimado ?? null;
+    if (prob.precio_modelo != null || prob.precio_estimado != null) out.pe = prob.precio_estimado ?? null;
     [['ta0', 'toca_arriba_sin_vivo', 'toca_arriba'], ['tb0', 'toca_abajo_sin_vivo', 'toca_abajo'], ['pa0', 'primero_sin_vivo', 'primero_arriba']]
       .forEach(([c, k, mostrado]) => { out[c] = prob[k] !== null && prob[k] !== undefined ? prob[k] : prob[mostrado]; });
     return out;
@@ -1247,17 +1247,21 @@
   /** {H: modelo} con los H del json bien armados (rasgos que la app sabe calcular, todo finito); el resto se descarta. */
   const periodosRobustos = [1, 2, 4, 8, 24, 72, 168];
   const rasgosRobustos = [...periodosRobustos.map(k => 'impulso_' + k), ...RASGOS_DIRECCION.slice(7), 'pos_cierre'];
-  function modeloValido(j) {
+  const rasgosActivos = [...rasgosRobustos,'balance_3','balance_12','balance_48','pos_4','pos_12'];
+  function modeloValido(j,moneda='BTC') {
     const out = {}, fin = (a) => Array.isArray(a) && a.every((v) => typeof v === 'number' && Number.isFinite(v));
-    if (!j || !j.H || Array.isArray(j.H)) return out;
+    const alt = moneda==='SOL'||moneda==='XRP';
+    if (!j || !j.H || Array.isArray(j.H) || (j.moneda ?? 'BTC')!==moneda || (!alt && moneda!=='BTC')) return out;
     Object.entries(j.H).forEach(([k, m]) => {
       if (!['1','4'].includes(k) || !m || !fin(m.ic90) || m.ic90.length !== 2 ||
           !(m.ic90[0] > 0 && m.ic90[0] <= m.ic90[1]) || !(m.ventaja > 0)) return;
       // los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
-      const robusto = m.variante === 'logistica_robusta_v1';
-      if (robusto && (k !== '1' || !Number.isFinite(m.factor_oos) || m.factor_oos <= 0 || m.factor_oos > 1 ||
-          JSON.stringify(m.rasgos) !== JSON.stringify(rasgosRobustos))) return;
-      if (!m || !Array.isArray(m.rasgos) || !m.rasgos.length || new Set(m.rasgos).size !== m.rasgos.length || m.rasgos.some((r) => !(robusto ? rasgosRobustos : RASGOS_APP).includes(r))) return;
+      if ((m.moneda ?? 'BTC')!==moneda || alt!==(m.variante==='logistica_activo_v1')) return;
+      const robusto = alt || m.variante === 'logistica_robusta_v1';
+      const esperados = alt ? rasgosActivos : rasgosRobustos;
+      if (robusto && ((!alt && k !== '1') || !Number.isFinite(m.factor_oos) || m.factor_oos <= 0 || m.factor_oos > 1 ||
+          JSON.stringify(m.rasgos) !== JSON.stringify(esperados))) return;
+      if (!m || !Array.isArray(m.rasgos) || !m.rasgos.length || new Set(m.rasgos).size !== m.rasgos.length || m.rasgos.some((r) => !(robusto ? esperados : RASGOS_APP).includes(r))) return;
       const n = m.rasgos.length, esc = m.escala;
       if (!fin(m.media) || !fin(esc) || !fin(m.coef) || m.media.length !== n || esc.length !== n || m.coef.length !== n) return;
       if (!fin([m.intercepto, m.normal, m.u10, m.ventaja]) || Math.min(...esc) <= 0 || !(m.u10 > 0 && m.u10 < 0.5) || !(m.normal > 0 && m.normal < 100)) return;
@@ -1267,15 +1271,19 @@
     return out;
   }
   let modeloVisto, modeloValidado = {};
-  function modeloActual() {
-    if (root.MODELO_DIRECCION !== modeloVisto) { modeloVisto = root.MODELO_DIRECCION; modeloValidado = modeloValido(modeloVisto); }
-    return modeloValidado;
+  function modeloActual(moneda='BTC') {
+    if (root.MODELO_DIRECCION !== modeloVisto) {
+      modeloVisto = root.MODELO_DIRECCION;
+      modeloValidado = { BTC: modeloValido(modeloVisto) };
+      for (const s of ['XRP','SOL']) modeloValidado[s] = modeloValido(modeloVisto?.activos?.[s],s);
+    }
+    return Object.hasOwn(modeloValidado,moneda) ? modeloValidado[moneda] : {};
   }
 
   /** Probabilidad de cerrar arriba a H horas segun el modelo; null si no hay modelo para ese H o algun rasgo que pide no es finito.
    *  Los rasgos se toman por nombre (los del json, en su orden). */
-  function probModelo(H, velas1h) {
-    const m = modeloActual()[H];
+  function probModelo(H, velas1h, moneda='BTC') {
+    const m = modeloActual(moneda)[H];
     const todos = m && velas1h && rasgosDireccion(velas1h);
     if (!todos) return null;
     const robusto = m.factor_oos !== undefined;
@@ -1283,7 +1291,19 @@
     if (robusto) {
       const vol = todos[RASGOS_APP.indexOf('vol_168')], b = velas1h[velas1h.length-1];
       periodosRobustos.forEach((k,i) => { x[i] = Math.tanh(todos[i] / (vol * Math.sqrt(k))); });
-      x[x.length-1] = (b[4]-b[3]) / Math.max(.001, b[2]-b[3]);
+      x[rasgosRobustos.length-1] = (b[4]-b[3]) / Math.max(.001, b[2]-b[3]);
+      if (moneda!=='BTC') {
+        for (const n of [3,12,48]) {
+          let suma=0;
+          for (let j=velas1h.length-n;j<velas1h.length;j++) suma+=Math.sign(velas1h[j][4]-velas1h[j-1][4]);
+          x[rasgosActivos.indexOf('balance_'+n)]=suma/n;
+        }
+        for (const n of [1,4,12]) {
+          const ult=velas1h.slice(-n);
+          const hi=Math.max(...ult.map(b=>b[2])), lo=Math.min(...ult.map(b=>b[3]));
+          x[rasgosActivos.indexOf(n===1?'pos_cierre':'pos_'+n)]=hi>lo?(b[4]-lo)/(hi-lo):.5;
+        }
+      }
     }
     if (!x.every(Number.isFinite)) return null;
     let z = m.intercepto;
@@ -1318,16 +1338,16 @@
     return ult[720][4]*(1+signo*muestra[Math.floor((1-.5/masa)*(muestra.length-1))]);
   }
 
-  function aplicarModelo(prob, tf, h, velas1h) {
-    const H = MODELO_PLAZO[`${tf}|${h}`], p = H === undefined ? null : probModelo(H, velas1h);
+  function aplicarModelo(prob, tf, h, velas1h, moneda='BTC') {
+    const H = MODELO_PLAZO[`${tf}|${h}`], p = H === undefined ? null : probModelo(H, velas1h, moneda);
     if (p === null) return prob;
-    const m = modeloActual()[H];
+    const m = modeloActual(moneda)[H];
     prob.sube_casos = prob.sube;
     prob.sube = rnd(p * 100, 1); prob.baja = rnd(100 - p * 100, 1); prob.base = rnd(m.normal, 1);
     prob.fuente_sube = 'modelo'; prob.modelo_ventaja = rnd(m.ventaja, 2);
     prob.sin_ventaja = prob.sin_ventaja_vivo ?? false;
     const candidato = precioModelo(velas1h[velas1h.length-1][4], prob.sube, prob.min_crudo, prob.max_crudo);
-    if (candidato !== null && prob.mediana != null) {
+    if (moneda==='BTC' && candidato !== null && prob.mediana != null) {
       prob.precio_modelo = candidato;
       actualizarTrack();
       const prueba = trackInfo[`${tf}|${h}`]?.precio_v1;
@@ -1917,7 +1937,7 @@
       full[tf] = bar ? closed.concat([bar]) : closed;
     });
     // velas de 1 h (365 dias: sobra para que la EMA 200 converja) con la vela en curso al precio actual, para el modelo de direccion
-    const v1h = (input.moneda || 'BTC') === 'BTC' && Object.keys(modeloActual()).length ? velasDireccion(candles['1h'], full['5m'], price, now) : null;
+    const v1h = Object.keys(modeloActual(input.moneda || 'BTC')).length ? velasDireccion(candles['1h'], full['5m'], price, now) : null;
     const rows = [], entries = [], byTf = {}, series = {};
 
     Object.entries(TIMEFRAMES).forEach(([tf, [days, horizons]]) => {
@@ -1963,7 +1983,7 @@
 
       horizons.forEach((h) => {
         const [prob, tg] = horizonStats(tf, series[tf], h, price, tune(tf, series[tf], h));
-        aplicarModelo(prob, tf, h, v1h);
+        aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC');
         rows.push({ tabla: 'probabilidad', ...prob });
         tg.forEach((t) => rows.push({ tabla: 'objetivo', tf, horizonte: prob.horizonte, hora: prob.hora, ...t }));
         entries.push([bars[i][0] + tfMs, tf, h, closes[i], prob.sube, prob.min_crudo, prob.max_crudo, extraRegistro(prob)]);
@@ -1991,7 +2011,7 @@
     PLAZOS.forEach(([name, tf, h]) => {
       const fit = tune(tf, series[tf], h);
       const [prob, tg] = horizonStats(tf, series[tf], h, price, fit);
-      aplicarModelo(prob, tf, h, v1h);
+      aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC');
       rows.push({ tabla: 'plazo', plazo: name, ...prob, perfil: perfilPlazo(series[tf].bars) });
       learningRows(name, tf, h, fit).forEach((r) => rows.push(r));
       tg.forEach((t) => rows.push({ tabla: 'objetivo_plazo', plazo: name, ...t }));
@@ -2129,6 +2149,21 @@
     central(rows, price, candles, now, input.moneda || 'BTC').forEach((e) => rows.push(e));
     integrarContexto(rows, now);
     rows.push(...trayectorias(rows,candles,price,now));
+    // logAndScore conserva la primera entrada y la referencia al objeto extra de cada vela.
+    const activo = input.moneda || 'BTC';
+    if (['BTC','SOL','XRP'].includes(activo)) {
+      for (const [nombre,tf,h] of PLAZOS) {
+        const extra=entries.find(e=>e[1]===tf && e[2]===h)?.[7];
+        const c=rows.find(r=>r.tabla==='central' && r.plazo===nombre);
+        const p=rows.find(r=>r.tabla==='plazo' && r.plazo===nombre);
+        if (!extra || !c || !p) continue;
+        extra.contexto={activo, origen:now, modelo:p.fuente_sube==='modelo',
+          inicial:p.veredicto_modelo, final:c.direccion_final, pausa:p.contexto_motivo,
+          regimen:c.regimen_actual, volumen:c.volumen_actual, factores:c.contexto_puntos};
+        const par=rows.find(r=>r.tabla==='trayectoria' && r.inicio===nombre);
+        if (par) extra.contexto.par={fin:par.fin, probs:par.probs, elegida:par.elegida};
+      }
+    }
     // al registro (para "Reproducir"): lo que decia del movimiento fuerte de la proxima hora. Fuerte = el rango de la
     // hora siguiente pasa el doble del normal (umbral u, en %). Mismo objeto que ya quedo en el registro: solo se completa
     { const c1 = rows.find((r) => r.tabla === 'central' && r.plazo === '1 hora'), mv = rows.find((r) => r.tabla === 'movimiento');

@@ -54,8 +54,8 @@ def calibrar(p, y, h, umbral=None):
     return salida
 
 
-def medir(v, X, nom, h, perfil=False):
-    z, rasgos = transformar(v, X, nom)
+def medir(v, X, nom, h, perfil=False, matriz=None):
+    z, rasgos = transformar(v, X, nom) if matriz is None else matriz
     base = X[:, M.columnas(nom)["perfil" if perfil else "sin_taker"]]
     c = v["c"]
     meses = M._meses(v["t"])

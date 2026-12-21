@@ -978,6 +978,7 @@ RASGOS_APP = RASGOS_DIRECCION + RASGOS_PERFIL           # los que sabe calcular 
 PERIODOS_ROBUSTOS = (1, 2, 4, 8, 24, 72, 168)
 RASGOS_ROBUSTOS = [f"impulso_{k}" for k in PERIODOS_ROBUSTOS] + RASGOS_DIRECCION[7:] + ["pos_cierre"]
 MODELO_DIRECCION = {}                                   # {H: modelo} ya validados
+MODELOS_ACTIVOS = {}
 _MODELO_LEIDO = False
 
 
@@ -1051,10 +1052,14 @@ def velas_direccion(h1, c5, price, now_ms):
     return list(h1) + [[t0, o, hi, lo, price, h1[-1][5]]]
 
 
-def prob_modelo(H, velas_1h):
+def _modelos(moneda):
+    return MODELO_DIRECCION if moneda=="BTC" else MODELOS_ACTIVOS.get(moneda,{})
+
+
+def prob_modelo(H, velas_1h, moneda="BTC"):
     """Probabilidad de que BTC cierre arriba a H horas segun el modelo; None si no hay modelo para ese H o algun rasgo que
     pide no es finito. Los rasgos se toman por nombre (los del json, en su orden)."""
-    m = MODELO_DIRECCION.get(H)
+    m = _modelos(moneda).get(H)
     x = m and velas_1h and rasgos_direccion(velas_1h)
     if not x:
         return None
@@ -1066,6 +1071,14 @@ def prob_modelo(H, velas_1h):
             por_nombre[f"impulso_{k}"] = math.tanh(por_nombre[f"ret_{k}"] / (vol * math.sqrt(k)))
         b = velas_1h[-1]
         por_nombre["pos_cierre"] = (b[4] - b[3]) / max(.001, b[2] - b[3])
+    if moneda!="BTC":
+        for n in (3,12,48):
+            ult=velas_1h[-n-1:]
+            por_nombre[f"balance_{n}"]=sum((b[4]>a[4])-(b[4]<a[4]) for a,b in zip(ult,ult[1:]))/n
+        for n in (1,4,12):
+            ult=velas_1h[-n:]
+            hi,lo=max(b[2] for b in ult),min(b[3] for b in ult)
+            por_nombre["pos_cierre" if n==1 else f"pos_{n}"]=(ult[-1][4]-lo)/(hi-lo) if hi>lo else .5
     x = [por_nombre.get(nombre) for nombre in m["rasgos"]]
     if not all(v is not None and math.isfinite(v) for v in x):
         return None
@@ -1079,20 +1092,20 @@ def prob_modelo(H, velas_1h):
     return p if factor is None else .5 + factor * (p - .5)
 
 
-def aplicar_modelo(prob, tf, h, velas_1h):
+def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC"):
     """Si hay modelo para este plazo: sube = el del modelo (el de los casos parecidos queda en sube_casos), base = su tasa
     normal y veredicto solo si |p - 0.5| >= u10. Modifica y devuelve `prob`; sin modelo no toca nada."""
     H = MODELO_PLAZO.get((tf, h))
-    p = None if H is None else prob_modelo(H, velas_1h)
+    p = None if H is None else prob_modelo(H, velas_1h, moneda)
     if p is None:
         return prob
-    m = MODELO_DIRECCION[H]
+    m = _modelos(moneda)[H]
     prob["sube_casos"] = prob["sube"]
     prob["sube"], prob["baja"], prob["base"] = round(p * 100, 1), round(100 - p * 100, 1), round(m["normal"], 1)
     prob["fuente_sube"], prob["modelo_ventaja"] = "modelo", round(m["ventaja"], 2)
     prob["sin_ventaja"] = prob.get("sin_ventaja_vivo", False)
     candidato = precio_modelo(velas_1h[-1][4], prob["sube"], prob.get("min_crudo"), prob.get("max_crudo"))
-    if candidato is not None and prob.get("mediana") is not None:
+    if moneda=="BTC" and candidato is not None and prob.get("mediana") is not None:
         prob["precio_modelo"] = candidato
         prueba = INFO_VIVO.get((tf, h), {}).get("precio_v1", {})
         hasta = _fin(prueba.get("hasta"))
@@ -1110,10 +1123,16 @@ def aplicar_modelo(prob, tf, h, velas_1h):
     return prob
 
 
-def modelo_valido(j):
+RASGOS_ACTIVOS = RASGOS_ROBUSTOS + ["balance_3","balance_12","balance_48","pos_4","pos_12"]
+
+
+def modelo_valido(j,moneda="BTC"):
     """{H: modelo} con los H del json que estan bien armados (rasgos que la app sabe calcular, todo finito); el resto se descarta."""
     out = {}
     if not isinstance(j, dict) or not isinstance(j.get("H"), dict):
+        return out
+    alt = moneda in ("SOL","XRP")
+    if j.get("moneda","BTC")!=moneda or (not alt and moneda!="BTC"):
         return out
     for k, m in j["H"].items():
         try:
@@ -1122,15 +1141,18 @@ def modelo_valido(j):
             ic = m.get("ic90")
             if not isinstance(ic, list) or len(ic) != 2 or not 0 < ic[0] <= ic[1] or m["ventaja"] <= 0:
                 continue
-            robusto = m.get("variante") == "logistica_robusta_v1"
+            if m.get("moneda","BTC")!=moneda or alt!=(m.get("variante")=="logistica_activo_v1"):
+                continue
+            robusto = alt or m.get("variante") == "logistica_robusta_v1"
+            esperados = RASGOS_ACTIVOS if alt else RASGOS_ROBUSTOS
             if robusto:
                 f = m.get("factor_oos")
-                if str(k) != "1" or type(f) not in (float, int) or not 0 < f <= 1 or m["rasgos"] != RASGOS_ROBUSTOS:
+                if (not alt and str(k) != "1") or type(f) not in (float, int) or not 0 < f <= 1 or m["rasgos"] != esperados:
                     continue
             n = len(m["rasgos"])
             nums = [*ic, *m["media"], *m["escala"], *m["coef"], m["intercepto"], m["normal"], m["u10"], m["ventaja"]]
             # los rasgos se piden por nombre: si alguno no se sabe calcular (o se repite), ese H queda sin modelo
-            if not isinstance(m["rasgos"], list) or n == 0 or len(set(m["rasgos"])) != n or not set(m["rasgos"]) <= set(RASGOS_ROBUSTOS if robusto else RASGOS_APP) \
+            if not isinstance(m["rasgos"], list) or n == 0 or len(set(m["rasgos"])) != n or not set(m["rasgos"]) <= set(esperados if robusto else RASGOS_APP) \
                     or not (len(m["media"]) == len(m["escala"]) == len(m["coef"]) == n) \
                     or not all(type(v) in (int, float) and math.isfinite(v) for v in nums) \
                     or min(m["escala"]) <= 0 or not 0 < m["u10"] < 0.5 or not 0 < m["normal"] < 100:
@@ -1144,8 +1166,10 @@ def modelo_valido(j):
 
 
 def usar_modelo(j):
-    global MODELO_DIRECCION
+    global MODELO_DIRECCION, MODELOS_ACTIVOS
     MODELO_DIRECCION = modelo_valido(j)
+    activos=j.get("activos") if isinstance(j,dict) else None
+    MODELOS_ACTIVOS={s:modelo_valido(activos.get(s),s) for s in ("SOL","XRP")} if isinstance(activos,dict) else {}
 
 
 def leer_modelo_local():

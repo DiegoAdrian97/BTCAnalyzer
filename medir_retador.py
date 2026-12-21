@@ -527,6 +527,8 @@ def main():
     res = _limpio(correr(filas))
     mod = _limpio(modelo_direccion(filas, res))
     res["comparacion_robusta"] = direccion_robusta.actualizar(filas, mod)
+    import direccion_activos
+    res["direccion_activos"] = direccion_activos.actualizar(mod)
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultados")
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "retador.json"), "w", encoding="utf-8") as f:

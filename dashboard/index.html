@@ -4662,7 +4662,7 @@
     const p = periods.find(x => x.plazo === active);
     pulseEl('band').textContent = okv(c.rango_min) && okv(c.rango_max)
       ? fp(num(c.rango_min)) + ' – ' + fp(num(c.rango_max)) + ' · ' + rangoLeyenda(p,c) : '';
-    const source = p?.fuente_sube === 'modelo' ? 'Modelo de dirección' : 'Casos históricos';
+    const source = p?.fuente_sube === 'modelo' ? 'Modelo de dirección de ' + MON() : 'Casos históricos de ' + MON();
     const reason = p?.contexto_motivo ? 'Señal en pausa · ' + p.contexto_motivo : p?.sin_ventaja_vivo ? 'Sin ventaja en vivo' : p?.sin_ventaja ? 'Sin ventaja comprobada'
       : p?.veredicto === 'Casi moneda' ? 'Señal débil' : 'Sesgo de cierre';
     const mercado = [c.regimen_actual, okv(c.volumen_actual) ? 'Volumen ×' + num(c.volumen_actual).toFixed(1).replace('.', ',') : ''];
