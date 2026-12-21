@@ -884,6 +884,7 @@
       if (src) { info.factor = fin(src.factor_80); info.cob_factor = fin(src.cobertura_factor); info.n_factor = fin(src.n_ef); }
       for (const c of [r, g]) if (c && typeof c === 'object' && fin(c.cobertura) !== null) { info.cob_cruda = fin(c.cobertura); info.n_cruda = fin(c.n_ef); break; }
       const pr = probs[key], cand = [pr, g];
+      if (pr?.precio_v1 && typeof pr.precio_v1 === "object" && !Array.isArray(pr.precio_v1)) info.precio_v1 = pr.precio_v1;
       const v = cand.find((c) => conVentaja(c, VIVO_N_VENTAJA)) || cand.find((c) => conVentaja(c, 0)) || null;
       if (v) { info.ventaja = fin(v.ventaja_normal); info.ventaja_n = fin(v.n_ef_normal); info.sin_ventaja = info.ventaja <= 0 && info.ventaja_n >= VIVO_N_VENTAJA; }
       out[key] = info;
@@ -1013,6 +1014,7 @@
    *  ta0/tb0/pa0 = los de antes del ajuste (*_sin_vivo; sin ajuste, el mismo mostrado). medir_vivo mide los *0. Igual que extra_registro */
   function extraRegistro(prob) {
     const out = { m: prob.mediana, a: prob.obj_arriba, b: prob.obj_abajo, ta: prob.toca_arriba, tb: prob.toca_abajo, pa: prob.primero_arriba };
+    if (prob.precio_modelo != null) out.pe = prob.precio_estimado ?? null;
     [['ta0', 'toca_arriba_sin_vivo', 'toca_arriba'], ['tb0', 'toca_abajo_sin_vivo', 'toca_abajo'], ['pa0', 'primero_sin_vivo', 'primero_arriba']]
       .forEach(([c, k, mostrado]) => { out[c] = prob[k] !== null && prob[k] !== undefined ? prob[k] : prob[mostrado]; });
     return out;
@@ -1157,6 +1159,11 @@
     return z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z));
   }
 
+  function precioModelo(precio, sube, lo, hi) {
+    if (![precio, sube, lo, hi].every(Number.isFinite) || !(0 < lo && lo < precio && precio < hi && sube >= 0 && sube <= 100)) return null;
+    return rnd(Math.min(hi, Math.max(lo, precio + .65 * (sube / 100 - .5) * (hi - lo))), 1);
+  }
+
   /** Con modelo para este plazo: sube = el del modelo (el de los casos parecidos queda en sube_casos), base = su tasa normal
    *  y veredicto solo si |p - 0.5| >= u10. Modifica y devuelve prob; sin modelo no toca nada. */
   function aplicarModelo(prob, tf, h, velas1h) {
@@ -1167,6 +1174,14 @@
     prob.sube = rnd(p * 100, 1); prob.baja = rnd(100 - p * 100, 1); prob.base = rnd(m.normal, 1);
     prob.fuente_sube = 'modelo'; prob.modelo_ventaja = rnd(m.ventaja, 2);
     prob.sin_ventaja = prob.sin_ventaja_vivo ?? false;
+    const candidato = precioModelo(velas1h[velas1h.length-1][4], prob.sube, prob.min_crudo, prob.max_crudo);
+    if (candidato !== null && prob.mediana != null) {
+      prob.precio_modelo = candidato;
+      actualizarTrack();
+      const prueba = trackInfo[`${tf}|${h}`]?.precio_v1;
+      const edad = prob.t_hasta - H * HOUR_MS - prueba?.hasta;
+      if (!prob.sin_ventaja && prueba?.usar === true && prueba.n >= 100 && edad >= 0 && edad <= 86400000) prob.precio_estimado = candidato;
+    }
     prob.modelo_umbral = rnd(m.u10 * 100, 2);
     prob.veredicto = prob.sin_ventaja || Math.abs(p - 0.5) < m.u10 ? 'Casi moneda' : p > 0.5 ? 'Sesgo alcista' : 'Sesgo bajista';
     return prob;
@@ -1742,7 +1757,7 @@
       full[tf] = bar ? closed.concat([bar]) : closed;
     });
     // velas de 1 h (365 dias: sobra para que la EMA 200 converja) con la vela en curso al precio actual, para el modelo de direccion
-    const v1h = Object.keys(modeloActual()).length ? velasDireccion(candles['1h'], full['5m'], price, now) : null;
+    const v1h = (input.moneda || 'BTC') === 'BTC' && Object.keys(modeloActual()).length ? velasDireccion(candles['1h'], full['5m'], price, now) : null;
     const rows = [], entries = [], byTf = {}, series = {};
 
     Object.entries(TIMEFRAMES).forEach(([tf, [days, horizons]]) => {
@@ -1965,7 +1980,7 @@
     return { rows, log };
   }
 
-  const Analisis = { ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);

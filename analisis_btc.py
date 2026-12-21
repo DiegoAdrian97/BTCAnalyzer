@@ -42,6 +42,7 @@ import aprendizaje as apr
 import avisos
 import historial
 import util as bg   # HOUR_MS, DATA_DIR y reintentar (antes de backtest_grid.py)
+from medir_vivo import precio_modelo
 import indicadores as ind
 import fuerte
 import termometro
@@ -758,6 +759,8 @@ def info_vivo(track):
                 info["cob_cruda"], info["n_cruda"] = _fin(c.get("cobertura")), _fin(c.get("n_ef"))
                 break
         pr = probs.get((tf, h))
+        if pr and isinstance(pr.get("precio_v1"), dict):
+            info["precio_v1"] = pr["precio_v1"]
         v = next((c for c in (pr, g) if con_ventaja(c, VIVO_N_VENTAJA)), None) or next((c for c in (pr, g) if con_ventaja(c, 0)), None)
         if v is not None:
             info["ventaja"], info["ventaja_n"] = _fin(v["ventaja_normal"]), _fin(v["n_ef_normal"])
@@ -1073,6 +1076,15 @@ def aplicar_modelo(prob, tf, h, velas_1h):
     prob["sube"], prob["baja"], prob["base"] = round(p * 100, 1), round(100 - p * 100, 1), round(m["normal"], 1)
     prob["fuente_sube"], prob["modelo_ventaja"] = "modelo", round(m["ventaja"], 2)
     prob["sin_ventaja"] = prob.get("sin_ventaja_vivo", False)
+    candidato = precio_modelo(velas_1h[-1][4], prob["sube"], prob.get("min_crudo"), prob.get("max_crudo"))
+    if candidato is not None and prob.get("mediana") is not None:
+        prob["precio_modelo"] = candidato
+        prueba = INFO_VIVO.get((tf, h), {}).get("precio_v1", {})
+        hasta = _fin(prueba.get("hasta"))
+        origen = prob.get("t_hasta", 0) - H * bg.HOUR_MS
+        if (not prob["sin_ventaja"] and prueba.get("usar") is True and (_fin(prueba.get("n")) or 0) >= 100
+                and hasta is not None and 0 <= origen - hasta <= 86400000):
+            prob["precio_estimado"] = candidato
     prob["modelo_umbral"] = round(m["u10"] * 100, 2)
     prob["veredicto"] = ("Casi moneda" if prob["sin_ventaja"] or abs(p - 0.5) < m["u10"] else "Sesgo alcista" if p > 0.5 else "Sesgo bajista")
     return prob

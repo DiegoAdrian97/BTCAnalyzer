@@ -74,3 +74,24 @@ sc, dist = json.loads(subprocess.check_output(["node", "-e", js], input=json.dum
                                               cwd=Path(__file__).resolve().parents[1]))
 assert sc == score and dist == apr.distancias_causales(prices, h, 200)
 print("OK · causalidad, Brier por objetivo, modelo, señales y registro")
+
+# Evaluación paralela del precio. No habilitar por una sola racha ni por registros repetidos.
+from medir_vivo import evaluar_precio, DIA, V
+
+plazo = 4 * 3600000
+fin = 1800000000000
+filas = [dict(t=fin-i*plazo, precio=100, mediana=102, precio_modelo=101) for i in range(1, 121)]
+cierres = {r["t"] + plazo - V: 101 for r in filas}
+res = evaluar_precio(filas * 2, cierres, fin, plazo)
+assert res["usar"] and res["n"] == 120 and res["modelo_pb"] == 0
+assert not evaluar_precio(filas[:99], cierres, fin, plazo)["usar"]
+assert not evaluar_precio(filas, cierres, fin + 2 * DIA, plazo)["usar"]
+for r in filas[:60]:
+    cierres[r["t"] + plazo - V] = 100
+assert not evaluar_precio(filas, cierres, fin, plazo)["usar"]
+casos = [[100, 55, 90, 110], [100, 0, 99, 110], [100, 75, None, None], [100, 60, 110, 120]]
+js = """const A=require('./JavascriptVersion/analisis.js');
+console.log(JSON.stringify(JSON.parse(process.argv[1]).map(x=>A.precioModelo(...x))))"""
+assert json.loads(subprocess.check_output(["node", "-e", js, json.dumps(casos)],
+    cwd=Path(__file__).resolve().parents[1])) == [A.precio_modelo(*x) for x in casos]
+print("OK · precio alternativo, control por tramos y paridad")
