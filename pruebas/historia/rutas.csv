@@ -1,0 +1,13 @@
+activo,motor,periodo,n,top1,top3,brier
+BTC,casos,desarrollo,364,38.736,83.791,0.709587
+BTC,casos,prueba,142,37.324,86.62,0.692911
+BTC,reversion,desarrollo,364,37.912,84.615,0.709033
+BTC,reversion,prueba,142,33.099,88.732,0.693855
+XRP,casos,desarrollo,332,37.651,86.446,0.69555
+XRP,casos,prueba,142,40.845,86.62,0.698013
+XRP,reversion,desarrollo,332,39.157,89.458,0.693847
+XRP,reversion,prueba,142,38.028,80.986,0.700222
+SOL,casos,desarrollo,308,37.013,82.143,0.70424
+SOL,casos,prueba,137,40.146,81.022,0.71211
+SOL,reversion,desarrollo,308,35.714,85.714,0.706112
+SOL,reversion,prueba,137,33.577,86.131,0.71563
