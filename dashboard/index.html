@@ -3399,7 +3399,7 @@
         <div class="ab-tug" id="first-split"></div>
       </div>
       <div class="ab-likely">
-        <div class="ab-likely-top"><span>Precio más probable a esa hora</span><b id="likely">—</b></div>
+        <div class="ab-likely-top"><span>Estimación de cierre</span><b id="likely">—</b></div>
         <div class="ab-range"><div class="ab-range-iqr" id="iqr"></div><div class="ab-range-now" id="rnow"></div><div class="ab-range-mark" id="rmed"></div></div>
         <div class="ab-range-ends"><span id="r-lo">—</span><span>franja oscura: la mitad de los casos · ▼ precio actual</span><span id="r-hi">—</span></div>
         <p class="ab-note ab-rango-cal" id="r-cal" hidden></p>
@@ -7168,7 +7168,10 @@
     }
     const lo = num(p.min), hi = num(p.max), span = hi - lo || 1;
     const at = (v) => Math.max(0, Math.min(100, (v - lo) / span * 100));
-    document.getElementById('likely').textContent = p.mediana === null ? '—' : fp(num(p.mediana));
+    const centroPrecio = num(p.precio_estimado ?? p.mediana);
+    const likely = document.getElementById('likely');
+    likely.textContent = centroPrecio === null ? '—' : fp(centroPrecio);
+    likely.previousElementSibling.textContent = okv(p.precio_estimado) ? 'Cierre estimado · modelo' : 'Cierre estimado · mediana';
     document.getElementById('r-lo').textContent = fp(lo); document.getElementById('r-hi').textContent = fp(hi);
     // el rango del 80% ajustado con su propio pasado (calibracion): cuanto acertaba sin ajustar y cuanto se movio
     const rc = document.getElementById('r-cal'), rk = num(p.rango_k), rcob = num(p.rango_cobertura), rn = num(p.rango_casos) || 0;
@@ -7184,7 +7187,7 @@
     iqr.style.left = '50%'; iqr.style.width = '0'; med.style.left = '50%'; now.style.left = '50%';
     later(() => {
       if (p.p25 !== null) { iqr.style.left = at(num(p.p25)) + '%'; iqr.style.width = (at(num(p.p75)) - at(num(p.p25))) + '%'; }
-      if (p.mediana !== null) med.style.left = `calc(${at(num(p.mediana))}% - 1.5px)`;
+      if (centroPrecio !== null) med.style.left = `calc(${at(centroPrecio)}% - 1.5px)`;
       now.style.left = at(price) + '%';
     });
   }
@@ -7633,7 +7636,7 @@
     ctx.save(); ctx.globalAlpha = dimA('pron');
     // rotulo en una pastilla con fondo (el perfil de volumen puede quedar atras): a la derecha de la franja; si no entra, adentro
     ctx.font = `600 10px ${P.font}`;
-    const l1 = pr.txt, l2 = ym !== null ? `más probable ${fp(pr.med)}` : '';
+    const l1 = pr.txt, l2 = ym !== null ? `estimación ${fp(pr.med)}` : '';
     const w1 = ctx.measureText(l1).width; ctx.font = `500 10px ${P.font}`;
     const tw = Math.max(w1, l2 ? ctx.measureText(l2).width : 0), bw = tw + 12, bh = l2 ? 30 : 18;
     const fuera = x1 + 4 + bw < w - 2, bx = fuera ? x1 + 4 : Math.max(2, Math.min(xs, w - bw - 2));
@@ -9366,7 +9369,7 @@
       fila('Dirección', [B_(`${ar.format('.0f')(lado === 'baje' ? 100 - q.pr : q.pr)}%`), lado ? ` de que ${lado}` : ' (pareja)'],
         f.acerto === null ? [f.listo ? 'Sin dirección que juzgar' : 'Se sabe al final del plazo'] : [f.acerto ? '✓ Acertó: terminó ' : '✗ Terminó ', f.cierre > q.p ? 'arriba' : 'abajo'],
         f.acerto === null ? 'va' : f.acerto ? 'si' : 'no');
-      if (q.m) fila('Precio más probable', [B_(fp(q.m))], f.listo ? ['Cerró a ', B_(pct(f.cierre, q.m).replace(/^[+−]/, '')), ' de ese precio'] : ['—'], 'va');
+      if (q.pe ?? q.m) fila(q.pe ? 'Cierre estimado' : 'Mediana histórica', [B_(fp(q.pe ?? q.m))], f.listo ? ['Cerró a ', B_(pct(f.cierre, q.pe ?? q.m).replace(/^[+−]/, '')), ' de ese precio'] : ['—'], 'va');
       if (q.lo) {
         const adentro = f.listo ? f.cierre >= q.lo && f.cierre <= q.hi : null;
         fila('Rango del 80%', [B_(`${fp(q.lo)}–${fp(q.hi)}`)], adentro === null ? ['Se sabe al final del plazo'] : [adentro ? '✓ Cerró adentro' : '✗ Cerró afuera'], adentro === null ? 'va' : adentro ? 'si' : 'no');
@@ -10073,7 +10076,7 @@
       bb: all.filter((b) => b.bu !== null).map((b) => ({ t: b.t, u: b.bu, l: b.bl })),
       pz: pzr ? { t: num(pzr.t_hasta), txt: `${S.plazo} · ${pzr.hora.slice(-5)}` } : null,
       // pronostico del plazo elegido: la franja entre A y B (el mismo rango de la tarjeta) hasta la hora del plazo, y la mediana si esta
-      pron: pzr && okv(pzr.min) && okv(pzr.max) && okv(pzr.t_hasta) && num(pzr.t_hasta) > lastA.t ? { t: num(pzr.t_hasta), lo: num(pzr.min), hi: num(pzr.max), med: okv(pzr.mediana) ? num(pzr.mediana) : null,
+      pron: pzr && okv(pzr.min) && okv(pzr.max) && okv(pzr.t_hasta) && num(pzr.t_hasta) > lastA.t ? { t: num(pzr.t_hasta), lo: num(pzr.min), hi: num(pzr.max), med: num(pzr.precio_estimado ?? pzr.mediana),
         txt: hastaTxt({ hasta: pzr.hora, plazo: S.plazo }).replace(/^ · /, '') } : null,
       ondaCur: mk ? mk.elliott_curso : null, ondaObj: mk ? num(mk.elliott_objetivo) : null, lastOsc, narrow,
       cruce: mk && mk.macd_cruce ? `cruzó ${mk.macd_cruce === 'alcista' ? 'al alza' : 'a la baja'}` : '' };
@@ -10250,7 +10253,7 @@
       'el "dolor máximo" de las opciones del viernes: el precio donde más opciones vencen sin valor. Cerca del vencimiento a veces atrae al precio.');
     if (d.plan) item('plan', DD(P.fg), 'Tu plan (líneas grises con nombre):',
       'compras que faltan (rayada: orden puesta; punteada: falta cargarla), tu precio promedio, la próxima toma de ganancias y la liquidación aproximada.');
-    if (d.pron) item('pron', CC(alpha(P.fg, 0.1)), 'Franja a la derecha del gráfico:', `donde terminó el precio el 80% de las veces en casos parecidos, desde ahora ${d.pron.txt}${d.pron.med !== null ? '; la línea punteada es el precio más probable' : ''}.`);
+    if (d.pron) item('pron', CC(alpha(P.fg, 0.1)), 'Franja a la derecha del gráfico:', `donde terminó el precio el 80% de las veces en casos parecidos, desde ahora ${d.pron.txt}${d.pron.med !== null ? '; la línea punteada es la estimación de cierre' : ''}.`);
     if (ghosts.length) item('futuro', DD(P.mute), 'Velas transparentes a la derecha:',
       `un camino real del ${ghosts[0].desde.split('-').reverse().join('/')}, cuando ${MON()} estaba en una situación parecida, llevado al precio de hoy. La zona gris es donde terminó el 80% de esos casos y la línea vertical, la hora del plazo elegido.`);
     if (L.ondas && giros.some((g) => g.w)) item('ondas', { background: 'transparent', border: `1.5px solid ${P.fg}`, borderRadius: '50%', width: '10px', height: '10px' },

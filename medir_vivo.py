@@ -38,6 +38,15 @@ def _num(x):
         return None
 
 
+def precio_modelo(precio, sube, lo, hi):
+    """Estimador alternativo del cierre. Conserva la mediana para calibrar el rango."""
+    if not all(type(x) in (float, int) and math.isfinite(x) for x in (precio, sube, lo, hi)):
+        return None
+    if not (0 < lo < precio < hi and 0 <= sube <= 100):
+        return None
+    return round(min(hi, max(lo, precio + .65 * (sube / 100 - .5) * (hi - lo))), 1)
+
+
 def leer(texto, tf):
     """CSV de historial/BTC/<tf>/<dia>.csv -> filas {tf, t, h, precio, sube, min, max, mediana} (las columnas se buscan por nombre)."""
     lineas = texto.splitlines()
@@ -55,7 +64,7 @@ def leer(texto, tf):
         if None in (t, h, precio, sube) or h < 1 or precio <= 0:
             continue
         out.append({"tf": tf, "t": int(t), "h": int(h), "precio": precio, "sube": sube, "min": g("min"), "max": g("max"),
-                    "mediana": g("mediana"),
+                    "mediana": g("mediana"), "precio_modelo": precio_modelo(precio, sube, g("min"), g("max")),
                     "obj_a": g("obj_arriba"), "obj_b": g("obj_abajo"), "ta": g("toca_arriba"), "tb": g("toca_abajo"),
                     "pa": g("primero_arriba"),
                     # lo de antes del ajuste en vivo (columnas nuevas): es lo que se mide; las filas viejas no tenian ajuste (= lo mostrado)
@@ -104,6 +113,39 @@ def factor_80(ds):
     xs = sorted(ds)
     f = round(xs[min(int(0.8 * len(xs)), len(xs) - 1)], 3)
     return f, round(100 * sum(d <= f for d in xs) / len(xs), 1)
+
+
+def evaluar_precio(filas, P, ahora, plazo):
+    """MAE en puntos básicos, mismos cierres para modelo, mediana y precio inicial."""
+    muestra = []
+    siguiente = 0
+    for r in sorted(filas, key=lambda f: f["t"]):
+        t = r["t"]
+        fin = t + plazo
+        if t < siguiente or fin > ahora or fin < ahora - 30 * DIA:
+            continue
+        real = P.get(fin - V)
+        valores = (r.get("precio_modelo"), r.get("mediana"), r["precio"])
+        if not all(x is not None and math.isfinite(x) and x > 0 for x in (*valores, real)):
+            continue
+        muestra.append((fin, *(10000 * abs(x - real) / r["precio"] for x in valores)))
+        siguiente = fin  # vencimientos sin solapamiento
+    if not muestra:
+        return None
+
+    def errores(xs):
+        return [sum(x[i] for x in xs) / len(xs) for i in (1, 2, 3)]
+
+    def gana(xs):
+        a, b, c = errores(xs)
+        return a < .99 * min(b, c)
+
+    n = len(muestra)
+    a, b, c = errores(muestra)
+    usar = (n >= 100 and muestra[-1][0] - muestra[0][0] >= 14 * DIA
+            and gana(muestra[:n//2]) and gana(muestra[n//2:]) and muestra[-1][0] >= ahora - DIA)
+    return {"n": n, "hasta": muestra[-1][0], "modelo_pb": round(a, 4),
+            "mediana_pb": round(b, 4), "inicio_pb": round(c, 4), "usar": usar}
 
 
 def evaluar_vivo(F, P, ahora):
@@ -168,6 +210,10 @@ def evaluar_vivo(F, P, ahora):
                       "calibracion": [{"desde": 20 * i, "hasta": 20 * (i + 1), "n": x[0], "prob": round(100 * x[1] / x[0], 1),
                                        "real": round(100 * x[2] / x[0], 1)} for i, x in enumerate(bins) if x[0]],
                       **({"pocos": True} if vn is None or ne_n < POCOS else {})})
+        if (tf, h) in (("5m", 12), ("30m", 8)):
+            prueba = evaluar_precio(filas, P, ahora, h * tm)
+            if prueba:
+                probs[-1]["precio_v1"] = prueba
         if nr:
             f80, cob80 = factor_80(ds)
             rangos.append({"tf": tf, "h": h, "horizonte": hz, "n": nr, "n_ef": round(nr / h, 1), "cobertura": round(100 * adentro / nr, 1),
