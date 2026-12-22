@@ -1041,6 +1041,11 @@
         if (nombres.length) mercado.push((signo > 0 ? 'A favor: ' : 'En contra: ') + nombres.join(', '));
       }
     }
+    const control = p?.control_hora;
+    if (control) {
+      mercado.push((control.activo ? 'Ajuste adaptativo' : 'Control horario') + ' · 24 h ' + control.regimen);
+      if (control.n >= 30) mercado.push(control.aciertos + '/' + control.n + ' señales acertadas en este régimen (simulación de 13 semanas)');
+    }
     pulseEl('evidence').textContent = p && okv(p.sube) ? [source,reason,...mercado].filter(Boolean).join(' · ') : '';
     pulseEl('risk').textContent = ['rs-aviso','rs-riesgo','rs-ciclo'].map(id => document.getElementById(id)).filter(n => !n.hidden).map(n => n.textContent).join(' · ');
   }

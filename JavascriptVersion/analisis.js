@@ -408,7 +408,9 @@
       const corto = ['5m','15m','1h','4h'].includes(c.tf);
       const limite = Math.min(p.t_hasta || now, now + 3600000);
       let pausa = '';
-      if (lado && corto && eventos.some(e => e.t <= limite)) pausa = 'Dato macro de alto impacto antes del cierre';
+      if (lado && p.t_hasta && p.t_hasta <= now) pausa = 'Pronóstico vencido';
+      else if (lado && p.control_hora?.alerta) pausa = 'El modelo perdió precisión en este régimen';
+      else if (lado && corto && eventos.some(e => e.t <= limite)) pausa = 'Dato macro de alto impacto antes del cierre';
       else if (lado && corto && reg === 'pánico' && volumen) pausa = 'Pánico con volumen al menos doble';
       else if (lado && saldo <= -1 && (oposicion.length >= 2 || (contra && volumen))) {
         pausa = 'En contra: ' + oposicion.join(', ');
@@ -1267,6 +1269,7 @@
       if (!fin([m.intercepto, m.normal, m.u10, m.ventaja]) || Math.min(...esc) <= 0 || !(m.u10 > 0 && m.u10 < 0.5) || !(m.normal > 0 && m.normal < 100)) return;
       out[Number(k)] = { rasgos: m.rasgos, media: m.media, escala: esc, coef: m.coef, intercepto: m.intercepto, normal: m.normal, u10: m.u10, ventaja: m.ventaja };
       if (robusto) out[Number(k)].factor_oos = m.factor_oos;
+      if (robusto && k === '1' && m.adaptativo) out[1].adaptativo = m.adaptativo;
     });
     return out;
   }
@@ -1338,10 +1341,44 @@
     return ult[720][4]*(1+signo*muestra[Math.floor((1-.5/masa)*(muestra.length-1))]);
   }
 
+  function adaptarHora(p, velas, a, prob) {
+    if (!a || velas.length < 169 || !Number.isFinite(a.hasta)) return p;
+    const b = velas.slice(-169), fin = b[168], edad = fin[0]-a.hasta;
+    if (edad < 0 || edad > 10*86400000 || b.some((v,i) => i && v[0]-b[i-1][0] !== HOUR_MS)) return p;
+    const suma = xs => xs.reduce((acc,x) => acc+x,0);
+    const r = b.slice(1).map((v,i) => Math.log(v[4])-Math.log(b[i][4]));
+    const cambio = suma(r.slice(-24)), banda = Math.sqrt(suma(r.slice(-24).map(x => x*x)));
+    const k = cambio > banda ? 2 : cambio < -banda ? 0 : 1;
+    const info = a.especialistas?.[k], activo = a.activo === true;
+    if (!info) return p;
+    let nuevo = p;
+    if (activo) {
+      const w = a.pesos?.[k];
+      if (!(a.ic90?.[0] > 0 && a.ic90[0] <= a.ic90[1]) || !Array.isArray(w) ||
+          w.length !== 9 || !w.every(Number.isFinite)) return p;
+      const vol = Math.sqrt(suma(r.map(x => x*x))/168+1e-14);
+      const x = [1,3,12,48].map(n => {
+        const ult = b.slice(-n), hi = Math.max(...ult.map(j=>j[2])), lo = Math.min(...ult.map(j=>j[3]));
+        return hi > lo ? (2*fin[4]-hi-lo)/(hi-lo) : 0;
+      });
+      for (const n of [1,6,24]) x.push(Math.tanh(suma(r.slice(-n))/(Math.sqrt(n)*vol)));
+      x.push(suma(r.slice(-12).map(Math.sign))/12,
+        x[0]*Math.tanh(fin[5]/(suma(b.slice(-48).map(j=>j[5]))/48+1e-9)-1));
+      const z = suma(x.map((v,i) => v*w[i]));
+      if (!Number.isFinite(z)) return p;
+      nuevo = (p+.5+Math.min(.12, Math.max(-.12,z)))/2;
+    }
+    prob.control_hora = {regimen:['bajista','lateral','alcista'][k], activo,
+      alerta: info.alerta === true, n:info.n, aciertos:info.aciertos};
+    return nuevo;
+  }
+
   function aplicarModelo(prob, tf, h, velas1h, moneda='BTC') {
-    const H = MODELO_PLAZO[`${tf}|${h}`], p = H === undefined ? null : probModelo(H, velas1h, moneda);
+    const H = MODELO_PLAZO[`${tf}|${h}`];
+    let p = H === undefined ? null : probModelo(H, velas1h, moneda);
     if (p === null) return prob;
     const m = modeloActual(moneda)[H];
+    if (H === 1) p = adaptarHora(p, velas1h, m.adaptativo, prob);
     prob.sube_casos = prob.sube;
     prob.sube = rnd(p * 100, 1); prob.baja = rnd(100 - p * 100, 1); prob.base = rnd(m.normal, 1);
     prob.fuente_sube = 'modelo'; prob.modelo_ventaja = rnd(m.ventaja, 2);
@@ -2177,7 +2214,7 @@
     return { rows, log };
   }
 
-  const Analisis = { cierreCuantil, trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { adaptarHora, cierreCuantil, trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);

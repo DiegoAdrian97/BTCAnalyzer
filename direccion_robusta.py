@@ -125,4 +125,7 @@ def actualizar(filas, modelo):
             escala=sc.scale_.tolist(), coef=lr.coef_[0].tolist(), intercepto=float(lr.intercept_[0]),
             normal=ref["normal"], u10=float(max(.03, u*f)), factor_oos=f,
             ventaja=s["normal"]["ventaja"]*100, ic90=[x*100 for x in s["normal"]["ic90"]], n_ef=s["n"])
+        import adaptativo
+        s["adaptativo"] = adaptativo.evaluar(r, v)
+        modelo["H"]["1"]["adaptativo"] = s["adaptativo"]
     return s

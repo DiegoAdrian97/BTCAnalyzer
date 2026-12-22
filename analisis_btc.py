@@ -1092,6 +1092,47 @@ def prob_modelo(H, velas_1h, moneda="BTC"):
     return p if factor is None else .5 + factor * (p - .5)
 
 
+def adaptar_hora(p, velas, a, prob):
+    """La versión previa sigue disponible si falta historia, hay huecos o caducó el ajuste."""
+    if not isinstance(a, dict) or len(velas) < 169:
+        return p
+    b = velas[-169:]
+    try:
+        if not 0 <= b[-1][0]-a['hasta'] <= 10*86400000 or any(
+                y[0]-x[0] != 3600000 for x, y in zip(b, b[1:])):
+            return p
+        r = [math.log(y[4])-math.log(x[4]) for x, y in zip(b, b[1:])]
+        cambio = sum(r[-24:])
+        banda = math.sqrt(sum(x*x for x in r[-24:]))
+        k = 1+int(cambio > banda)-int(cambio < -banda)
+        info = a['especialistas'][k]
+        activo = a['activo'] is True
+        if activo:
+            w = a['pesos'][k]
+            if not 0 < a['ic90'][0] <= a['ic90'][1] or len(w) != 9 or not all(
+                    type(z) in (float, int) and math.isfinite(z) for z in w):
+                return p
+            vol = math.sqrt(sum(x*x for x in r)/168+1e-14)
+            x = []
+            for n in (1, 3, 12, 48):
+                hi = max(j[2] for j in b[-n:])
+                lo = min(j[3] for j in b[-n:])
+                x.append((2*b[-1][4]-hi-lo)/(hi-lo) if hi > lo else 0.)
+            x += [math.tanh(sum(r[-n:])/(math.sqrt(n)*vol)) for n in (1, 6, 24)]
+            x += [sum((j>0)-(j<0) for j in r[-12:])/12,
+                  x[0]*math.tanh(b[-1][5]/(sum(j[5] for j in b[-48:])/48+1e-9)-1)]
+            z = sum(i*j for i, j in zip(x, w))
+            if not math.isfinite(z):
+                return p
+            nuevo = (p+.5+min(.12, max(-.12, z)))/2
+        prob['control_hora'] = dict(regimen=('bajista', 'lateral', 'alcista')[k],
+                                    activo=activo, alerta=info['alerta'] is True,
+                                    n=info['n'], aciertos=info['aciertos'])
+        return nuevo if activo else p
+    except (ValueError, TypeError, IndexError, KeyError, ArithmeticError):
+        return p
+
+
 def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC"):
     """Si hay modelo para este plazo: sube = el del modelo (el de los casos parecidos queda en sube_casos), base = su tasa
     normal y veredicto solo si |p - 0.5| >= u10. Modifica y devuelve `prob`; sin modelo no toca nada."""
@@ -1100,6 +1141,8 @@ def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC"):
     if p is None:
         return prob
     m = _modelos(moneda)[H]
+    if H == 1:
+        p = adaptar_hora(p, velas_1h, m.get("adaptativo"), prob)
     prob["sube_casos"] = prob["sube"]
     prob["sube"], prob["baja"], prob["base"] = round(p * 100, 1), round(100 - p * 100, 1), round(m["normal"], 1)
     prob["fuente_sube"], prob["modelo_ventaja"] = "modelo", round(m["ventaja"], 2)
@@ -1160,6 +1203,8 @@ def modelo_valido(j,moneda="BTC"):
             out[int(k)] = {f: m[f] for f in ("rasgos", "media", "escala", "coef", "intercepto", "normal", "u10", "ventaja")}
             if robusto:
                 out[int(k)]["factor_oos"] = f
+                if k == "1" and isinstance(m.get("adaptativo"), dict):
+                    out[int(k)]["adaptativo"] = m["adaptativo"]
         except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
             continue
     return out
@@ -2027,7 +2072,11 @@ def integrar_contexto(rows, now_ms):
         corto = c["tf"] in ("5m", "15m", "1h", "4h")
         limite = min(p.get("t_hasta") or now_ms, now_ms + 3600000)
         pausa = ""
-        if lado and corto and any(t <= limite for t in eventos):
+        if lado and p.get("t_hasta") and p["t_hasta"] <= now_ms:
+            pausa = "Pronóstico vencido"
+        elif lado and p.get("control_hora", {}).get("alerta"):
+            pausa = "El modelo perdió precisión en este régimen"
+        elif lado and corto and any(t <= limite for t in eventos):
             pausa = "Dato macro de alto impacto antes del cierre"
         elif lado and corto and reg == "pánico" and volumen:
             pausa = "Pánico con volumen al menos doble"
