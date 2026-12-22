@@ -85,6 +85,10 @@ def entrenar(moneda,filas,guardar=None):
             intercepto=float(lr.intercept_[0]),normal=float(r["etiquetas"][tr[-M.ANIO:]].mean()*100),
             u10=float(max(.03,u*factor)),factor_oos=factor,ventaja=s["normal"]["ventaja"]*100,
             ic90=[a*100 for a in s["normal"]["ic90"]],n_ef=s["n"]//h)
+        if h == 1:
+            import adaptativo
+            s["adaptativo"] = adaptativo.evaluar(r, v)
+            modelos["H"]["1"]["adaptativo"] = s["adaptativo"]
     return modelos,metricas
 
 
