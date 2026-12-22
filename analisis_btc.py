@@ -1133,7 +1133,22 @@ def adaptar_hora(p, velas, a, prob):
         return p
 
 
-def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC"):
+def continuidad_hora(velas, ahora):
+    """Extiende la última vela cerrada con los extremos y precio actuales, sin duplicar volumen."""
+    if ahora is None or len(velas) < 170:
+        return None
+    actual = velas[-1]
+    edad = ahora-actual[0]
+    if not 0 <= edad < 300000 or actual[0]-velas[-2][0] != 3600000:
+        return None
+    ultima = list(velas[-2])
+    ultima[2] = max(ultima[2], actual[2])
+    ultima[3] = min(ultima[3], actual[3])
+    ultima[4] = actual[4]
+    return list(velas[:-2])+[ultima], 1-edad/300000
+
+
+def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC", ahora=None):
     """Si hay modelo para este plazo: sube = el del modelo (el de los casos parecidos queda en sube_casos), base = su tasa
     normal y veredicto solo si |p - 0.5| >= u10. Modifica y devuelve `prob`; sin modelo no toca nada."""
     H = MODELO_PLAZO.get((tf, h))
@@ -1143,6 +1158,17 @@ def aplicar_modelo(prob, tf, h, velas_1h, moneda="BTC"):
     m = _modelos(moneda)[H]
     if H == 1:
         p = adaptar_hora(p, velas_1h, m.get("adaptativo"), prob)
+        if moneda in ("BTC", "SOL") and "factor_oos" in m:
+            puente = continuidad_hora(velas_1h, ahora)
+            if puente:
+                anteriores, peso = puente
+                previa = prob_modelo(1, anteriores, moneda)
+                if previa is not None:
+                    control = {}
+                    previa = adaptar_hora(previa, anteriores, m.get("adaptativo"), control)
+                    p += peso*(previa-p)
+                    if control.get("control_hora", {}).get("alerta"):
+                        prob.update(control)
     prob["sube_casos"] = prob["sube"]
     prob["sube"], prob["baja"], prob["base"] = round(p * 100, 1), round(100 - p * 100, 1), round(m["normal"], 1)
     prob["fuente_sube"], prob["modelo_ventaja"] = "modelo", round(m["ventaja"], 2)
@@ -2557,7 +2583,7 @@ def log_and_score(entries, closes_by_tf):
             if (tf not in TF_MIN or t < 0 or h <= 0 or not math.isfinite(p) or p <= 0 or not 0 <= pr <= 100
                     or (t, tf, h) in seen):
                 return
-            fila = [t, tf, h, rp(p), round(pr, 1)]
+            fila = [t, tf, h, p, round(pr, 1)]
             if len(r) >= 7 and not (r[5] is None and r[6] is None):
                 lo, hi = float(r[5]), float(r[6])
                 if not (0 < lo <= hi and math.isfinite(hi) and lo * .9 <= p <= hi * 1.1):
@@ -2589,6 +2615,8 @@ def log_and_score(entries, closes_by_tf):
         if len(r) == 7:
             sc[3] += 1
             sc[4] += float(r[5]) <= future <= float(r[6])
+        if future == p:  # Un empate resuelve el rango, pero carece de dirección.
+            continue
         prob = float(pr) / 100
         up = future > p
         sc[2] += (prob - up) ** 2
@@ -2698,7 +2726,7 @@ def analyze():
 
         for h in horizons:
             prob, tg = horizon_stats(tf, series[tf], h, price, tune(tf, series[tf], h))
-            aplicar_modelo(prob, tf, h, v1h)
+            aplicar_modelo(prob, tf, h, v1h, ahora=now_ms)
             rows.append({"tabla": "probabilidad", **prob})
             rows += [{"tabla": "objetivo", "tf": tf, "horizonte": prob["horizonte"], "hora": prob["hora"], **t} for t in tg]
             entries.append((bars[-1][0] + tf_ms, tf, h, closes[-1], prob["sube"], prob["min_crudo"], prob["max_crudo"], extra_registro(prob)))
@@ -2726,7 +2754,7 @@ def analyze():
     for name, tf, h, *_ in PLAZOS:
         fit = tune(tf, series[tf], h)
         prob, tg = horizon_stats(tf, series[tf], h, price, fit)
-        aplicar_modelo(prob, tf, h, v1h)
+        aplicar_modelo(prob, tf, h, v1h, ahora=now_ms)
         rows.append({"tabla": "plazo", "plazo": name, **prob, "perfil": perfil_plazo(series[tf]["bars"])})
         rows += learning_rows(name, tf, h, fit)
         rows += [{"tabla": "objetivo_plazo", "plazo": name, **t} for t in tg]
@@ -2839,7 +2867,7 @@ def analyze():
     for (tf, h), (n, hits, brier, nr, adentro, total) in sorted(log_and_score(entries, closes_by_tf).items()):
         tf_min = ccxt.Exchange.parse_timeframe(tf) // 60
         rows.append({"tabla": "acierto", "tf": tf, "horizonte": label(h * tf_min), "pronosticos": n,
-                     "aciertos": round(hits / n * 100, 1) if n else None, "brier": round(brier / total, 5), "pronosticos_brier": total,
+                     "aciertos": round(hits / n * 100, 1) if n else None, "brier": round(brier / total, 5) if total else None, "pronosticos_brier": total,
                      # el rango del 80% es honesto si el precio termina adentro ~80% de las veces
                      "con_rango": nr, "en_rango": round(adentro / nr * 100, 1) if nr else None})
 
