@@ -1288,6 +1288,9 @@
   function probModelo(H, velas1h, moneda='BTC') {
     const m = modeloActual(moneda)[H];
     const todos = m && velas1h && rasgosDireccion(velas1h);
+    return probRasgos(m, velas1h, moneda, todos);
+  }
+  function probRasgos(m, velas1h, moneda, todos) {
     if (!todos) return null;
     const robusto = m.factor_oos !== undefined;
     const x = m.rasgos.map((nombre) => todos[RASGOS_APP.indexOf(nombre)]);
@@ -1373,12 +1376,37 @@
     return nuevo;
   }
 
-  function aplicarModelo(prob, tf, h, velas1h, moneda='BTC') {
+  // Durante la primera vela de 5 min, la hora recién cerrada pierde peso gradualmente.
+  function continuidadHora(velas, ahora) {
+    if (!Number.isFinite(ahora) || velas.length < 170) return null;
+    const actual = velas[velas.length-1], edad = ahora-actual[0];
+    const ultima = velas[velas.length-2].slice();
+    if (!(edad >= 0 && edad < 300000) || actual[0]-ultima[0] !== HOUR_MS) return null;
+    ultima[2] = Math.max(ultima[2], actual[2]);
+    ultima[3] = Math.min(ultima[3], actual[3]);
+    ultima[4] = actual[4];
+    return [velas.slice(0,-2).concat([ultima]), 1-edad/300000];
+  }
+
+  function aplicarModelo(prob, tf, h, velas1h, moneda='BTC', ahora=null) {
     const H = MODELO_PLAZO[`${tf}|${h}`];
     let p = H === undefined ? null : probModelo(H, velas1h, moneda);
     if (p === null) return prob;
     const m = modeloActual(moneda)[H];
-    if (H === 1) p = adaptarHora(p, velas1h, m.adaptativo, prob);
+    if (H === 1) {
+      p = adaptarHora(p, velas1h, m.adaptativo, prob);
+      if ((moneda==='BTC' || moneda==='SOL') && m.factor_oos !== undefined) {
+        const puente = continuidadHora(velas1h, ahora);
+        if (puente) {
+          const [anteriores, peso] = puente, previa = probModelo(1, anteriores, moneda);
+          if (previa !== null) {
+            const control = {};
+            p += peso*(adaptarHora(previa, anteriores, m.adaptativo, control)-p);
+            if (control.control_hora?.alerta) prob.control_hora = control.control_hora;
+          }
+        }
+      }
+    }
     prob.sube_casos = prob.sube;
     prob.sube = rnd(p * 100, 1); prob.baja = rnd(100 - p * 100, 1); prob.base = rnd(m.normal, 1);
     prob.fuente_sube = 'modelo'; prob.modelo_ventaja = rnd(m.ventaja, 2);
@@ -1929,7 +1957,7 @@
       const [t, tf, h, p, pr, lo, hi, x] = r, key = `${t}|${tf}|${h}`;
       if (seen.has(key) || !Number.isSafeInteger(t) || t < 0 || !Number.isSafeInteger(h) || h <= 0 ||
           !Number.isFinite(TF_MS[tf]) || !Number.isFinite(p) || p <= 0 || !Number.isFinite(pr) || pr < 0 || pr > 100) return;
-      const fila = [t, tf, h, rp(p), rnd(pr, 1)];
+      const fila = [t, tf, h, p, rnd(pr, 1)];
       if (lo != null || hi != null) {
         if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(0 < lo && lo <= hi && lo * .9 <= p && p <= hi * 1.1)) return;
         fila.push(rp(lo), rp(hi));
@@ -1950,6 +1978,7 @@
       const sc = score.get(key) || [0, 0, 0, 0, 0, 0];
       score.set(key, sc);
       if (lo !== undefined && hi !== undefined) { sc[3] += 1; sc[4] += lo <= future && future <= hi ? 1 : 0; }
+      if (future === p) return; // El rango se evalúa aun cuando el cierre empata.
       const prob = pr / 100;
       const up = future > p;
       sc[2] += (prob - (up ? 1 : 0)) ** 2;
@@ -2020,7 +2049,7 @@
 
       horizons.forEach((h) => {
         const [prob, tg] = horizonStats(tf, series[tf], h, price, tune(tf, series[tf], h));
-        aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC');
+        aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC', now);
         rows.push({ tabla: 'probabilidad', ...prob });
         tg.forEach((t) => rows.push({ tabla: 'objetivo', tf, horizonte: prob.horizonte, hora: prob.hora, ...t }));
         entries.push([bars[i][0] + tfMs, tf, h, closes[i], prob.sube, prob.min_crudo, prob.max_crudo, extraRegistro(prob)]);
@@ -2048,7 +2077,7 @@
     PLAZOS.forEach(([name, tf, h]) => {
       const fit = tune(tf, series[tf], h);
       const [prob, tg] = horizonStats(tf, series[tf], h, price, fit);
-      aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC');
+      aplicarModelo(prob, tf, h, v1h, input.moneda || 'BTC', now);
       rows.push({ tabla: 'plazo', plazo: name, ...prob, perfil: perfilPlazo(series[tf].bars) });
       learningRows(name, tf, h, fit).forEach((r) => rows.push(r));
       tg.forEach((t) => rows.push({ tabla: 'objetivo_plazo', plazo: name, ...t }));
@@ -2146,7 +2175,7 @@
     [...score.entries()].map(([key, v]) => { const [tf, h] = key.split('|'); return [tf, Number(h), v]; })
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]))
       .forEach(([tf, h, [n, hits, brier, nr, adentro, total]]) => rows.push({ tabla: 'acierto', tf, horizonte: label(h * (TF_MS[tf] / 60000)), pronosticos: n,
-        aciertos: n ? rnd((hits / n) * 100, 1) : null, brier: rnd(brier / total, 5), pronosticos_brier: total,
+        aciertos: n ? rnd((hits / n) * 100, 1) : null, brier: total ? rnd(brier / total, 5) : null, pronosticos_brier: total,
         // el rango del 80% es honesto si el precio termina adentro ~80% de las veces
         con_rango: nr, en_rango: nr ? rnd((adentro / nr) * 100, 1) : null }));
 
@@ -2214,7 +2243,7 @@
     return { rows, log };
   }
 
-  const Analisis = { adaptarHora, cierreCuantil, trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
+  const Analisis = { continuidadHora, probRasgos, adaptarHora, cierreCuantil, trayectorias, escenarios, integrarContexto, patterns, precioModelo, ictFilas, piso, pisoProb, velasLargas, analisisLargo, TF_LARGOS, DIAS_LARGOS, analizar, context, liquidationMap, TIMEFRAMES, TF_MS, PLAZOS, formingFrom5m, explain, coinciden, logAndScore, basePerp, opciones, dvolVigente, mezclaDvolDia, rangoPuntajes, rangoFactor, factoresVivos, infoVivo, tocaVivo, calibrarToca, aplicarTocaVivo, extraRegistro, pesosSenales, plazosSinVentaja, claveSenal, vivoFila, rango80, rasgosDireccion, perfilPlazo, nivelesPerfil, velasDireccion, probModelo, aplicarModelo, modeloValido, volEscala, similar, outcomes, horizonStats, scenarios, targets, termometro, termometroAlt, estadoCiclo, percentil, fibonacci, fibTramo, compresion, perfilHoras, central, liqReales, calificarUltimas };
   root.Analisis = Analisis;
   if (typeof module !== 'undefined' && module.exports) module.exports = Analisis;
 })(typeof self !== 'undefined' ? self : globalThis);
