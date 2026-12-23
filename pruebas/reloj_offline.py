@@ -29,7 +29,8 @@ for ms in (0, 120000, 299999, 300000, 1800000):
                 assert p == aplicar(b)
             elif ms == 0:
                 assert p['sube'] == aplicar(ult)['sube']
-            assert p.get('veredicto', 'Casi moneda') == 'Casi moneda'
+            # Sin modelo para el plazo no hay veredicto; con modelo tiene que estar.
+            assert p.get('veredicto') == ('Casi moneda' if p.get('fuente_sube') == 'modelo' else None)
             fila.append(p['sube'])
     resultados.append(fila)
 assert original == b
@@ -37,8 +38,12 @@ assert A.continuidad_hora(b[:-2]+b[-1:],t) is None
 entradas = [[1,'1h',1,1.23456,40,1,2],[2,'1h',1,1.23456,60]]
 cierres = {3600001:1.23456,3600002:1.23457}
 with tempfile.TemporaryDirectory() as d:
+    previos = A.DATA_DIR, A.LOG_FILE
     A.DATA_DIR, A.LOG_FILE = d, Path(d)/'test.csv'
-    sc = A.log_and_score(entradas, {'1h':cierres})[('1h',1)]
+    try:
+        sc = A.log_and_score(entradas, {'1h':cierres})[('1h',1)]
+    finally:
+        A.DATA_DIR, A.LOG_FILE = previos
     assert sc[:2]==[1,1] and sc[3:]==[1,1,1]
 js = """const [m,b,t,entradas,cierres] = JSON.parse(require('fs').readFileSync(0));
 global.MODELO_DIRECCION=m;
@@ -50,4 +55,5 @@ console.log(JSON.stringify([r,sc]))"""
 salida = subprocess.check_output(['node','-e',js],cwd=RAIZ,
     input=json.dumps([modelo,b,t,entradas,list(cierres.items())]).encode())
 assert json.loads(salida)==[resultados,sc]
+assert (A.DATA_DIR, A.LOG_FILE) == previos
 print('Apertura, pausas, precisión y empates OK')

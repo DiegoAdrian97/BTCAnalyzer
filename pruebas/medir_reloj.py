@@ -3,9 +3,14 @@ from historia_total import np, Path, guardar, sys, CORTE, FIN, PASO
 from medir_retador import _bloques
 
 
+def promedio(x, cifras, factor=1, resta=0):
+    # Sin señales en el tramo queda vacío, no NaN.
+    return round(float(np.mean(x)*factor-resta), cifras) if len(x) else ''
+
+
 def medir(base):
     for s in ('BTC', 'XRP', 'SOL'):
-        x = np.concatenate([np.loadtxt(base/f'{s}{j}.csv', delimiter=',') for j in (0, 6)])
+        x = np.concatenate([np.loadtxt(base/f'{s}{j}_{j+6}.csv', delimiter=',') for j in (0, 6)])
         for h in (1, 4) if s == 'BTC' else (1,):
             a = x[x[:, 1] == h]
             t, _, c, f, p, q, u = a[a[:, 0].argsort()].T
@@ -34,9 +39,9 @@ def medir(base):
                     bruto = np.sign(z[libres]-.5)*(f[libres]/c[libres]-1)*10000
                     fila.update({motor+'_'+k:v for k,v in dict(
                         brier=round(((z[i]-y[i])**2).mean(),7),
-                        direccion=round(ok[i & (z!=.5)].mean()*100,3),
-                        n=int((sel&i).sum()), acierto=round(ok[sel&i].mean()*100,3),
-                        operaciones=len(libres), neto2pb=round(bruto.mean()-2,3)).items()})
+                        direccion=promedio(ok[i & (z!=.5)], 3, 100),
+                        n=int((sel&i).sum()), acierto=promedio(ok[sel&i], 3, 100),
+                        operaciones=len(libres), neto2pb=promedio(bruto, 3, resta=2)).items()})
                 yield fila
 
 
@@ -68,9 +73,9 @@ def apertura(base):
                             libre = (ahora+3600000 if nombre=='60m' else t[j,k]+3900000)
                             netos.append(np.sign(v[j,k]-.5)*(f[j,k]/c[j,k]-1)*10000-2)
                     fila.update({motor+'_'+key:val for key,val in dict(
-                        n=int((sel&i).sum()), acierto=round(ok[sel&i].mean()*100,3),
+                        n=int((sel&i).sum()), acierto=promedio(ok[sel&i], 3, 100),
                         mae_pb=round((abs(est-f)/c)[fechas].mean()*10000,5),
-                        operaciones=len(netos), neto2pb=round(np.mean(netos),4)).items()})
+                        operaciones=len(netos), neto2pb=promedio(netos, 4)).items()})
                 yield fila
 
 

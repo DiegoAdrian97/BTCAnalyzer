@@ -12,7 +12,7 @@ const moviles = barras.map((v,i) => {
   return [b[0][0],b[0][1],Math.max(...b.map(x=>x[2])),Math.min(...b.map(x=>x[3])),
     v[4],b.reduce((total,x)=>total+x[5],0)];
 });
-const salida=fs.createWriteStream(base+'/'+s+desde+'.csv');
+const salida=fs.createWriteStream(base+'/'+s+desde+'_'+hasta+'.csv');
 for (let i=35*288+Number(desde); i<barras.length; i++) {
   const t=barras[i][0], minuto=i%12;
   if (minuto<Number(desde) || minuto>=Number(hasta)) continue;
