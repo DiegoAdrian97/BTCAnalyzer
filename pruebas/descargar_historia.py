@@ -1,8 +1,10 @@
 """Archivos públicos de Binance Vision para historia_total.py."""
 from concurrent.futures import ThreadPoolExecutor
+from http.client import IncompleteRead
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 import shutil
 import sys
 import time
@@ -40,7 +42,14 @@ def descargar(item):
                     raise ValueError(url)
             tmp.replace(destino)
             return
-        except OSError:
+        except (OSError, IncompleteRead, BadZipFile, ValueError) as e:
+            if isinstance(e, HTTPError) and e.code == 404:
+                # No se reintenta. Un diario sin publicar se saltea (los asserts de continuidad
+                # avisan si hacía falta); un mensual faltante corta para no dejar huecos en spot.
+                if '/daily/' not in url:
+                    raise
+                print('falta', url, file=sys.stderr)
+                return
             if intento == 2:
                 raise
             time.sleep(2**intento)

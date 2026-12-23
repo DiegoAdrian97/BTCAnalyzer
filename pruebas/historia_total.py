@@ -156,6 +156,11 @@ def guardar(ruta, filas):
         w.writerows(filas)
 
 
+def vacios(**valores):
+    # Un período sin pares queda en blanco en lugar de cortar la corrida.
+    return {k: '' if np.isnan(v) else v for k, v in valores.items()}
+
+
 def comparar(a, archivo):
     from trayectorias import escenarios
     xs = np.loadtxt(archivo)
@@ -196,10 +201,10 @@ def comparar(a, archivo):
     for nombre in ('casos', 'reversion'):
         for prueba in (False, True):
             datos = [r for k, b, *r in pares if k == nombre and b == prueba]
-            x, y, z = np.mean(datos, axis=0)
+            x, y, z = np.mean(datos, axis=0)*[100, 100, 1] if datos else [np.nan]*3
             rutas.append(dict(motor=nombre, periodo='prueba' if prueba else 'desarrollo',
-                              n=len(datos), top1=round(100*x, 3), top3=round(100*y, 3),
-                              brier=round(z, 6)))
+                              n=len(datos), **vacios(top1=round(x, 3), top3=round(y, 3),
+                                                     brier=round(z, 6))))
     return filas, rutas
 
 
@@ -241,10 +246,10 @@ def contexto(a, ruta):
     for filtro in ('original', 'parcial', 'parcial_y_15m'):
         for prueba in (False, True):
             datos = [r for k, u, *r in out if k == filtro and u == prueba]
-            x, y, z = np.mean(datos, axis=0)
+            x, y, z = np.mean(datos, axis=0)*[100, 1, 1] if datos else [np.nan]*3
             yield dict(filtro=filtro, periodo='prueba' if prueba else 'desarrollo',
-                       n=len(datos), acierto=round(100*x, 4), mae_cuantil_pb=round(y, 5),
-                       mae_spot_pb=round(z, 5))
+                       n=len(datos), **vacios(acierto=round(x, 4), mae_cuantil_pb=round(y, 5),
+                                              mae_spot_pb=round(z, 5)))
 
 
 def ejecutar(futuros, spot, cache, destino):
