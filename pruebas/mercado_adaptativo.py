@@ -87,13 +87,14 @@ def precios(b, s, cache, tablas):
     j = np.flatnonzero((t >= CORTE) & (abs(p-.5) >= u))
     filas = []
     for k in j:
+        if idx[k] < 720:
+            continue
         ult = barras[idx[k]-720:idx[k]+1]
         estimados = [cierre_cuantil(ult, round(100*x[k], 1)) for x in (p, q)]
         if None not in estimados:
             filas.append(np.abs(np.array([c[k], *estimados])-f[k])/c[k]*10000)
-    base, viejo, nuevo = np.mean(filas, axis=0)
-    tablas['objetivos'].append(dict(activo=s, n=len(filas), spot=round(base, 5),
-                                    cuantil=round(viejo, 5), adaptado=round(nuevo, 5)))
+    base, viejo, nuevo = np.mean(filas, axis=0).round(5) if filas else ('',)*3
+    tablas['objetivos'].append(dict(activo=s, n=len(filas), spot=base, cuantil=viejo, adaptado=nuevo))
     for fila in resumen(t, c, f, q, abs(q-.5) >= u, p, 60, 60):
         tablas['local'].append(dict(activo=s, **fila))
     tablas['costos'].append(dict(activo=s, motor='local', minutos=60,
@@ -119,12 +120,13 @@ def rutas(a, s, cache, tablas):
         for t, i, j in zip(tiempos, izq, der):
             if t < libre:
                 continue
-            libre = t+paso
             k = np.searchsorted(b[:, 0]+m*60000, t)
             c = b[max(0, k+1-limite):k+1, 4].tolist()
             assert u['c'][i] == v['c'][j] == c[-1]
             if u['f'][i] == c[-1] or v['f'][j] == c[-1]:
                 continue
+            # Un empate no ocupa la ventana: puede entrar la siguiente muestra.
+            libre = t+paso
             real = 2*int(u['f'][i]<c[-1])+int(v['f'][j]<c[-1])
             for motor in resultado:
                 args = [dict(sube=100*x, veredicto='Casi moneda') for x in (u[motor][i], v[motor][j])]
