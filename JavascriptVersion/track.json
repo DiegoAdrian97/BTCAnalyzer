@@ -1,5 +1,5 @@
 {
- "actualizado": 1798698391915,
+ "actualizado": 1798746794952,
  "desde": 1794769200000,
  "hasta": 1797022800000,
  "plazos": [
@@ -85,7 +85,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 289
+   "laterales": 302
   }
  ],
  "senales": [
@@ -413,7 +413,7 @@
    "plazo": "1 mes",
    "clave": "estado_ciclo",
    "nombre": "Estado del ciclo (1 semana débil, 1 mes)",
-   "n": 100,
+   "n": 113,
    "n_ef": 0,
    "acierto": 0.0,
    "esperado": 50,
@@ -581,11 +581,11 @@
     }
    ],
    "precio_v1": {
-    "n": 196,
+    "n": 183,
     "hasta": 1797027000000,
-    "modelo_pb": 89.294,
-    "mediana_pb": 89.8292,
-    "inicio_pb": 88.2529,
+    "modelo_pb": 92.4458,
+    "mediana_pb": 89.2313,
+    "inicio_pb": 91.0863,
     "usar": false
    }
   },
