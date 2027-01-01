@@ -1,5 +1,5 @@
 {
- "actualizado": 1798746794952,
+ "actualizado": 1798786708271,
  "desde": 1794769200000,
  "hasta": 1797022800000,
  "plazos": [
@@ -85,7 +85,7 @@
    "acierto_fuerte": null,
    "retorno_pb": null,
    "retorno_neto_pb": null,
-   "laterales": 302
+   "laterales": 313
   }
  ],
  "senales": [
@@ -413,7 +413,7 @@
    "plazo": "1 mes",
    "clave": "estado_ciclo",
    "nombre": "Estado del ciclo (1 semana débil, 1 mes)",
-   "n": 113,
+   "n": 124,
    "n_ef": 0,
    "acierto": 0.0,
    "esperado": 50,
@@ -581,11 +581,11 @@
     }
    ],
    "precio_v1": {
-    "n": 183,
+    "n": 171,
     "hasta": 1797027000000,
-    "modelo_pb": 92.4458,
-    "mediana_pb": 89.2313,
-    "inicio_pb": 91.0863,
+    "modelo_pb": 96.9823,
+    "mediana_pb": 97.4933,
+    "inicio_pb": 96.6877,
     "usar": false
    }
   },
@@ -901,7 +901,7 @@
    "tf": "1d",
    "h": 30,
    "horizonte": "30 días",
-   "n": 14,
+   "n": 15,
    "n_ef": 0.5,
    "brier": 0.25,
    "ventaja_50": 0.0,
@@ -914,7 +914,7 @@
     {
      "desde": 40,
      "hasta": 60,
-     "n": 14,
+     "n": 15,
      "prob": 50.0,
      "real": 0.0
     }
@@ -1102,13 +1102,13 @@
    "tf": "1d",
    "h": 30,
    "horizonte": "30 días",
-   "n": 14,
+   "n": 15,
    "n_ef": 0.5,
    "cobertura": 0.0,
-   "ancho": 28.168,
-   "winkler": 131.266,
+   "ancho": 27.418,
+   "winkler": 128.872,
    "factor_80": 2.449,
-   "cobertura_factor": 78.6,
+   "cobertura_factor": 80.0,
    "pocos": true
   }
  ],
@@ -2632,31 +2632,31 @@
    "tf": "1d",
    "h": 30,
    "horizonte": "30 días",
-   "n": 14,
+   "n": 15,
    "n_ef": 0.5,
    "arriba": {
-    "n": 14,
-    "prob": 56.6,
-    "real": 14.3,
-    "brier": 0.3063,
-    "brier_const": 0.1224,
-    "ventaja": -150.16,
-    "acierto": 14.3,
+    "n": 15,
+    "prob": 56.2,
+    "real": 13.3,
+    "brier": 0.3026,
+    "brier_const": 0.1156,
+    "ventaja": -161.83,
+    "acierto": 13.3,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 14,
-      "prob": 56.6,
-      "real": 14.3
+      "n": 15,
+      "prob": 56.2,
+      "real": 13.3
      }
     ]
    },
    "abajo": {
-    "n": 14,
-    "prob": 47.1,
+    "n": 15,
+    "prob": 47.0,
     "real": 100.0,
-    "brier": 0.2805,
+    "brier": 0.2807,
     "brier_const": 0.0,
     "ventaja": null,
     "acierto": 0.0,
@@ -2664,27 +2664,27 @@
      {
       "desde": 40,
       "hasta": 60,
-      "n": 14,
-      "prob": 47.1,
+      "n": 15,
+      "prob": 47.0,
       "real": 100.0
      }
     ]
    },
    "primero": {
-    "n": 14,
+    "n": 15,
     "prob": 50.0,
-    "real": 14.3,
+    "real": 13.3,
     "brier": 0.25,
-    "brier_const": 0.1224,
-    "ventaja": -104.17,
-    "acierto": 14.3,
+    "brier_const": 0.1156,
+    "ventaja": -116.35,
+    "acierto": 13.3,
     "calibracion": [
      {
       "desde": 40,
       "hasta": 60,
-      "n": 14,
+      "n": 15,
       "prob": 50.0,
-      "real": 14.3
+      "real": 13.3
      }
     ]
    },
